@@ -10,7 +10,6 @@
 
 ## 규칙
 - 자기 파일만 고친다. common/ · core.py · run.py · steps/write.py는 A만 고친다.
-- 각자 자기 브랜치(b-extract, c-analysis, d-evidence)에서 작업한다. 점심 · 저녁에 A가 main에 합친다.
 - API 키 · 토큰은 Colab 보안 비밀에만 둔다. 절대 올리지 않는다.
 - git remote -v 는 실행하지 않는다 (주소에 토큰이 보임).
 
