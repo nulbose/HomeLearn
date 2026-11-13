@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 진상 진단기
+runs/
+.env
+*.key
+models/
+.ipynb_checkpoints/
