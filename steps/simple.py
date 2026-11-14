@@ -192,17 +192,41 @@ def simple_events(work):
 
 
 # ───────── ⑤ 확인 질문 ─────────
+class _AskOut(BaseModel):
+    need: str = ""            # 물을 정보 이름 (영어 snake_case). 물을 것이 없으면 ""
+    question: str = ""
+
+
 def simple_ask(work):
+    """질문 1개를 만든다.
+    - scripted: 정답표의 준비된 답을 넣는다 (없으면 '건너뜀').
+    - human: 답을 비우고 status="대기" 로 둔다 → 화면이 사용자에게 묻고 run.answer_question 이 이어서 실행."""
     r = work.result
     asked = {q.missing_field for q in r.qa}
     need = next((n for e in r.events for q in e.requirements if q.core
                  for n in q.needs if n not in e.facts and n not in asked), None)
+    question = None
+    if need is None and not core.ELEMENTS and work.answer_mode == "human":
+        # 요건표(elements.json)가 아직 없을 때만: 결론을 가장 크게 바꿀 빠진 정보 하나를 AI 가 고른다
+        facts = "\n".join(f"- {k}: {f.value} ({f.status})" for e in r.events for k, f in e.facts.items()) or "(없음)"
+        out = core.call_llm(
+            f"사용자 질문: {work.case.question}\n지금까지 정리한 사실:\n{facts}\n이미 물은 것: {sorted(asked) or '없음'}\n\n"
+            "결론(진상 여부 또는 사건 정리)을 가장 크게 바꿀 '빠진 정보' 하나를 골라 사용자에게 묻는 쉬운 질문 한 문장을 써라.\n"
+            "이미 사실에 있거나 이미 물은 것은 묻지 않는다. 물을 것이 없으면 need 를 빈 문자열로.\n"
+            'JSON: {"need": "영어_snake_case", "question": "..."}',
+            system=SYSTEM, max_tokens=300, schema=_AskOut)
+        if out["need"] and out["need"] not in asked and out["question"]:
+            need, question = out["need"], out["question"].strip()
     if need is None:
         return work                                          # 물을 것 없음 → 질문 끝
     qid = f"Q{len(r.qa) + 1}"
-    question = core.call_llm(f"사례 질문: {work.case.question}\n'{need}' 정보를 사용자에게 묻는 쉬운 질문 한 문장만 써라.",
-                             system="질문 한 문장만 출력한다.", max_tokens=200).strip()
-    answer = (core.load_gold(r.case_id).get("scripted_answers") or {}).get(need) if work.answer_mode == "scripted" else None
+    if question is None:
+        question = core.call_llm(f"사례 질문: {work.case.question}\n'{need}' 정보를 사용자에게 묻는 쉬운 질문 한 문장만 써라.",
+                                 system="질문 한 문장만 출력한다.", max_tokens=200).strip()
+    if work.answer_mode == "human":
+        r.qa.append(QA(qa_id=qid, missing_field=need, question=question, answer=None, status="대기"))
+        return work
+    answer = (core.load_gold(r.case_id).get("scripted_answers") or {}).get(need)
     r.qa.append(QA(qa_id=qid, missing_field=need, question=question, answer=answer,
                    status="답함" if answer else "건너뜀"))
     if answer:

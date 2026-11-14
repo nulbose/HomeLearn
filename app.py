@@ -51,9 +51,9 @@ def save_upload(text, question, images, audio) -> str:
     return cid
 
 
-def run_with_progress(cid):
-    """run_case 를 돌리면서 단계가 끝날 때마다 화면에 표시한다."""
-    box = st.status("판독 중…", expanded=True)
+def run_with_progress(job, label="판독 중…"):
+    """job() (run_case 또는 answer_question) 을 돌리면서 단계가 끝날 때마다 화면에 표시한다."""
+    box = st.status(label, expanded=True)
     original = run.safe_step
     def watched(step, work):
         t0 = time.time()
@@ -65,9 +65,14 @@ def run_with_progress(cid):
         return work
     run.safe_step = watched
     try:
-        w = run.run_case(cid)
+        w = job()
     finally:
         run.safe_step = original
+    q = run.waiting_question(w)
+    if q:                                      # ⑤ 사용자 답을 기다리며 멈춤
+        box.write(f"❓ ⑤ 확인 질문 {q.qa_id} — 답을 기다려요")
+        box.update(label="확인 질문이 있어요", state="complete", expanded=False)
+        return w
     box.write(f"{'✅' if not w.result.checks else '⚠️'} ⑨ 검증 — 검사 {len(w.result.checks)}건 · ⑩ 출력 — 저장 완료")
     box.update(label=f"판독 끝 — {w.result.status}", state="complete" if w.result.status != "실패" else "error", expanded=False)
     return w
@@ -91,13 +96,16 @@ with st.sidebar:
         audio = st.file_uploader("음성 (1개)", type=["mp3", "wav", "m4a"])
         go = st.button("판독하기", type="primary", disabled=not text.strip(), width="stretch")
         cid = None
+    ask_me = st.checkbox("확인 질문에 직접 답하기", value=True,
+                         help="끄면 시험 사례 정답표의 준비된 답을 자동으로 넣어요.")
     st.caption("이 결과는 법률 자문이 아니며 참고용입니다.")
 
 if go:
     if mode == "직접 입력":
         cid = save_upload(text, question, images, audio)
     try:
-        st.session_state["work"] = run_with_progress(cid)
+        answer_mode = "human" if ask_me else "scripted"
+        st.session_state["work"] = run_with_progress(lambda: run.run_case(cid, answer_mode))
         st.session_state["when"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     except Exception as e:
         st.error(f"실행 중 오류: {type(e).__name__}: {e}")
@@ -109,6 +117,25 @@ if work is None:
 
 r = work.result
 when = st.session_state.get("when", "")
+
+# ───────── ⑤ 확인 질문: 판독을 멈추고 사용자에게 묻는 화면 ─────────
+q = run.waiting_question(work)
+if q:
+    answered = [a for a in r.qa if a.status != "대기"]
+    top = [ui.hero(r, THEME, when, heading="확인 질문"), ui.steps(r, waiting=True),
+           ui.question(q, work.question_round + 1, run.MAX_QUESTION_ROUNDS, answered)]
+    ui.html(("<div class='jd-doc'>" if THEME == "office" else "<div>") + "".join(top) + "</div>")
+    with st.form("answer_form", clear_on_submit=True, border=False):
+        ans = st.text_area("답", placeholder="예: 아니요, 둘만 있었어요.", height=90, label_visibility="collapsed")
+        b1, b2, _ = st.columns([1, 1, 2])
+        send = b1.form_submit_button("답하기", type="primary", width="stretch")
+        skip = b2.form_submit_button("모르겠어요 · 건너뛰기", width="stretch")
+    if send or skip:
+        st.session_state["work"] = run_with_progress(lambda: run.answer_question(work, None if skip else ans),
+                                                     "답을 반영해서 이어서 판독 중…")
+        st.rerun()
+    ui.html(ui.facts(r.events))             # 지금까지 정리된 사실 (참고)
+    st.stop()
 keys = SECTION_KEYS.get(r.route, list(r.sections))
 sec_keys = [k for k in keys + [k for k in r.sections if k not in keys] if k in r.sections and not (k == "진상점수" and r.diagnoses)]
 temp = sorted(set(work.notes.get("임시버전", [])))

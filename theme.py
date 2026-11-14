@@ -63,6 +63,12 @@ BASE = f"""
 .jd-ev q{{display:block;quotes:none;border-left:3px solid var(--line);padding-left:10px;margin:4px 0;color:var(--ink)}}
 .tag{{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border:1px solid #ADB5BD;color:#495057;margin-left:4px}}
 .jd-stop{{font-size:15.5px;line-height:1.8}}
+.jd-steps .s.now{{border-color:#E8B232;background:#FFF8E1;font-weight:700}} .jd-steps .s.now i{{background:#F2C14E;color:#1F2A24}}
+.jd-q{{border:2px solid #E8B232;background:#FFFBEF;padding:18px 20px;margin:16px 0 4px}}
+.jd-q .meta{{font-size:12.5px;color:#8A6D1A;font-weight:700;margin-bottom:6px}}
+.jd-q .ask{{font-size:21px;font-weight:700;line-height:1.5;color:#1F2A24}}
+.jd-q .tip{{font-size:12.5px;color:#6B5A2A;margin-top:8px}}
+.jd-prev{{font-size:13px;color:#5F6B63;margin-top:10px}}
 @media (max-width:720px){{.jd-score{{grid-template-columns:1fr !important}}}}
 """
 
@@ -126,7 +132,9 @@ OFFICE = BASE + f"""
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] *,[data-testid="stSidebar"] [data-testid="stFileUploaderFile"] *{{color:#1F2A24 !important}}
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] small{{color:#5F6B63 !important}}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{{color:#B9D3C6 !important}}
-.stButton button[kind="primary"]{{background:#F2C14E;color:#1F2A24;border:0;border-radius:4px;height:46px;font-weight:800;letter-spacing:.05em}}
+.stButton button[kind="primary"],[data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"]{{background:#F2C14E;color:#1F2A24;border:0;border-radius:4px;height:46px;font-weight:800;letter-spacing:.05em}}
+[data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"] p{{color:#1F2A24 !important}}
+[data-testid="stForm"] textarea{{font-size:16px}}
 .stButton button[kind="primary"] p{{color:#1F2A24 !important}}
 .stButton button[kind="primary"]:hover{{background:#E8B232}}
 [data-testid="stDownloadButton"] button{{border-radius:4px;border:1px solid var(--green);color:var(--green);background:var(--paper);font-weight:700}}
@@ -219,11 +227,11 @@ def empty(name):
       <div><b>3 · 결과</b>진상 점수나 사건 정리 보고서</div></div></div>"""
 
 
-def hero(r, name, when=""):
+def hero(r, name, when="", heading=None):
     st_cls = "ok" if r.status == "완료" else "bad" if r.status == "실패" else ""
-    check = "통과" if not r.checks else f"확인 필요 {len(r.checks)}건"
+    check = ("판독이 끝난 뒤 검사해요" if r.status == "진행중" else "통과" if not r.checks else f"확인 필요 {len(r.checks)}건")
     out = [f"<div class='jd-hero'><span class='jd-org'>{ORG}</span>",
-           f"<div class='kicker'>사례 {_h(r.case_id)}</div><h1>{title(r, name)}</h1>",
+           f"<div class='kicker'>사례 {_h(r.case_id)}</div><h1>{heading or title(r, name)}</h1>",
            f"<div class='jd-chips'><span class='chip'>경로 · {_h(r.route or '미정')}</span>",
            f"<span class='chip {st_cls}'>{_h(r.status)}</span>",
            f"<span class='chip {'bad' if r.injection else ''}'>조작 시도 {'발견' if r.injection else '없음'}</span>",
@@ -238,8 +246,8 @@ def hero(r, name, when=""):
     return "".join(out)
 
 
-def steps(r, names=None):
-    """흐름도 ② ~ ⑩ 진행 표시. 여러 단계를 묶은 칸은 가장 나쁜 상태를 보여 준다."""
+def steps(r, names=None, waiting=False):
+    """흐름도 ② ~ ⑩ 진행 표시. 여러 단계를 묶은 칸은 가장 나쁜 상태를 보여 준다. waiting=True 면 ⑤ 를 '지금' 으로."""
     rank = {"실패": 3, "미구현": 2, None: 2, "성공": 1, "건너뜀": 0}
     chips = []
     for no, label, ss in FLOW:
@@ -247,6 +255,8 @@ def steps(r, names=None):
         worst = max(sts, key=lambda x: rank.get(x, 2))
         cls = {"성공": "done", "실패": "fail", "건너뜀": "skip"}.get(worst, "")
         mark = "✓" if worst == "성공" else "✕" if worst == "실패" else "–" if worst == "건너뜀" else "·"
+        if waiting and no == "⑤":
+            cls, mark = "now", "?"
         chips.append(f"<div class='s {cls}'><i>{mark}</i>{no} {label}</div>")
     done = r.status in ("완료", "부분완료", "실패")
     chips.append(f"<div class='s {'done' if done and not r.checks else 'fail' if r.checks else ''}'><i>{'✓' if done and not r.checks else '!' if r.checks else '·'}</i>⑨ 검증</div>")
@@ -322,6 +332,15 @@ def sections_doc(r, keys):
         out.append(f"<div class='jd-sec'><h4>{i}. {_h(SEC_NAME.get(k, k))}</h4><ul>" + "".join(f"<li>{_h(x)}</li>" for x in r.sections[k]) + "</ul></div>")
     out.append("</div>")
     return "".join(out)
+
+
+def question(q, round_no, max_rounds, answered=()):
+    """확인 질문 카드 (답하는 칸 · 버튼은 app.py 의 Streamlit 입력칸)."""
+    prev = "".join(f"<div class='jd-prev'>앞 질문 {_h(a.qa_id)} · {_h(a.question)} → {_h(a.answer or '건너뜀')}</div>" for a in answered)
+    return (f"<div class='jd-q'><div class='meta'>⑤ 확인 질문 {_h(q.qa_id)} · {round_no} / 최대 {max_rounds}</div>"
+            f"<div class='ask'>{_h(q.question)}</div>"
+            "<div class='tip'>결론을 바꿀 수 있는 정보예요. 답은 ‘사용자 말(주장)’로 반영되고, 모르면 건너뛰어도 돼요.</div>"
+            f"{prev}</div>")
 
 
 def alert(text):
