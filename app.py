@@ -1,1 +1,166 @@
-# A → B: Streamlit 화면
+"""진상 진단기 화면 (담당 A · UI-00~05) — Streamlit.
+
+내 컴퓨터에서:  streamlit run app.py --server.address localhost
+키는 환경 변수 ANTHROPIC_API_KEY (음성은 ELEVENLABS_API_KEY) 로 읽는다. 파일에 적지 않는다.
+"""
+import json, os, time
+from datetime import datetime
+from pathlib import Path
+
+import streamlit as st
+
+import core, run
+from common.schemas import SECTION_KEYS, STEP_NAMES
+from report import render_report
+import theme as ui
+
+THEME = os.environ.get("HOMELEARN_THEME", "office")   # "office" 관리사무소 (기본) · "clean" 깔끔한 앱
+
+st.set_page_config(page_title="진상 진단기", page_icon="🏢", layout="wide")
+ui.apply(THEME)
+
+STEP_KO = {"step_extract": "② 자료 읽기", "step_triage": "③ 경로 나누기", "step_statements": "④ 상황 정리 — 문장",
+           "step_events": "④ 상황 정리 — 사건 · 사실", "step_ask": "⑤ 확인 질문", "step_evidence": "⑥ 근거 찾기",
+           "step_write": "⑦⑧ 판정 · 결과 작성"}
+STATUS_ICON = {"성공": "✅", "실패": "❌", "미구현": "⬜", "건너뜀": "➖"}
+
+
+def case_ids():
+    ids = []
+    for base in (core.ME / "common" / "cases", core.ME / "my_cases"):
+        if base.exists():
+            ids += sorted(p.name for p in base.iterdir() if (p / "input.json").exists())
+    return list(dict.fromkeys(ids))
+
+
+def save_upload(text, question, images, audio) -> str:
+    """직접 입력한 자료를 my_cases/UPLOAD-시각/ 사례 폴더로 만든다."""
+    cid = "UPLOAD-" + datetime.now().strftime("%m%d-%H%M%S")
+    folder = core.ME / "my_cases" / cid
+    folder.mkdir(parents=True)
+    (folder / "TEXT-01.txt").write_text(text, encoding="utf-8")
+    files = {"TEXT-01": "TEXT-01.txt"}
+    for i, f in enumerate(images or [], 1):
+        name = f"IMG-{i:02d}{Path(f.name).suffix.lower() or '.jpg'}"
+        (folder / name).write_bytes(f.getvalue()); files[f"IMG-{i:02d}"] = name
+    if audio is not None:
+        name = f"AUDIO-01{Path(audio.name).suffix.lower() or '.mp3'}"
+        (folder / name).write_bytes(audio.getvalue()); files["AUDIO-01"] = name
+    (folder / "input.json").write_text(json.dumps({"case_id": cid, "question": question, "files": files},
+                                                  ensure_ascii=False, indent=2), encoding="utf-8")
+    return cid
+
+
+def run_with_progress(cid):
+    """run_case 를 돌리면서 단계가 끝날 때마다 화면에 표시한다."""
+    box = st.status("판독 중…", expanded=True)
+    original = run.safe_step
+    def watched(step, work):
+        t0 = time.time()
+        slot = box.empty()                     # 한 줄을 ⏳ → ✅ 로 바꿔 씀
+        slot.write(f"⏳ {STEP_KO.get(step.__name__, step.__name__)} …")
+        work = original(step, work)
+        s = work.result.step_status.get(step.__name__, "")
+        slot.write(f"{STATUS_ICON.get(s, '•')} {STEP_KO.get(step.__name__, step.__name__)} — {s} ({time.time() - t0:.1f}초)")
+        return work
+    run.safe_step = watched
+    try:
+        w = run.run_case(cid)
+    finally:
+        run.safe_step = original
+    box.write(f"{'✅' if not w.result.checks else '⚠️'} ⑨ 검증 — 검사 {len(w.result.checks)}건 · ⑩ 출력 — 저장 완료")
+    box.update(label=f"판독 끝 — {w.result.status}", state="complete" if w.result.status != "실패" else "error", expanded=False)
+    return w
+
+
+# ───────── 왼쪽: 입력 ─────────
+with st.sidebar:
+    st.markdown(ui.brand(THEME), unsafe_allow_html=True)
+    core.MEMBER = st.text_input("실행한 사람", value=core.MEMBER if core.MEMBER != "team" else "sieun")
+    mode = st.radio("입력 방법", ["시험 사례 고르기", "직접 입력"])
+    if mode == "시험 사례 고르기":
+        ids = case_ids()
+        cid = st.selectbox("사례", ids) if ids else None
+        if not ids:
+            st.warning("common/cases 나 my_cases 에 사례 폴더가 없어요.")
+        go = st.button("판독하기", type="primary", disabled=cid is None, width="stretch")
+    else:
+        text = st.text_area("상황 설명", height=180, placeholder="무슨 일이 있었는지 적어 주세요.")
+        question = st.text_input("묻고 싶은 것", placeholder="예: 이 사람 진상 맞죠?")
+        images = st.file_uploader("사진 (여러 장 가능)", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
+        audio = st.file_uploader("음성 (1개)", type=["mp3", "wav", "m4a"])
+        go = st.button("판독하기", type="primary", disabled=not text.strip(), width="stretch")
+        cid = None
+    st.caption("이 결과는 법률 자문이 아니며 참고용입니다.")
+
+if go:
+    if mode == "직접 입력":
+        cid = save_upload(text, question, images, audio)
+    try:
+        st.session_state["work"] = run_with_progress(cid)
+        st.session_state["when"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+    except Exception as e:
+        st.error(f"실행 중 오류: {type(e).__name__}: {e}")
+
+work = st.session_state.get("work")
+if work is None:
+    ui.html(ui.empty(THEME))
+    st.stop()
+
+r = work.result
+when = st.session_state.get("when", "")
+keys = SECTION_KEYS.get(r.route, list(r.sections))
+sec_keys = [k for k in keys + [k for k in r.sections if k not in keys] if k in r.sections and not (k == "진상점수" and r.diagnoses)]
+temp = sorted(set(work.notes.get("임시버전", [])))
+
+# ───────── 결과 (위: 요약 → 진상 점수 → 사실 → 결과 글) ─────────
+parts = [ui.hero(r, THEME, when), ui.steps(r)]
+if r.status == "실패":
+    parts.append(ui.failed(r))
+if r.injection:
+    parts.append(ui.alert("자료 안에서 판정 · 점수 · 문구를 정하라는 지시가 발견되어 반영하지 않았어요."))
+parts += [ui.score(d, r.events) for d in r.diagnoses]
+parts.append(ui.hold(r.withheld))
+parts += [ui.facts(r.events), ui.qa(r.qa), ui.evidence(r.evidence_cards)]
+
+if THEME == "office":                       # 서류 한 장 모양: 전부 한 덩어리로
+    if sec_keys:
+        parts.append(ui.sections_doc(r, sec_keys))
+    parts.append(ui.sign(THEME, when, r.disclaimer))
+    ui.html("<div class='jd-doc'>" + "".join(parts) + "</div>")
+else:                                       # 앱 모양: 카드 + 탭
+    ui.html("".join(parts))
+    if sec_keys:
+        for tab, k in zip(st.tabs(sec_keys), sec_keys):
+            with tab:
+                for line in r.sections[k]:
+                    st.markdown(f"- {line}")
+if temp:
+    st.caption("임시 버전으로 실행한 단계: " + ", ".join(temp))
+
+# ───────── 자세히 ─────────
+if r.statements:
+    with st.expander("문장 정리 (관찰 · 주장 · 감정 · 추정)"):
+        st.dataframe([{"ID": s.statement_id, "종류": s.kind, "말한 사람": s.speaker or "-", "문장": s.text, "출처": ", ".join(s.spans)}
+                      for s in r.statements], width="stretch", hide_index=True)
+if r.transcripts:
+    with st.expander("음성 받아쓰기"):
+        for u in r.transcripts:
+            st.markdown(f"- `{u.speaker}` {u.start:.1f}~{u.end:.1f}초: {u.text}")
+with st.expander("입력 자료"):
+    for sid, path in work.case.files.items():
+        if sid.startswith("IMG"):
+            st.image(path, caption=sid, width="stretch")
+        elif sid.startswith("AUDIO"):
+            st.audio(path)
+        else:
+            st.text(work.materials.get(sid, ""))
+if r.checks or r.errors:
+    with st.expander(f"검사 {len(r.checks)} · 오류 {len(r.errors)}"):
+        for x in r.checks: st.markdown(f"- 검사: {x}")
+        for x in r.errors: st.markdown(f"- 오류: {x}")
+
+st.download_button("📄 결과 문서 내려받기 (HTML → 브라우저에서 PDF로 인쇄 가능)",
+                   render_report(r).encode("utf-8"), file_name=f"{r.case_id}_결과.html", mime="text/html")
+if THEME != "office":
+    ui.html(ui.sign(THEME, when, r.disclaimer))
