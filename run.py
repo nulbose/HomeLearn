@@ -22,6 +22,7 @@ from common.schemas import (CaseWork, CaseInput, CaseResult, Statement, STOP_ROU
 
 from steps import extract, triage, statements, events, ask, evidence, simple
 from steps.write import step_write              # C(_judge) + D(_compose), 없으면 임시 버전
+from steps.guard import check_injection         # 사용자 답의 조작 지시 검사
 
 USE_SIMPLE = True   # 담당자 함수가 아직 없으면(NotImplementedError) 임시 단순 버전으로 대신 실행
 
@@ -129,12 +130,16 @@ def run_case(case_id: str, answer_mode: str = "scripted") -> CaseWork:
 
 
 def answer_question(work: CaseWork, answer: str = None) -> CaseWork:
-    """기다리던 질문에 사용자 답을 넣고 이어서 실행한다. 답이 비어 있으면 '건너뜀'.
+    """기다리던 질문에 사용자 답을 넣고 이어서 실행한다. 답이 비어 있거나 조작 지시가 섞여 있으면 '건너뜀'.
     답은 사용자 말이므로 kind="주장", 출처는 질문 번호(Q1 …)로 문장 목록에 더한다."""
     q = waiting_question(work)
     if q is None:
         return work
     text = (answer or "").strip()
+    hits = check_injection({q.qa_id: text}) if text else []
+    if hits:                                                 # 답 안에 판정 · 점수를 정하라는 지시 → 쓰지 않음
+        work.notes.setdefault("답_조작시도", []).append({"qa_id": q.qa_id, "types": [h["type"] for h in hits]})
+        text = ""
     if text:
         q.answer, q.status = text, "답함"
         work.result.statements.append(Statement(statement_id=f"S{len(work.result.statements) + 1}", text=text,
