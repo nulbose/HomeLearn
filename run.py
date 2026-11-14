@@ -4,6 +4,8 @@
 바뀐 점: ① 단계 함수를 steps/ 파일에서 불러옴
          ② r = work.result 를 미리 잡아 두지 않고 매번 work.result 를 읽음
             (단계 안에서 result 객체를 새로 만들어도 상태를 놓치지 않게)
+         ③ 담당자 함수가 아직 없으면 임시 단순 버전(steps/simple.py)으로 대신 실행 (USE_SIMPLE)
+            → 담당자 파일을 고치지 않고도 처음부터 끝까지 돈다. 어떤 단계가 임시였는지는 notes["임시버전"]
 
 노트북에서 쓰는 법:
     import core; core.MEMBER = "sieun"
@@ -15,13 +17,32 @@ from core import load_case, safe_step, save_run, LAW_CHUNKS, ELEMENTS, CATEGORIE
 from common.schemas import (CaseWork, CaseInput, CaseResult, STOP_ROUTES, MAX_QUESTION_ROUNDS,
                             validate, final_status)
 
-from steps.extract import step_extract          # B
-from steps.triage import step_triage            # C
-from steps.statements import step_statements    # C
-from steps.events import step_events            # C
-from steps.ask import step_ask                  # C
-from steps.evidence import step_evidence        # D
-from steps.write import step_write              # C(_judge) + D(_compose)
+from steps import extract, triage, statements, events, ask, evidence, simple
+from steps.write import step_write              # C(_judge) + D(_compose), 없으면 임시 버전
+
+USE_SIMPLE = True   # 담당자 함수가 아직 없으면(NotImplementedError) 임시 단순 버전으로 대신 실행
+
+
+def _with_fallback(module, name, simple_fn):
+    """담당자 함수를 실행하고, 아직 미구현이면 임시 단순 버전을 쓴다.
+    매번 module 에서 함수를 다시 꺼내므로, 담당자가 파일을 고치면 바로 반영된다."""
+    def step(work):
+        try:
+            return getattr(module, name)(work)
+        except NotImplementedError:
+            if not USE_SIMPLE:
+                raise
+            work.notes.setdefault("임시버전", []).append(name)
+            return simple_fn(work)
+    step.__name__ = name
+    return step
+
+step_extract    = _with_fallback(extract, "step_extract", simple.simple_extract)          # B
+step_triage     = _with_fallback(triage, "step_triage", simple.simple_triage)             # C
+step_statements = _with_fallback(statements, "step_statements", simple.simple_statements) # C
+step_events     = _with_fallback(events, "step_events", simple.simple_events)             # C
+step_ask        = _with_fallback(ask, "step_ask", simple.simple_ask)                      # C
+step_evidence   = _with_fallback(evidence, "step_evidence", simple.simple_evidence)       # D
 
 
 def run_case(case_id: str, answer_mode: str = "scripted") -> CaseWork:
@@ -77,7 +98,8 @@ def run_all(case_ids, answer_mode: str = "scripted"):
         try:
             w = run_case(cid, answer_mode)
             rows.append({"case_id": cid, "status": w.result.status, "route": w.result.route,
-                         "errors": len(w.result.errors), "checks": len(w.result.checks)})
+                         "errors": len(w.result.errors), "checks": len(w.result.checks),
+                         "임시버전": sorted(set(w.notes.get("임시버전", [])))})
         except Exception as e:                               # 저장 중 오류 등 예상 밖의 문제
             rows.append({"case_id": cid, "status": "실패", "route": None, "errors": f"run_case: {e}"})
     for row in rows:

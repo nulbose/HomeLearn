@@ -23,7 +23,7 @@ for sub in ["common/cases", "common/gold", "common/laws", "common/tables", "my_c
 NOTEBOOK = "HomeLearn"
 MODEL = "claude-sonnet-5-5"                       # 팀 합의 전 임시 기본값
 RUN_INFO = {                                      # run.json 에 그대로 들어감
-    "models": {"llm": MODEL}, "model_settings": {"temperature": 0}, "prompts": {}, "rag": {}, "condition": "A",
+    "models": {"llm": MODEL}, "model_settings": {"sdk": "anthropic 2.x (temperature 없음)"}, "prompts": {}, "rag": {}, "condition": "A",
 }
 USAGE = {"llm_calls": 0, "tokens": 0}             # call_llm 이 부를 때마다 늘림
 
@@ -64,7 +64,7 @@ def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: i
     msgs = [{"role": "user", "content": [*(images or []), {"type": "text", "text": prompt}]}]
     err = ""
     for _ in range(3):
-        r = client.messages.create(model=model, max_tokens=max_tokens, temperature=0,
+        r = client.messages.create(model=model, max_tokens=max_tokens,
                                    system=system, messages=msgs)
         USAGE["llm_calls"] += 1
         USAGE["tokens"] += r.usage.input_tokens + r.usage.output_tokens
