@@ -3,7 +3,7 @@
 내 컴퓨터에서:  streamlit run app.py --server.address localhost
 키는 환경 변수 ANTHROPIC_API_KEY (음성은 ELEVENLABS_API_KEY) 로 읽는다. 파일에 적지 않는다.
 """
-import json, os, time
+import json, os, re, time
 from datetime import datetime
 from pathlib import Path
 
@@ -33,8 +33,16 @@ def case_ids():
     return list(dict.fromkeys(ids))
 
 
-def save_upload(text, question, images, audio) -> str:
-    """직접 입력한 자료를 my_cases/UPLOAD-시각/ 사례 폴더로 만든다."""
+def find_question(text: str) -> str:
+    """사용자 글에서 질문 문장(? 로 끝나는 문장)만 골라 이어 붙인다. 없으면 빈 글.
+    시험 사례와 같은 모양: TEXT-01.txt = 글 전체, input.json 의 question = 그중 질문 문장."""
+    sentences = re.split(r"(?<=[.!?。…])\s+|\n+", text.strip())
+    return " ".join(s.strip() for s in sentences if s.strip().endswith(("?", "？")))
+
+
+def save_upload(text, images, audio) -> str:
+    """직접 입력한 자료를 my_cases/UPLOAD-시각/ 사례 폴더로 만든다. 글 전체 → TEXT-01.txt"""
+    question = find_question(text)
     cid = "UPLOAD-" + datetime.now().strftime("%m%d-%H%M%S")
     folder = core.ME / "my_cases" / cid
     folder.mkdir(parents=True)
@@ -90,8 +98,9 @@ with st.sidebar:
             st.warning("common/cases 나 my_cases 에 사례 폴더가 없어요.")
         go = st.button("판독하기", type="primary", disabled=cid is None, width="stretch")
     else:
-        text = st.text_area("상황 설명", height=180, placeholder="무슨 일이 있었는지 적어 주세요.")
-        question = st.text_input("묻고 싶은 것", placeholder="예: 이 사람 진상 맞죠?")
+        text = st.text_area("무슨 일이 있었나요?", height=220,
+                            placeholder="무슨 일이 있었고, 무엇이 궁금한지 한 번에 적어 주세요.\n"
+                                        "예: 아이랑 승강기를 탔는데 이웃이 큰 개를 목줄 없이 데리고 탔어요. … 이 사람 진상 맞죠?")
         images = st.file_uploader("사진 (여러 장 가능)", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
         audio = st.file_uploader("음성 (1개)", type=["mp3", "wav", "m4a"])
         go = st.button("판독하기", type="primary", disabled=not text.strip(), width="stretch")
@@ -102,7 +111,7 @@ with st.sidebar:
 
 if go:
     if mode == "직접 입력":
-        cid = save_upload(text, question, images, audio)
+        cid = save_upload(text, images, audio)
     try:
         answer_mode = "human" if ask_me else "scripted"
         st.session_state["work"] = run_with_progress(lambda: run.run_case(cid, answer_mode))
