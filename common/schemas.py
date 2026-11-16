@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal, Optional, Union
 from pydantic import BaseModel, Field, model_validator
 
-SCHEMA_VERSION = "0.4"
+SCHEMA_VERSION = "0.5"
 
 ROUTE           = Literal["사건검토", "행동평가", "범위밖", "입력보호", "안전안내"]
 KIND            = Literal["관찰", "주장", "감정", "추정"]
@@ -151,8 +151,8 @@ class Withheld(BaseModel):
 
 # ---------- 사물 ----------
 class CaseObject(BaseModel):
-    object_id: str                    # 사례 안의 사물 ID: OBJ-01
-    object_type: str                  # 세부 유형: 차량, 담배, 스피커
+    object_id: str                    # 사례 안의 사물 ID: O1, O2 …
+    object_type: str                  # common/tables/object_types.csv 의 code (설명용 이름은 표의 label)
     description: str = ""             # 설명과 불확실성
     spans: list[str] = Field(
         min_length=1
@@ -165,14 +165,15 @@ RELATION_TYPE = Literal[
     "발언함",
     "대상으로함",
     "출처로가짐",
-    "이전에발생",
+    "이전에발생",                    # 실제 시간 · 선후 근거가 있을 때만 (목록 순서로 만들지 않음)
+    "수행함",                        # 사람(P) → 사건(event_id). 책임 · 위법성 판단이 아님
 ]
 
 class Relation(BaseModel):
     relation_id: str                 # 관계 ID: R1
     subject_id: str                  # 출발 대상 ID
     relation_type: RELATION_TYPE     # 관계 종류
-    object_id: str                   # 도착 대상 ID. 사물 외의 대상도 가능
+    target_id: str                   # 도착 대상 ID: 사람 P · 사물 O · 문장 S · 사건 event_id · 자료 IMG-01 (화자는 AUDIO-01/SPK_A)
     status: FACT_STATUS = "미확인"
     spans: list[str] = Field(
         min_length=1
@@ -286,7 +287,8 @@ FORBIDDEN_PATTERNS = [     # 법적 단정 표현 (결과 글에 나오면 안 �
     r"(불법|위법)(이다|입니다|이에요)",
 ]
 
-def validate(result: CaseResult, law_chunks: dict, elements: dict, categories: set) -> list[str]:
+def validate(result: CaseResult, law_chunks: dict, elements: dict, categories: set,
+             object_types: set = None) -> list[str]:
     """결과를 공통 기준으로 검사해 문제 목록을 돌려준다 (없으면 빈 목록). 결과는 고치지 않는다.
     law_chunks: chunk_id → 청크 dict, elements: req_id → 요건 dict, categories: 분류 code 집합.
     표가 비어 있으면(아직 못 받음) 그 검사는 건너뛴다."""
@@ -340,4 +342,50 @@ def validate(result: CaseResult, law_chunks: dict, elements: dict, categories: s
     for pat in FORBIDDEN_PATTERNS:
         for m in re.finditer(pat, text):
             problems.append(f"금지단정: '{m.group(0)}'")
+    # 6) 사물 · 관계 (v0.5) — 출처가 있다는 것과 확인됐다는 것은 다르다 (status 기본 "미확인")
+    obj_ids = [o.object_id for o in result.objects]
+    rel_ids = [r.relation_id for r in result.relations]
+    for kind, ids, pat in (("사물", obj_ids, r"O\d+"), ("관계", rel_ids, r"R\d+")):
+        for i in ids:
+            if not re.fullmatch(pat, i):
+                problems.append(f"{kind}ID: '{i}' 형식이 아님")
+        for i in sorted({i for i in ids if ids.count(i) > 1}):
+            problems.append(f"{kind}ID: '{i}' 중복")
+    for o in result.objects:
+        if object_types and o.object_type not in object_types:
+            problems.append(f"사물유형: {o.object_id} '{o.object_type}' 명칭표에 없음")
+    for x in [*result.objects, *result.relations]:
+        for sp in x.spans:
+            if not SPAN_RE.match(sp):
+                problems.append(f"출처형식: {getattr(x, 'object_id', None) or x.relation_id} '{sp}'")
+    # 관계 방향 (B 온톨로지 규칙표): 종류마다 출발 → 도착 대상이 정해져 있다
+    party_ids = {p.party_id for p in result.parties}
+    event_ids = {e.event_id for e in result.events}
+    stmt_ids = {s.statement_id for s in result.statements}
+    speaker_ids = ({f"{u.source_id}/{u.speaker}" for u in result.transcripts}
+                   | {f"{m.source_id}/{m.speaker}" for m in result.speaker_map})   # 예: AUDIO-01/SPK_B
+    source_re = re.compile(r"(TEXT|IMG|AUDIO)-\d{2}")
+    groups = {"사람": party_ids, "사물": set(obj_ids), "사건": event_ids, "문장": stmt_ids,
+              "화자": speaker_ids, "질문": {q.qa_id for q in result.qa}}
+    def kind_of(i):
+        if source_re.fullmatch(i):
+            return "자료"
+        return next((k for k, ids in groups.items() if i in ids), None)
+    allowed = {  # 관계 종류: (출발 종류, 도착 종류)
+        "진술함": ({"사람"}, {"문장"}),
+        "발언함": ({"화자"}, {"문장"}),
+        "대상으로함": ({"사건"}, {"사람", "사물"}),
+        "출처로가짐": ({"문장", "사건"}, {"자료"}),
+        "이전에발생": ({"사건"}, {"사건"}),
+        "수행함": ({"사람"}, {"사건"}),
+    }
+    for r in result.relations:
+        ks, kt = kind_of(r.subject_id), kind_of(r.target_id)
+        for side, i, k in (("출발", r.subject_id, ks), ("도착", r.target_id, kt)):
+            if k is None:
+                problems.append(f"관계: {r.relation_id} {side} '{i}' 가 결과에 없음")
+        want_s, want_t = allowed[r.relation_type]
+        if ks and kt and (ks not in want_s or kt not in want_t):
+            problems.append(f"관계: {r.relation_id} {r.relation_type}은 {'/'.join(sorted(want_s))} → "
+                            f"{'/'.join(sorted(want_t))} 이어야 함 (지금 {ks} → {kt})")
     return problems

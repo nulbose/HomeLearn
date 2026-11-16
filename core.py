@@ -11,7 +11,7 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
 from common.schemas import *          # 공통 데이터 모양 (CaseWork, CaseResult, ...)
-assert SCHEMA_VERSION == "0.4"
+assert SCHEMA_VERSION == "0.5"
 
 # ===== 경로 · 이름 =====
 ME = Path(__file__).resolve().parent              # 저장소 폴더 (/content/HomeLearn)
@@ -135,6 +135,17 @@ def load_tables():
     return chunks, elements, categories
 
 LAW_CHUNKS, ELEMENTS, CATEGORIES = load_tables()   # 단계 함수에서 읽기만 한다
+
+def load_object_types() -> set:
+    """사물 명칭표(common/tables/object_types.csv)의 code 목록. 파일이 없으면 빈 값 (검사를 건너뜀)."""
+    path = ME / "common" / "tables" / "object_types.csv"
+    if not path.exists():
+        return set()
+    import csv
+    with path.open(encoding="utf-8-sig") as f:
+        return {row["code"] for row in csv.DictReader(f) if row.get("code")}
+
+OBJECT_TYPES = load_object_types()
 
 
 # ===== 단계 실행 · 저장 =====

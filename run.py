@@ -16,7 +16,7 @@
     if waiting_question(w): w = answer_question(w, "아니요, 둘만 있었어요")
 """
 import core
-from core import load_case, safe_step, save_run, LAW_CHUNKS, ELEMENTS, CATEGORIES
+from core import load_case, safe_step, save_run, LAW_CHUNKS, ELEMENTS, CATEGORIES, OBJECT_TYPES
 from common.schemas import (CaseWork, CaseInput, CaseResult, Statement, STOP_ROUTES, MAX_QUESTION_ROUNDS,
                             validate, final_status)
 
@@ -118,7 +118,7 @@ def _finish(work: CaseWork) -> CaseWork:
     if work.notes.get("_stage") != "load_fail":
         if step_validate is not None:
             work = safe_step(step_validate, work)            # D 검증: 찾은 문제를 result.checks 에 더함 (기록만)
-        common = validate(work.result, LAW_CHUNKS, ELEMENTS, CATEGORIES)   # 공통 검증 (기록만)
+        common = validate(work.result, LAW_CHUNKS, ELEMENTS, CATEGORIES, OBJECT_TYPES)   # 공통 검증 (기록만)
         work.result.checks = common + [c for c in work.result.checks if c not in common]  # D 검증 결과도 남김
         work.result.status = final_status(work.result)
     save_run(work)
