@@ -1,0 +1,78 @@
+{
+  "_version": "v0.1-draft",
+  "_note": "D 초안 — 정빈 검토 전. 요건은 조문 문장을 사실 조건으로 쪼갠 것이고 법적 판단(성립·처벌)을 하지 않는다. req_id는 한 번 정하면 바꾸지 않는다.",
+  "_made": "2026-11-16 · 요건표 작성(PREP-05) 세션 · 근거 common/laws/law_chunks.jsonl (164조각)",
+  "elements": [
+    {"req_id": "THREAT-1", "group": "협박", "label": "생명·신체·재산 등에 해를 끼치겠다는 말이나 글, 행동이 있었다", "core": true, "needs": ["threat_content"], "chunk_ids": ["형법-283-1"]},
+    {"req_id": "THREAT-2", "group": "협박", "label": "그 말이나 글이 상대방에게 실제로 전해졌다 (직접 들음 · 문자로 받음 등)", "core": true, "needs": ["threat_received"], "chunk_ids": ["형법-283-1"]},
+    {"req_id": "THREAT-3", "group": "협박", "label": "농담이나 순간적인 감정 표현이 아니라, 실제로 해를 끼칠 수 있다고 느낄 만한 상황이었다", "core": false, "needs": ["threat_intent"], "chunk_ids": ["형법-283-1"]},
+
+    {"req_id": "INSULT-1", "group": "모욕", "label": "상대방을 낮추어 보는 욕설이나 경멸하는 표현을 했다", "core": true, "needs": ["insult_words"], "chunk_ids": ["형법-311"]},
+    {"req_id": "INSULT-2", "group": "모욕", "label": "그 표현을 여러 사람이 듣거나 볼 수 있는 상황이었다 (단둘이 나눈 대화·문자가 아님)", "core": true, "needs": ["witnesses"], "chunk_ids": ["형법-311"]},
+    {"req_id": "INSULT-3", "group": "모욕", "label": "그 표현이 누구를 가리키는지 알 수 있었다", "core": false, "needs": ["target_identified"], "chunk_ids": ["형법-311"]},
+
+    {"req_id": "DEFAME-1", "group": "명예훼손", "label": "특정한 사람이나 세대에 대한 구체적인 사실(또는 사실처럼 보이는 내용)을 드러냈다", "core": true, "needs": ["post_content", "target_identified"], "chunk_ids": ["형법-307-1", "형법-307-2"]},
+    {"req_id": "DEFAME-2", "group": "명예훼손", "label": "여러 사람이 보거나 들을 수 있는 곳(단체 채팅방 · 게시판 · 여럿 앞)에서 드러냈다", "core": true, "needs": ["post_place"], "chunk_ids": ["형법-307-1", "정통망법-70-1"]},
+    {"req_id": "DEFAME-3", "group": "명예훼손", "label": "드러낸 내용이 사실인지 거짓인지 확인되었다", "core": false, "needs": ["fact_checked"], "chunk_ids": ["형법-307-1", "형법-307-2", "정통망법-70-2"]},
+    {"req_id": "DEFAME-4", "group": "명예훼손", "label": "온라인(단체 채팅방 · 인터넷 게시판 등)에 올렸고, 상대를 깎아내리려는 목적이 드러난다", "core": false, "needs": ["post_place", "post_purpose"], "chunk_ids": ["정통망법-70-1", "정통망법-70-2"]},
+
+    {"req_id": "DAMAGE-1", "group": "재물손괴", "label": "망가진 물건이 행동한 사람이 아닌 다른 사람의 것이다", "core": true, "needs": ["damaged_item", "item_owner"], "chunk_ids": ["형법-366"]},
+    {"req_id": "DAMAGE-2", "group": "재물손괴", "label": "물건이 긁히거나 부서지는 등 망가졌거나 쓸 수 없게 되었다", "core": true, "needs": ["damage_detail"], "chunk_ids": ["형법-366"]},
+    {"req_id": "DAMAGE-3", "group": "재물손괴", "label": "상대방의 행동으로 그렇게 되었고, 일부러 했다고 볼 만한 정황이 있다", "core": true, "needs": ["damage_actor", "damage_intent"], "chunk_ids": ["형법-366"]},
+
+    {"req_id": "ASSAULT-1", "group": "폭행", "label": "상대방이 몸에 직접 힘을 가했다 (밀침 · 때림 · 붙잡음 등)", "core": true, "needs": ["physical_act"], "chunk_ids": ["형법-260-1"]},
+    {"req_id": "ASSAULT-2", "group": "폭행", "label": "우연히 부딪힌 것이 아니라 일부러 한 행동이었다", "core": true, "needs": ["act_intent"], "chunk_ids": ["형법-260-1"]},
+    {"req_id": "ASSAULT-3", "group": "폭행", "label": "그 행동으로 몸을 다쳤다 (진료 기록 · 다친 곳 사진 등)", "core": false, "needs": ["injury_detail"], "chunk_ids": ["형법-257-1", "형법-262"]},
+
+    {"req_id": "TRESPASS-1", "group": "주거침입", "label": "상대방이 다른 사람이 사는 집 안(현관문 안쪽 등)에 허락 없이 들어왔다", "core": true, "needs": ["entry_place"], "chunk_ids": ["형법-319-1"]},
+    {"req_id": "TRESPASS-2", "group": "주거침입", "label": "나가 달라는 요구를 받고도 나가지 않았다", "core": false, "needs": ["leave_request"], "chunk_ids": ["형법-319-2"]},
+
+    {"req_id": "STALK-1", "group": "스토킹", "label": "상대방이 원하지 않는데 찾아오거나, 집 근처에서 기다리거나, 연락·물건을 계속 보냈다", "core": true, "needs": ["visit_acts"], "chunk_ids": ["스토킹처벌법-2-0-1"]},
+    {"req_id": "STALK-2", "group": "스토킹", "label": "그런 행동이 여러 번 되풀이되었다", "core": true, "needs": ["repeat_count"], "chunk_ids": ["스토킹처벌법-2-0-2", "경범죄법-3-1-40", "경범죄법-3-1-41"]},
+    {"req_id": "STALK-3", "group": "스토킹", "label": "그 행동 때문에 불안감이나 두려움을 느꼈다", "core": true, "needs": ["fear_felt"], "chunk_ids": ["스토킹처벌법-2-0-1", "스토킹처벌법-18-1"]},
+
+    {"req_id": "NUISANCE-1", "group": "생활방해", "label": "소리 · 진동 · 연기 · 냄새 등이 이웃의 생활을 방해할 만큼 이어졌다", "core": true, "needs": ["harm_detail", "occur_times"], "chunk_ids": ["민법-217-1"]},
+    {"req_id": "NUISANCE-2", "group": "생활방해", "label": "그 원인이 어느 집이나 누구에게서 나오는지 확인되었다", "core": true, "needs": ["source_identified"], "chunk_ids": ["민법-217-1", "민법-214"]},
+    {"req_id": "NUISANCE-3", "group": "생활방해", "label": "공동주택에서 보통 생기는 정도를 넘어섰다 (시간대 · 횟수 · 기간)", "core": false, "needs": ["occur_times"], "chunk_ids": ["민법-217-2"]},
+    {"req_id": "NUISANCE-4", "group": "생활방해", "label": "그 때문에 치료비 · 정신적 고통 등 손해가 생겼다", "core": false, "needs": ["loss_detail"], "chunk_ids": ["민법-750", "민법-751-1"]},
+
+    {"req_id": "RULE-PARK-1", "group": "주차 방해", "label": "차가 단지 안 주차장이나 통로 같은 공용 공간에 세워져 있었다", "core": true, "needs": ["parking_location"], "chunk_ids": ["규약-서울준칙-5-2"]},
+    {"req_id": "RULE-PARK-2", "group": "주차 방해", "label": "주차구역 밖이나 차로에 세워(이중주차 포함) 다른 차나 사람이 지나가지 못했다", "core": true, "needs": ["parking_location", "parking_time"], "chunk_ids": ["규약-서울준칙-83-0-1"]},
+    {"req_id": "RULE-PARK-3", "group": "주차 방해", "label": "단지 관리규약이나 공지에 그런 주차를 막거나 제한하는 규칙이 있다", "core": true, "needs": ["parking_rule"], "chunk_ids": ["규약-서울준칙-83-0-1", "규약-서울준칙-23-1", "규약-서울준칙-102-1"]},
+    {"req_id": "RULE-PARK-4", "group": "주차 방해", "label": "차를 옮겨 달라고 연락했지만 연락이 안 되거나 바로 옮기지 않았다", "core": false, "needs": ["contact_tries"], "chunk_ids": ["규약-서울준칙-23-2"]},
+
+    {"req_id": "FIRELANE-1", "group": "소방차 전용구역", "label": "그 자리가 소방차 전용구역(노면 표시 · 안내판이 있는 곳)이거나 그 진입로 · 앞뒤 · 옆이다", "core": true, "needs": ["firelane_mark", "parking_location"], "chunk_ids": ["소방기본법-21의2-2", "소방기본법시행령-7의14"]},
+    {"req_id": "FIRELANE-2", "group": "소방차 전용구역", "label": "그곳에 차를 세우거나 물건을 쌓아 소방차가 들어오거나 서는 것을 막았다", "core": true, "needs": ["parking_location", "parking_time"], "chunk_ids": ["소방기본법-21의2-2", "소방기본법시행령-7의14", "소방기본법-56-3"]},
+    {"req_id": "FIRELANE-3", "group": "소방차 전용구역", "label": "전용구역 옆이라도 주차구획선 안에 세운 경우가 아니다", "core": false, "needs": ["parking_spot_marked"], "chunk_ids": ["소방기본법시행령-7의14"]},
+
+    {"req_id": "OBSTRUCT-1", "group": "통행 방해", "label": "차나 물건으로 출입구 · 통로를 막아 다른 차나 사람이 지나갈 수 없었다", "core": true, "needs": ["parking_location", "parking_time"], "chunk_ids": ["형법-185"]},
+    {"req_id": "OBSTRUCT-2", "group": "통행 방해", "label": "실수가 아니라 일부러 막았다 (항의 · 보복 목적, 연락해도 옮기지 않음 등)", "core": true, "needs": ["block_intent", "contact_tries"], "chunk_ids": ["형법-185", "형법-314-1"]},
+    {"req_id": "OBSTRUCT-3", "group": "통행 방해", "label": "막힌 곳이 여러 사람이 다니는 길이었거나, 그 때문에 일 · 업무를 하지 못했다", "core": false, "needs": ["blocked_impact"], "chunk_ids": ["형법-185", "형법-314-1"]},
+
+    {"req_id": "NOISE-1", "group": "층간소음", "label": "소리가 다른 세대 사람의 활동(뛰기 · 걷기 · 가구 끌기 · 음향기기 등)에서 났다 (급수 · 배수 소리는 빼고)", "core": true, "needs": ["noise_type", "source_identified"], "chunk_ids": ["공주법-20-1", "층간소음규칙-2"]},
+    {"req_id": "NOISE-2", "group": "층간소음", "label": "소리가 난 날짜 · 시간과 횟수가 확인된다 (밤 10시~아침 6시는 기준이 더 엄격함)", "core": true, "needs": ["occur_times"], "chunk_ids": ["규약-서울준칙-98-2", "층간소음규칙-별표-표"]},
+    {"req_id": "NOISE-3", "group": "층간소음", "label": "측정한 소리 크기가 층간소음 기준을 넘었다", "core": false, "needs": ["noise_level"], "chunk_ids": ["층간소음규칙-3", "층간소음규칙-별표-표", "층간소음규칙-별표-비고-5"]},
+    {"req_id": "NOISE-4", "group": "층간소음", "label": "관리사무소(관리주체)에 알리고 조치를 요청했다", "core": false, "needs": ["management_report"], "chunk_ids": ["공주법-20-2", "규약-서울준칙-101-1"]},
+
+    {"req_id": "NOISE-LOUD-1", "group": "인근소란", "label": "악기 · 스피커 · TV 소리를 지나치게 크게 내거나 큰 소리로 떠들거나 노래했다", "core": true, "needs": ["noise_type"], "chunk_ids": ["경범죄법-3-1-21"]},
+    {"req_id": "NOISE-LOUD-2", "group": "인근소란", "label": "그 소리 때문에 이웃이 시끄러움을 겪었다 (언제 · 얼마나)", "core": true, "needs": ["occur_times"], "chunk_ids": ["경범죄법-3-1-21"]},
+
+    {"req_id": "SMOKE-HOME-1", "group": "세대 안 흡연", "label": "세대 안(발코니 · 화장실 등)에서 피운 담배 연기나 냄새가 다른 세대로 들어왔다", "core": true, "needs": ["smoke_place"], "chunk_ids": ["공주법-20의2-1", "규약-서울준칙-93"]},
+    {"req_id": "SMOKE-HOME-2", "group": "세대 안 흡연", "label": "연기가 어느 세대에서 오는지 확인되었다", "core": true, "needs": ["source_identified"], "chunk_ids": ["공주법-20의2-2"]},
+    {"req_id": "SMOKE-HOME-3", "group": "세대 안 흡연", "label": "냄새가 들어온 날짜 · 시간과 횟수가 확인된다", "core": false, "needs": ["occur_times"], "chunk_ids": ["공주법-20의2-1"]},
+    {"req_id": "SMOKE-HOME-4", "group": "세대 안 흡연", "label": "관리사무소(관리주체)에 알리고 흡연 중단 권고를 요청했다", "core": false, "needs": ["management_report"], "chunk_ids": ["공주법-20의2-2", "규약-서울준칙-94-1"]},
+
+    {"req_id": "SMOKE-ZONE-1", "group": "금연구역 흡연", "label": "담배를 피운 곳이 공동주택의 복도 · 계단 · 엘리베이터 · 지하주차장이다", "core": true, "needs": ["smoke_place"], "chunk_ids": ["건강증진법-9-5"]},
+    {"req_id": "SMOKE-ZONE-2", "group": "금연구역 흡연", "label": "그곳이 금연구역으로 지정되어 안내표지가 있다", "core": true, "needs": ["no_smoking_sign"], "chunk_ids": ["건강증진법-9-5", "건강증진법-9-8"]},
+    {"req_id": "SMOKE-ZONE-3", "group": "금연구역 흡연", "label": "누가 그곳에서 담배를 피웠는지 확인되었다", "core": true, "needs": ["source_identified"], "chunk_ids": ["건강증진법-9-8", "건강증진법-34-3", "건강증진법시행령-별표5-표-바-2"]},
+
+    {"req_id": "HALL-1", "group": "공용부분 적재", "label": "물건이 놓인 곳이 복도 · 계단 · 현관 같은 공용부분이다", "core": true, "needs": ["item_place"], "chunk_ids": ["규약-서울준칙-5-2"]},
+    {"req_id": "HALL-2", "group": "공용부분 적재", "label": "쌓아 둔 물건이 지나다니거나 대피하는 길을 막는다 (무엇을 · 얼마나 · 얼마 동안)", "core": true, "needs": ["item_detail"], "chunk_ids": ["공주법시행령-19-2-2", "규약-서울준칙-83-0-1", "소방시설법-16-1"]},
+    {"req_id": "HALL-3", "group": "공용부분 적재", "label": "그곳이 피난계단 · 방화문 같은 피난 · 방화 시설이거나 그 바로 앞이다", "core": false, "needs": ["fire_facility"], "chunk_ids": ["소방시설법-16-1", "소방시설법-61-1-3"]},
+    {"req_id": "HALL-4", "group": "공용부분 적재", "label": "관리사무소 동의 없이 두었거나, 치워 달라는 요청을 받고도 그대로 두었다", "core": false, "needs": ["removal_request"], "chunk_ids": ["공주법시행령-19-2", "규약-서울준칙-102-1"]},
+
+    {"req_id": "RULE-1", "group": "관리규약 위반", "label": "단지 관리규약이나 공지에 그 행동에 관한 규칙이 있다", "core": true, "needs": ["house_rule"], "chunk_ids": ["규약-서울준칙-23-1", "규약-서울준칙-23-2"]},
+    {"req_id": "RULE-2", "group": "관리규약 위반", "label": "그 규칙을 어기는 행동이 있었다 (관리사무소 직원 등 근로자를 괴롭힌 경우 포함)", "core": true, "needs": ["rule_violation"], "chunk_ids": ["규약-서울준칙-23-2"]},
+    {"req_id": "RULE-3", "group": "관리규약 위반", "label": "관리사무소가 시정 권고 · 경고문 등 조치를 했다", "core": false, "needs": ["management_action"], "chunk_ids": ["규약-서울준칙-102-1"]}
+  ]
+}
