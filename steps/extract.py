@@ -23,6 +23,7 @@ from common.schemas import (
     Party,
     SpeakerMap,
     Utterance,
+    read_text_source,
 )
 from core import _get_key, USAGE
 
@@ -433,9 +434,24 @@ def collect_extraction_results(case, image_results, audio_results):
         "source_files": {},
     }
 
-    # 원문 인용 위치를 나중에 계산할 수 있도록 strip()으로 바꾸지 않습니다.
-    if question.strip():
-        extracted["materials"]["TEXT-01"] = question
+    # TEXT-01은 question이 아니라 원문 파일에서 읽습니다.
+    # 공통 함수의 BOM 제거·줄바꿈 통일 후 문자열이 출처 위치의 기준입니다.
+    if "TEXT-01" not in files:
+        raise ValueError("가이드 입력에 필요한 TEXT-01 파일 경로가 없습니다.")
+
+    for source_id, filename in files.items():
+        if source_id.startswith("TEXT-"):
+            path = Path(filename)
+            if not path.is_file():
+                raise FileNotFoundError(path)
+            original_text = read_text_source(path)
+            if not original_text.strip():
+                raise ValueError(f"원문 파일이 비어 있습니다: {source_id}")
+            extracted["materials"][source_id] = original_text
+            extracted["source_files"][source_id] = str(path)
+
+    if question and question not in extracted["materials"]["TEXT-01"]:
+        raise ValueError("질문 문장이 TEXT-01 원문에 없습니다.")
 
 
     # 3. 각 결과가 현재 사례에 등록된 파일에서 나왔는지 확인합니다.
@@ -582,8 +598,18 @@ def connect_extraction_to_schema(
 
     materials = deepcopy(bundle["materials"])
 
-    if materials.get("TEXT-01") != case["question"]:
-        raise ValueError("TEXT-01과 현재 사용자 질문이 일치하지 않습니다.")
+    if "TEXT-01" not in case["files"]:
+        raise ValueError("원문 TEXT-01 파일 경로가 없습니다.")
+
+    # 질문 문장이 아니라 실제 원문 파일과 비교합니다.
+    # 출처 위치는 공통 읽기 함수가 반환한 문자열 기준으로 계산합니다.
+    for source_id, filename in case["files"].items():
+        if source_id.startswith("TEXT-"):
+            if materials.get(source_id) != read_text_source(filename):
+                raise ValueError(f"원문 파일과 취합 결과가 다릅니다: {source_id}")
+
+    if case["question"] and case["question"] not in materials["TEXT-01"]:
+        raise ValueError("질문 문장이 TEXT-01 원문에 없습니다.")
 
     # 2. 음성 전사 결과를 공통 Utterance 형식으로 변환합니다.
     transcripts = []
@@ -730,13 +756,16 @@ def step_extract(work: CaseWork) -> CaseWork:
         if not Path(filename).is_file():
             raise FileNotFoundError(f"입력 자료가 없습니다: {source_id}")
 
-        # 현재 버전은 사용자 질문과 사진·음성을 처리합니다.
-        # 별도 TEXT 첨부 파일은 다음 구현에서 연결합니다.
+        # 텍스트는 요약하지 않고 공통 함수로 읽습니다.
         if source_id.startswith("TEXT-"):
-            raise NotImplementedError(
-                "별도 TEXT 첨부 파일은 아직 지원하지 않습니다. "
-                "현재는 case.question에 사용자 설명을 넣으세요."
-            )
+            if not read_text_source(filename).strip():
+                raise ValueError(f"원문 파일이 비어 있습니다: {source_id}")
+
+    if "TEXT-01" not in case["files"]:
+        raise ValueError("가이드 입력에 필요한 TEXT-01 파일이 없습니다.")
+
+    if case["question"] and case["question"] not in read_text_source(case["files"]["TEXT-01"]):
+        raise ValueError("질문 문장이 TEXT-01 원문에 없습니다.")
 
     # 각 파일을 출처 ID와 함께 처리합니다.
     # 하나의 사례에 사진이나 음성이 여러 개 있어도 모두 순회합니다.
