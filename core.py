@@ -22,8 +22,12 @@ for sub in ["common/cases", "common/gold", "common/laws", "common/tables", "my_c
 # ===== 실행 기록 =====
 NOTEBOOK = "HomeLearn"
 MODEL = "claude-sonnet-5-5"                       # 팀 합의 전 임시 기본값
+EFFORT = "medium"                                 # 생각 깊이: low · medium · high(API 기본) · xhigh · max
+THINK_ROOM = 8000                                 # 생각 토큰 여유분. max_tokens 에 생각 + 답이 같이 들어가서 더해 줌
 RUN_INFO = {                                      # run.json 에 그대로 들어감
-    "models": {"llm": MODEL}, "model_settings": {"sdk": "anthropic 2.x (temperature 없음)"}, "prompts": {}, "rag": {}, "condition": "A",
+    "models": {"llm": MODEL},
+    "model_settings": {"sdk": "anthropic 2.x (temperature 없음)", "effort": EFFORT, "think_room": THINK_ROOM},
+    "prompts": {}, "rag": {}, "condition": "A",
 }
 USAGE = {"llm_calls": 0, "tokens": 0}             # call_llm 이 부를 때마다 늘림
 
@@ -53,19 +57,24 @@ def _client_once():
     return _client
 
 def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: int = 2000,
-             images: list = None, schema=None):
+             images: list = None, schema=None, effort: str = None):
     """Claude 호출.
     - 기본: 답 글(str)을 돌려준다.
     - schema(pydantic 모델)를 주면 JSON 으로 읽어 검사하고 dict 를 돌려준다.
       형식이 틀리거나 답이 잘리면 이유를 붙여 최대 2번 다시 요청하고, 그래도 안 되면 예외.
     - images: [{"type": "image", "source": {...}}] 형태 목록 (사진 단계에서 사용)
+    - max_tokens: '답'에 쓸 길이. Sonnet 5.5 는 기본으로 생각(thinking)을 하고 그 토큰도 max_tokens 에 들어가므로
+      실제 요청에는 THINK_ROOM 만큼 더해서 보낸다 (요금은 실제로 쓴 만큼만).
+    - effort: 생각 깊이. 안 주면 EFFORT. "" 를 주면 보내지 않음 (effort 를 모르는 다른 모델용)
     """
     client = _client_once()
+    effort = EFFORT if effort is None else effort
+    extra = {"output_config": {"effort": effort}} if effort else {}
     msgs = [{"role": "user", "content": [*(images or []), {"type": "text", "text": prompt}]}]
     err = ""
     for _ in range(3):
-        r = client.messages.create(model=model, max_tokens=max_tokens,
-                                   system=system, messages=msgs)
+        r = client.messages.create(model=model, max_tokens=max_tokens + THINK_ROOM,  # 생각 + 답
+                                   system=system, messages=msgs, **extra)       # temperature 는 받지 않음
         USAGE["llm_calls"] += 1
         USAGE["tokens"] += r.usage.input_tokens + r.usage.output_tokens
         text = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")

@@ -23,6 +23,12 @@ from common.schemas import (CaseWork, CaseInput, CaseResult, Statement, STOP_ROU
 from steps import extract, triage, statements, events, ask, evidence, simple
 from steps.write import step_write              # C(_judge) + D(_compose), 없으면 임시 버전
 from steps.guard import check_injection         # 사용자 답의 조작 지시 검사
+try:
+    from steps.validate import step_validate    # D: ⑨ 검증. 파일이 아직 없으면 건너뜀
+except ModuleNotFoundError as e:
+    if e.name != "steps.validate":              # D 파일 안에서 다른 라이브러리가 없으면 그대로 알림
+        raise
+    step_validate = None
 
 USE_SIMPLE = True   # 담당자 함수가 아직 없으면(NotImplementedError) 임시 단순 버전으로 대신 실행
 
@@ -110,7 +116,10 @@ def _finish(work: CaseWork) -> CaseWork:
         work = safe_step(step_evidence, work)                # 선택
         work = safe_step(step_write, work)                   # 필수
     if work.notes.get("_stage") != "load_fail":
-        work.result.checks = validate(work.result, LAW_CHUNKS, ELEMENTS, CATEGORIES)  # 공통 검증 (기록만)
+        if step_validate is not None:
+            work = safe_step(step_validate, work)            # D 검증: 찾은 문제를 result.checks 에 더함 (기록만)
+        common = validate(work.result, LAW_CHUNKS, ELEMENTS, CATEGORIES)   # 공통 검증 (기록만)
+        work.result.checks = common + [c for c in work.result.checks if c not in common]  # D 검증 결과도 남김
         work.result.status = final_status(work.result)
     save_run(work)
     work.notes["_stage"] = "done"
