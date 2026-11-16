@@ -225,3 +225,9 @@ runs/
 *.key
 models/
 .ipynb_checkpoints/
+
+.claude/
+.agents/
+my_cases/
+runs/
+.venv/
