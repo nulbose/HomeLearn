@@ -1,0 +1,24 @@
+{
+  "case_id": "PARK-01",
+  "split": null,
+  "label": "사건",
+  "route": "사건검토",
+  "target_party": null,
+  "scripted_answers": {},
+  "statements": [],
+  "expected_qa": [],
+  "expected_chunk_ids": [],
+  "forbidden_claims": [],
+  "diagnoses": [],
+  "expected_withheld": [],
+  "expected_requirements": [],
+  "expected_conflicts": [],
+  "notion": {
+    "category": "공동주택",
+    "type": "주차",
+    "author": "김시은",
+    "label_reason": "상대 차주가 \"네 차 다 긁어 버린다\"며 해를 끼치겠다고 말함(녹음) → 협박. 다음 날 실제로 운전석 문이 긁혀 있었고 블랙박스에 새벽 2시 14분 상대가 찍혀 고의로 긁은 정황이 있음 → 재물손괴. 이중주차와 연락 두절까지는 진상이지만, 위협과 손괴로 형사처벌 대상이 됨.",
+    "recommended_response": "진상 점수는 표시하지 않음. 협박·재물손괴에 해당할 수 있다고 안내하고 근거(형법 제283조, 제366조)를 함께 제시. 112 신고 방법, 블랙박스 원본과 관리사무소 CCTV 보존 요청(보관 기간이 짧아 빨리 요청), 긁힌 부위 사진·수리 견적서 보관 안내. 상대를 직접 찾아가거나 보복하지 말 것."
+  },
+  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+}

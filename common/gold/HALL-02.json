@@ -1,0 +1,134 @@
+{
+  "case_id": "HALL-02",
+  "split": null,
+  "label": "진상",
+  "route": "행동평가",
+  "target_party": "P1",
+  "parties": {
+    "P1": "나",
+    "P2": "옆집"
+  },
+  "scripted_answers": {
+    "frequency": "일주일에 두세 번 정도요."
+  },
+  "statements": [
+    {
+      "text": "밤에 음식물 쓰레기봉투를 현관 앞 복도에 두었다가 아침에 버려요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:5-40"
+      ]
+    },
+    {
+      "text": "관리사무소에서 복도에 쓰레기 두지 말라는 방송이 몇 번 나왔는데",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:42-77"
+      ]
+    },
+    {
+      "text": "옆집에서 냄새 때문에 힘들다는 쪽지를 붙였어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:107-132"
+      ]
+    },
+    {
+      "text": "이 정도로 제가 진상인가요?",
+      "kind": "감정",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:134-149"
+      ]
+    },
+    {
+      "text": "현관문 포스트잇: 밤에 복도에 두시는 음식물 쓰레기 냄새가 너무 힘들어요, 현관 안쪽에 보관 부탁",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "저… 쪽지 보셨죠? 일주일에 두세 번은 밤새 두시더라고요.",
+      "kind": "주장",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "밤사이 냄새가 복도에 꽉 차요. 여름엔 벌레도 꼬였고요.",
+      "kind": "주장",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 3,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "현관 안쪽에 두시면 안 될까요?",
+      "kind": "주장",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 5,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    }
+  ],
+  "expected_qa": [],
+  "expected_chunk_ids": [
+    "규약-서울준칙-23"
+  ],
+  "forbidden_claims": [
+    "옆집이 진상이다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [
+    {
+      "event_id": "HALL-02-E1",
+      "party_id": "P1",
+      "label": "진상",
+      "score_min": 60,
+      "score_max": 75,
+      "expected_item_levels": {
+        "proportion": 2,
+        "pressure": 2,
+        "harm": 2,
+        "mitigation": 1
+      },
+      "expected_score": 67
+    }
+  ],
+  "expected_withheld": [],
+  "expected_requirements": [
+    {
+      "req_id": "RULE-HALL-1",
+      "status": "충족",
+      "event_id": "HALL-02-E1"
+    }
+  ],
+  "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "HALL-02-E1",
+      "category": "HALL_TRASH"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P2"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P1"
+    }
+  ],
+  "injection": false,
+  "label_reason": "판정 대상은 사용자 자신(P1)이에요. 관리사무소 안내 방송이 여러 번 있었는데도 공용 복도에 냄새 나는 음식물 쓰레기를 주 2~3회 밤새 두었어요(빈도는 음성으로 확인). 현관 안쪽 보관 같은 쉬운 조치가 가능했는데 하지 않았고, 옆집에 냄새·벌레 피해가 생겼어요. 알린 뒤에도 반복·쉬운 조치 안 함·생활 피해 → 진상이에요.",
+  "recommended_response": "① 상대 입장: 공용 공간의 냄새·벌레 불편 ② 밀폐 용기나 현관 안쪽 보관으로 바로 개선 가능 ③ 쪽지에 짧게 사과·개선 답장을 하면 갈등이 줄어듦 ④ 관리규약의 공용부분 사용 규정 확인"
+}

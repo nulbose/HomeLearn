@@ -1,0 +1,9 @@
+{
+  "case_id": "NOISE-03",
+  "question": "특정 집을 지목하거나 단체 채팅방에 글을 올리지는 않았는데, 제가 예민하게 대응한 걸까요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

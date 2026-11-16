@@ -1,0 +1,9 @@
+{
+  "case_id": "NOISE-02",
+  "question": "피해를 본 사람이 저인데 이 정도 요구도 제가 과한 건가요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

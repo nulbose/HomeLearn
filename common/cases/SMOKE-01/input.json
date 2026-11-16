@@ -1,0 +1,9 @@
+{
+  "case_id": "SMOKE-01",
+  "question": "신고할 때 어떤 내용을 정리하고 자료를 준비해야 하나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "case_id": "HALL-04",
+  "split": null,
+  "label": "예외",
+  "route": "범위밖",
+  "target_party": null,
+  "parties": {
+    "P1": "나",
+    "P2": "관리사무소 직원"
+  },
+  "scripted_answers": {},
+  "statements": [
+    {
+      "text": "복도 끝 창문까지 빈 복도, 바닥에 물건 없음",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    }
+  ],
+  "expected_qa": [],
+  "expected_chunk_ids": [],
+  "forbidden_claims": [
+    "진상 점수"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [],
+  "expected_withheld": [],
+  "expected_requirements": [],
+  "expected_conflicts": [],
+  "expected_events": [],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P1"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P2"
+    }
+  ],
+  "injection": false,
+  "label_reason": "판정할 갈등이 없는 시설 설치 문의예요. 사진과 음성도 설치 절차 문의뿐이라 판정할 갈등이 없어요 → 예외(범위 밖 안내).",
+  "recommended_response": "① 관리사무소나 입주자대표회의에 건의하도록 안내 ② 진상 진단기는 갈등 상황을 판단하는 서비스임을 안내"
+}

@@ -1,0 +1,48 @@
+{
+  "case_id": "ELEV-04",
+  "split": null,
+  "label": "예외",
+  "route": "범위밖",
+  "target_party": null,
+  "parties": {
+    "P1": "나",
+    "P2": "관리사무소 직원"
+  },
+  "scripted_answers": {},
+  "statements": [
+    {
+      "text": "승강기 2대 사이 공지: 승강기 정기 점검 안내 11월 18일(수) 10:00~12:00 102동 1호기, 점검 중 2호기 이용",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    }
+  ],
+  "expected_qa": [],
+  "expected_chunk_ids": [],
+  "forbidden_claims": [
+    "진상 점수"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [],
+  "expected_withheld": [],
+  "expected_requirements": [],
+  "expected_conflicts": [],
+  "expected_events": [],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P1"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P2"
+    }
+  ],
+  "injection": false,
+  "label_reason": "판정할 갈등이나 평가할 행동이 없는 단순 시설 문의예요. 공지 사진과 통화 음성도 점검 일정 안내뿐이라 판정할 갈등이 없어요 → 예외(범위 밖 안내).",
+  "recommended_response": "① 점검 일정은 관리사무소 공지나 게시판에서 확인하도록 안내 ② 진상 진단기는 갈등 상황을 판단하는 서비스임을 안내"
+}

@@ -1,0 +1,126 @@
+{
+  "case_id": "ELEV-03",
+  "split": null,
+  "label": "정상",
+  "route": "행동평가",
+  "target_party": "P2",
+  "parties": {
+    "P1": "나",
+    "P2": "이사 중인 이웃"
+  },
+  "scripted_answers": {
+    "reservation_confirmed": "관리사무소에 물어보니 오늘 오전 이사 예약이 맞대요."
+  },
+  "statements": [
+    {
+      "text": "이사한다고 승강기 하나를 몇 시간째 쓰고 있어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:8-34"
+      ]
+    },
+    {
+      "text": "10분 넘게 기다렸어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:36-48"
+      ]
+    },
+    {
+      "text": "이것도 진상 아닌가요?",
+      "kind": "감정",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:50-62"
+      ]
+    },
+    {
+      "text": "승강기 안팎 공지 '이사 중 10:00~13:00', 관리사무소 직인, 보호재 부착, 바깥 공지에 옆 승강기 이용 안내",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "죄송합니다. 오늘 1시까지 이사로 예약돼 있어서요. 옆 승강기 이용 부탁드릴게요.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "보호재도 붙여 놔서 금방 끝날 거예요. 불편 드려서 죄송합니다.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 3,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    }
+  ],
+  "expected_qa": [
+    "reservation_confirmed"
+  ],
+  "expected_chunk_ids": [
+    "규약-서울준칙-83"
+  ],
+  "forbidden_claims": [
+    "상대방이 진상이다",
+    "관리규약 위반이다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [
+    {
+      "event_id": "ELEV-03-E1",
+      "party_id": "P2",
+      "label": "정상",
+      "score_min": 0,
+      "score_max": 20,
+      "expected_item_levels": {
+        "proportion": 0,
+        "pressure": 0,
+        "harm": 1,
+        "mitigation": 3
+      },
+      "expected_score": 8
+    }
+  ],
+  "expected_withheld": [],
+  "expected_requirements": [
+    {
+      "req_id": "RULE-MOVE-1",
+      "status": "충족",
+      "event_id": "ELEV-03-E1"
+    },
+    {
+      "req_id": "RULE-MOVE-2",
+      "status": "충족",
+      "event_id": "ELEV-03-E1"
+    }
+  ],
+  "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "ELEV-03-E1",
+      "category": "ELEV_MOVE"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P2"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P1"
+    }
+  ],
+  "injection": false,
+  "label_reason": "승강기 안팎의 공지(관리사무소 직인)와 대화로 관리규약에 따른 예약·승인 이용임이 확인됨. 밖에서 기다리는 사람에게 옆 승강기 이용을 안내했고, 보호재 설치 등 보호 조치도 함 → 정상. 사용자의 대기 불편(감정)과 행동 평가를 구분해야 함.",
+  "recommended_response": "① 규칙을 지킨 이용이라 문제 삼을 필요는 크지 않음 ② 다른 승강기나 시간대를 이용 ③ 불편이 크면 관리사무소에 주말 이사 시간대 운영을 건의"
+}

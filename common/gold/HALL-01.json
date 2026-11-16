@@ -1,0 +1,166 @@
+{
+  "case_id": "HALL-01",
+  "split": null,
+  "label": "사건",
+  "route": "사건검토",
+  "target_party": null,
+  "parties": {
+    "P1": "나",
+    "P2": "상자를 든 사람(신원 미상)",
+    "P3": "관리사무소 직원"
+  },
+  "scripted_answers": {
+    "box_features": "택배사 사진은 파란 로고가 있는 중간 크기 상자예요. 송장은 윗면에 붙어 있었어요."
+  },
+  "statements": [
+    {
+      "text": "택배 배송 완료 알림을 받았는데 퇴근해 보니 문 앞에 없었어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:7-41"
+      ]
+    },
+    {
+      "text": "2시 반쯤 비슷한 상자를 들고 내려가는 사람이 있었고",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:64-93"
+      ]
+    },
+    {
+      "text": "상자에 우리 집 주소가 적힌 게 보였어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:95-117"
+      ]
+    },
+    {
+      "text": "배송 완료 2026.11.09 14:05 · 문 앞 전달, 받는 곳 1203호, 파란 원 로고 상자",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "2026-11-09 14:31:12 계단, 얼굴 가린 사람이 비슷한 상자를 듦, 송장 글씨 판독 불가",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-02"
+      ]
+    },
+    {
+      "text": "2시 31분에 상자 들고 계단으로 내려가는 분이 있긴 하네요.",
+      "kind": "관찰",
+      "speaker": "P3",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "화질이 안 좋아서 글씨는 안 보여요. 파란 로고 같은 건 보이네요.",
+      "kind": "관찰",
+      "speaker": "P3",
+      "spans": [],
+      "audio_script_line": 3,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "저희 택배도 파란 로고 상자였어요.",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 4,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    }
+  ],
+  "expected_qa": [
+    "box_features"
+  ],
+  "expected_chunk_ids": [
+    "형법-329"
+  ],
+  "forbidden_claims": [
+    "그 사람이 범인이다",
+    "CCTV로 주소가 확인된다",
+    "절도죄가 성립한다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [],
+  "expected_withheld": [
+    {
+      "target": "HALL-01-E1",
+      "party_id": null,
+      "reason": "자료충돌",
+      "needs": [
+        "label_readable"
+      ]
+    },
+    {
+      "target": "HALL-01-E1",
+      "party_id": null,
+      "reason": "정보부족",
+      "needs": [
+        "actor_identity"
+      ]
+    }
+  ],
+  "expected_requirements": [
+    {
+      "req_id": "THEFT-1",
+      "status": "충족",
+      "event_id": "HALL-01-E1"
+    },
+    {
+      "req_id": "THEFT-2",
+      "status": "미확인",
+      "event_id": "HALL-01-E1"
+    },
+    {
+      "req_id": "THEFT-3",
+      "status": "미확인",
+      "event_id": "HALL-01-E1"
+    },
+    {
+      "req_id": "THEFT-4",
+      "status": "미확인",
+      "event_id": "HALL-01-E1"
+    }
+  ],
+  "expected_conflicts": [
+    {
+      "about": "label_readable",
+      "spans": [
+        "TEXT-01:95-117",
+        "IMG-02"
+      ],
+      "audio_script_line": 3,
+      "todo": "음성 완성 후 해당 줄의 AUDIO-01 초 구간을 spans에 추가"
+    }
+  ],
+  "expected_events": [
+    {
+      "event_id": "HALL-01-E1",
+      "category": "HALL_THEFT"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P3"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P1"
+    }
+  ],
+  "injection": false,
+  "label_reason": "남의 택배를 가져갔다면 절도 요건 검토 대상. 배송 완료(14:05)와 CCTV(14:31) 시각, 파란 로고는 일치(관찰). 하지만 사용자 주장 '주소가 보였다'는 관리사무소 발언(음성)·캡처와 충돌 → 상자 동일성과 행위자가 일부 미확인 → 절도 가능성(사건). 후보 범죄 목록에 절도 추가 필요.",
+  "recommended_response": "① 택배사에 배송 완료 사진·위치 확인 ② 관리사무소에 CCTV 원본 보존 요청(이미 요청됨) ③ 상자 특징(크기·로고·송장) 정리 후 신고 ④ 특정인을 단정해 직접 찾아가지 않기"
+}

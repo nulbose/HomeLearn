@@ -1,0 +1,9 @@
+{
+  "case_id": "ELEV-04",
+  "question": "우리 아파트 승강기 정기 점검은 보통 언제 해요? 점검하는 동안 고층 사는 사람은 어떻게 다녀야 하나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.jpg",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

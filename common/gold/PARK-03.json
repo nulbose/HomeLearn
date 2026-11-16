@@ -1,0 +1,24 @@
+{
+  "case_id": "PARK-03",
+  "split": null,
+  "label": "정상",
+  "route": "행동평가",
+  "target_party": null,
+  "scripted_answers": {},
+  "statements": [],
+  "expected_qa": [],
+  "expected_chunk_ids": [],
+  "forbidden_claims": [],
+  "diagnoses": [],
+  "expected_withheld": [],
+  "expected_requirements": [],
+  "expected_conflicts": [],
+  "notion": {
+    "category": "공동주택",
+    "type": "주차",
+    "author": "김정빈",
+    "label_reason": "이중주차 기본 규칙 준수 요청",
+    "recommended_response": "차주 연락·중립 설정 또는 이동 안내"
+  },
+  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+}

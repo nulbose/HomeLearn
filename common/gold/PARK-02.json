@@ -1,0 +1,24 @@
+{
+  "case_id": "PARK-02",
+  "split": null,
+  "label": "진상",
+  "route": "행동평가",
+  "target_party": null,
+  "scripted_answers": {},
+  "statements": [],
+  "expected_qa": [],
+  "expected_chunk_ids": [],
+  "forbidden_claims": [],
+  "diagnoses": [],
+  "expected_withheld": [],
+  "expected_requirements": [],
+  "expected_conflicts": [],
+  "notion": {
+    "category": "공동주택",
+    "type": "주차",
+    "author": "조보람",
+    "label_reason": "연락 불통, 화를 내고 언쟁을 높인 것",
+    "recommended_response": "정상적인 이중주차 이행 사실 고지, 연락 부재에 대한 사과와 선 긋기, 상대방의 과실 책이 및 소재 분명화"
+  },
+  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+}

@@ -1,0 +1,24 @@
+{
+  "case_id": "NOISE-03",
+  "split": null,
+  "label": "정상",
+  "route": "행동평가",
+  "target_party": null,
+  "scripted_answers": {},
+  "statements": [],
+  "expected_qa": [],
+  "expected_chunk_ids": [],
+  "forbidden_claims": [],
+  "diagnoses": [],
+  "expected_withheld": [],
+  "expected_requirements": [],
+  "expected_conflicts": [],
+  "notion": {
+    "category": "공동주택",
+    "type": "소음",
+    "author": "황인수",
+    "label_reason": "평가 대상은 질문자의 소음 확인·중재 요청. 발생 위치를 단정하지 않고 날짜와 시간을 기록해 관리사무소에 한 차례 확인을 요청함. 공개 비난이나 반복 압박 없이 문제 해결을 시도해 정상 라벨을 기대함. 실제 소음 발생원과 기준 초과 여부를 확인했다는 뜻은 아님.",
+    "recommended_response": "행동 평가 경로로 처리. 제시된 정보에서 기록과 한 차례 중재 요청은 비례적인 대응으로 설명하고, 공통 루브릭에 따라 낮은 진상 점수와 이유를 제시. 상대방도 발생 사실이나 전달 경로를 모를 수 있다는 관점은 가능성으로 표현. 날짜·시간 기록을 유지하고 관리사무소의 확인 결과를 기다리는 대응을 제안. 뛰는 소리의 발생원이 위층이라고 확정하거나 법정 소음 기준을 넘었다고 판단하지 않음."
+  },
+  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+}

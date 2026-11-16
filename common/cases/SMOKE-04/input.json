@@ -1,0 +1,9 @@
+{
+  "case_id": "SMOKE-04",
+  "question": "주민들이 읽기 쉽게 “건강을 위해 금연해 주세요”라는 문구를 조금 더 부드럽게 바꿔 줄 수 있나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

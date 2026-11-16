@@ -1,0 +1,9 @@
+{
+  "case_id": "NOISE-05",
+  "question": "위층에서 조용히 하겠다고 연락한 뒤에도 화가 풀리지 않아 계속 두드렸는데 제가 과한 건가요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

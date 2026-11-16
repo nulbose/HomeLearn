@@ -1,0 +1,9 @@
+{
+  "case_id": "ELEV-05",
+  "question": "",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.jpg",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}
