@@ -19,7 +19,9 @@
 #      모르면 null(None). Diagnosis 를 만드는 순간 schemas.judge() 가 점수 · 라벨을 계산한다.
 #      한 항목이라도 None 이면 점수 · 라벨도 None → 판정 보류.
 #   3) 보류 기록 (withheld)
-#      - 필수 요건이 미확인으로 남음 → 정보부족 (빠진 정보 키)
+#      - 필수 요건이 미확인으로 남음 → 정보부족
+#          · 아예 없는 정보가 있으면 그 정보 키 (예: parking_time)
+#          · 정보는 있지만 사용자 주장뿐이라 확인이 안 되면 "정보키 확인 자료" (예: parking_rule 확인 자료)
 #      - 필수 요건이 충돌 때문에 미확인 → 자료충돌 (충돌한 사실 키)
 #      - 요건이 있는데 쓸 수 있는 근거 카드가 없음 → 근거부족
 #      - 행동평가 점수가 None → 정보부족 (모르는 항목 키) — 판정 하나에 보류 하나 (가이드 3.5 짝 규칙)
@@ -231,8 +233,12 @@ def _judge(work: CaseWork) -> CaseWork:  # 판정 함수 ⑦ (step_write 안에�
             if requirement.core and status == "미확인":  # 필수 요건이 미확인으로 남으면 보류 대상
                 if conflicted:  # 충돌 때문이면
                     conflict_info += conflicted  # 자료충돌 쪽에
-                else:  # 정보가 없어서면
-                    missing_info += requirement.needs or need_keys  # 정보부족 쪽에 (빠진 정보 키)
+                elif requirement.needs:  # 아예 없는 정보가 있어서면
+                    missing_info += requirement.needs  # 정보부족 쪽에 그 정보 키를 그대로 (예: "parking_time")
+                else:  # 정보는 있는데 확인이 안 돼서면 (사용자 주장뿐 · 근거 없음)
+                    unconfirmed = [k for k in need_keys  # 필요한 정보 중
+                                   if k in event.facts and event.facts[k].status != "확인됨"]  # 있긴 하지만 확인되지 않은 것
+                    missing_info += [f"{k} 확인 자료" for k in unconfirmed] or [f"{requirement.req_id} 판단 근거"]  # "확인 자료"가 필요하다고 적는다
 
         if missing_info:  # 정보부족이 있으면
             withheld.append(Withheld(target=event.event_id, reason="정보부족", needs=_unique(missing_info)))  # 보류 기록
