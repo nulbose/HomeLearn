@@ -1,0 +1,2 @@
+# 법령 수집 스크립트(build_law_chunks.py · check_law_chunks.py)에 필요한 것
+pymupdf==2.1   # 버전 고정: PDF 글자 위치(준칙 띄어쓰기 복원)가 버전마다 조금 달라질 수 있어서, 맥에서 검사 통과한 판과 같게 (11/15)

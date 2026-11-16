@@ -1,0 +1,16 @@
+# 임베딩 색인(build_index.py · dense_search.py · compare_dense.py)에 필요한 것 — 법령 수집용 requirements.txt 와 따로 둠
+# 판 고정: 맥(M2 Pro, Python 3.14)에서 색인을 만들고 검사 통과한 판 (261116)
+# 맥 설치:   python3 -m venv ~/.venvs/jinsang_index  →  ~/.venvs/jinsang_index/bin/pip install -r requirements_index.txt
+#            (iCloud 밖에 둠: torch 가 커서 iCloud 동기화를 피함)
+# Colab:    !pip install -r requirements_index.txt   (torch 는 Colab 에 이미 있으면 그 판을 써도 됨)
+# 모델 BAAI/bge-m3 는 처음 돌릴 때 ~/.cache/huggingface 에 받아짐 (약 4.5GB: 같은 무게 파일이 두 형식으로 받아짐)
+torch==2.15.0
+sentence-transformers==6.3.0
+transformers==5.23.0
+huggingface_hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0
+numpy==2.5.4
+# compare_dense.py 가 05 근거 찾기(BM25)를 같이 부를 때만 필요
+pydantic>=2
+rank_bm25==0.2.2
