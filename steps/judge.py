@@ -45,13 +45,23 @@ import core  # A의 공통 도구 (저장소 맨 위 core.py): call_llm · load_
 from common.schemas import RUBRIC, CaseWork, Diagnosis, Withheld  # 팀 공통 스키마 (RUBRIC: 진상 점수 항목)
 from steps.triage import fill, llm_json  # C 공통 도우미
 
-PROMPT_VERSION = "judge_v1"  # 프롬프트 버전
+PROMPT_VERSION = "judge_v3"  # 프롬프트 버전 (v2: 단계 설명 세분화 · 0 과 모름 기준 · 근거 문장 번호 / v3: 예시를 일반화, 요구는 상황으로 판단)
 
 # 진상 점수 항목별 단계 설명 (가이드 5.3 표 — 채점 기준 DATA-02 는 C 담당)
-LEVEL_GUIDE = """- proportion (요구가 상황에 비해 지나친 정도): 0 적절함 / 1 약간 과함 / 2 과함 / 3 매우 과함
-- pressure (압박과 반복성): 0 없음 / 1 한 번 / 2 반복 / 3 지속·위협
-- harm (피해와 파급 범위): 0 없음 / 1 본인만 / 2 상대방 / 3 제3자까지
-- mitigation (상황을 완화한 행동): 0 없음 / 1 한 가지 / 2 두 가지 / 3 세 가지 이상"""
+LEVEL_GUIDE = """- proportion (요구가 상황에 비해 지나친 정도) — 판정 대상이 상대에게 요구한 것만 본다.
+  요구가 글에 직접 적혀 있지 않아도 상황상 분명하면 그것으로 판단한다 (예: 길을 막은 차에 연락했다면 '차를 빼 달라'는 요구).
+  0 상황을 해결하는 데 필요한 만큼만 요구 (예: 차를 빼 달라)
+  1 필요보다 조금 더 요구 (예: 사과까지 요구)
+  2 상황에 비해 큰 요구 (예: 배상 · 견인 위협)
+  3 상황과 상관없는 요구나 보복성 요구
+- pressure (압박과 반복성) — 같은 요구를 몇 번, 어떤 방식으로 했는지 본다
+  0 요구하지 않음 / 1 한 번 / 2 두 번 이상 또는 여러 방법(전화 + 쪽지 등) / 3 며칠 이상 계속하거나 겁주는 말
+- harm (피해와 파급 범위) — 판정 대상의 행동으로 '실제로 생긴' 피해만 본다
+  0 실제 피해 없음 (말 · 쪽지만 있고 손괴 · 금전 · 신체 피해가 없으면 0)
+  1 판정 대상 본인만 불편 / 2 상대방에게 실제 피해 / 3 이웃 등 제3자까지 피해
+- mitigation (상황을 누그러뜨린 행동) — 아래 중 실제로 한 것의 개수
+  (먼저 연락 시도 · 기다려 줌 · 관리사무소 등 제3자에게 맡김 · 정중한 표현 · 사과나 양보)
+  0 없음 / 1 한 가지 / 2 두 가지 / 3 세 가지 이상"""
 
 
 class _ReqVerdict(BaseModel):  # 모델이 주는 요건 판단 하나
@@ -86,6 +96,9 @@ JUDGE_PROMPT = """[[TASK:judge]]
 
 <<BEHAVIOR>>
 
+문장 (번호 · 종류 · 말한 사람 · 내용):
+<<STATEMENTS>>
+
 사건과 사실:
 <<EVENTS>>
 
@@ -99,7 +112,11 @@ JSON 하나만 답하라:
 BEHAVIOR_PART = """2) 행동평가 (판정 대상: <<TARGET>>)
 - main_event_id 에 판정할 중심 사건 번호를 쓴다.
 - 판정 대상의 행동을 아래 네 항목에 대해 0~3 단계로 평가한다. 점수는 계산하지 마라 (코드가 계산한다).
-- 자료로 알 수 없는 항목은 level 을 null 로 둔다. 모른다고 0을 쓰지 마라 (0은 '없음'이라는 뜻이다).
+- 0 과 null(모름)을 구분한다.
+  · 0: 자료에 그 일이 없었다고 볼 수 있을 때 (예: 피해에 대한 이야기가 전혀 없으면 harm 은 0).
+  · null: 그 항목을 판단할 실마리가 자료에 전혀 없을 때만 (예: 판정 대상이 상대에게 무엇을 원했는지 전혀 알 수 없으면 proportion 은 null).
+  · 세부 내용 하나를 모른다고 null 로 하지 말고, 알 수 있는 범위에서 단계를 고른 뒤 reason 에 모르는 점을 적는다.
+- 항목마다 reason 끝에 근거 문장 번호를 적는다 (예: "… [S2, S4]"). 근거 문장이 없으면 그 항목은 null 이다.
 <<LEVELS>>
 item_levels 모양: {"proportion": {"level": 2, "reason": "..."}, "pressure": {...}, "harm": {...}, "mitigation": {...}}"""
 
@@ -187,6 +204,8 @@ def _judge(work: CaseWork) -> CaseWork:  # 판정 함수 ⑦ (step_write 안에�
             CASE=work.case.case_id,  # 사례 ID
             ROUTE=result.route,  # 경로
             BEHAVIOR=behavior,  # 행동평가 부분
+            STATEMENTS="\n".join(f"{s.statement_id} [{s.kind}] ({s.speaker or '화자 모름'}) {s.text}"  # 문장 목록 (근거 번호를 적게 하려고)
+                                  for s in work.result.statements) or "(문장 없음)",
             EVENTS=_events_text(work),  # 사건·사실·요건
             CARDS=_cards_text(usable),  # 근거 카드
         )
