@@ -1,0 +1,9 @@
+{
+  "case_id": "SMOKE-02",
+  "question": "냄새 때문에 힘든데 이 정도 대응도 제가 과한 건가요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

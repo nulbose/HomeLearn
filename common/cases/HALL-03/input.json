@@ -1,0 +1,9 @@
+{
+  "case_id": "HALL-03",
+  "question": "지나갈 때마다 거슬리는데 이것도 진상 아닌가요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.jpg",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

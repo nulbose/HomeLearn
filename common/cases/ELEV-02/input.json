@@ -1,0 +1,9 @@
+{
+  "case_id": "ELEV-02",
+  "question": "녹음해 뒀는데 모욕죄로 신고할 수 있나요? 이 사람 진상 맞죠?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.jpg",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

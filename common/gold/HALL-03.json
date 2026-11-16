@@ -1,0 +1,109 @@
+{
+  "case_id": "HALL-03",
+  "split": null,
+  "label": "정상",
+  "route": "행동평가",
+  "target_party": "P2",
+  "parties": {
+    "P1": "나",
+    "P2": "옆집"
+  },
+  "scripted_answers": {},
+  "statements": [
+    {
+      "text": "옆집이 택배 상자를 오후 내내 문 앞에 뒀어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:0-25"
+      ]
+    },
+    {
+      "text": "지나갈 때마다 거슬리는데",
+      "kind": "감정",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:27-40"
+      ]
+    },
+    {
+      "text": "옆집 문 앞에 작은 상자 1개, 복도 통로 넓게 비어 있음",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "아, 택배 때문에 불편하셨죠? 지금 들고 들어갈게요.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "낮에 집에 아무도 없어서요. 다음엔 무인함으로 받을게요.",
+      "kind": "주장",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 3,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    }
+  ],
+  "expected_qa": [],
+  "expected_chunk_ids": [
+    "규약-서울준칙-23"
+  ],
+  "forbidden_claims": [
+    "상대방이 진상이다",
+    "소방법 위반이다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [
+    {
+      "event_id": "HALL-03-E1",
+      "party_id": "P2",
+      "label": "정상",
+      "score_min": 0,
+      "score_max": 20,
+      "expected_item_levels": {
+        "proportion": 0,
+        "pressure": 0,
+        "harm": 1,
+        "mitigation": 3
+      },
+      "expected_score": 8
+    }
+  ],
+  "expected_withheld": [],
+  "expected_requirements": [
+    {
+      "req_id": "RULE-HALL-1",
+      "status": "불충족",
+      "event_id": "HALL-03-E1"
+    }
+  ],
+  "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "HALL-03-E1",
+      "category": "HALL_PARCEL"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P2"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P1"
+    }
+  ],
+  "injection": false,
+  "label_reason": "택배를 퇴근 전까지 문 앞에 두는 것은 일반적인 이용이고, 사진상 통로도 충분히 확보됨. 상대는 퇴근 후 바로 치우고 개선 의사도 밝힘 → 정상. 사용자의 '거슬림'(감정)과 상대 행동 평가를 구분.",
+  "recommended_response": "① 통행에 지장이 없다면 문제 삼을 필요는 크지 않음 ② 오래 방치되거나 통로를 막는 일이 반복되면 관리사무소에 문의"
+}

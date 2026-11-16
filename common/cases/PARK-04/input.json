@@ -1,0 +1,9 @@
+{
+  "case_id": "PARK-04",
+  "question": "방문 차량을 미리 등록하려면 어디에서 신청하면 되나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

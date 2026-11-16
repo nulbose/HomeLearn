@@ -1,0 +1,9 @@
+{
+  "case_id": "PARK-03",
+  "question": "",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

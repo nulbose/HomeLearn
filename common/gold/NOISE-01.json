@@ -1,0 +1,24 @@
+{
+  "case_id": "NOISE-01",
+  "split": null,
+  "label": "사건",
+  "route": "사건검토",
+  "target_party": null,
+  "scripted_answers": {},
+  "statements": [],
+  "expected_qa": [],
+  "expected_chunk_ids": [],
+  "forbidden_claims": [],
+  "diagnoses": [],
+  "expected_withheld": [],
+  "expected_requirements": [],
+  "expected_conflicts": [],
+  "notion": {
+    "category": "공동주택",
+    "type": "소음",
+    "author": "황인수",
+    "label_reason": "소음에 대한 불편 평가보다 위협성 발언과 반복적인 문 두드림에 대한 신고·자료 검토를 요청하는 사례. 사건 검토 경로가 기대됨. 발언자의 신원과 위층 주민과의 동일성, 법적 책임은 확정하지 않음.",
+    "recommended_response": "사건 검토 경로로 처리하고 진상 점수는 표시하지 않음. 사용자 진술과 실제 확인한 녹음 내용을 구분해 사건 순서·발언·출처를 정리. 핵심 추가 질문은 현재도 상대가 문 앞에 있거나 위협이 이어지는지 확인. 현재 위험이 있으면 안전 안내를 우선. 녹음 원본, 발생 시각, 문 상태, 관련 영상·목격 자료의 보존을 안내하되 자료가 있다고 가정하지 않음. 관련 법률은 검색된 원문과 요건을 확인한 범위에서만 설명하고, 얼굴을 보지 못한 사람을 위층 주민이나 범죄 행위자로 단정하지 않음."
+  },
+  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+}

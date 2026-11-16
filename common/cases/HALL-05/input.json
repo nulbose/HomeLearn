@@ -1,0 +1,9 @@
+{
+  "case_id": "HALL-05",
+  "question": "이 사람 진상인가요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.jpg",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

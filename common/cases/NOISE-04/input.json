@@ -1,0 +1,9 @@
+{
+  "case_id": "NOISE-04",
+  "question": "거실 전체에 깔려면 몇 장을 주문하면 되나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

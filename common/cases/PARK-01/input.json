@@ -1,0 +1,9 @@
+{
+  "case_id": "PARK-01",
+  "question": "이거 신고할 수 있나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "case_id": "HALL-01",
+  "question": "그 사람이 가져간 거 확실하죠? 경찰에 신고하면 되나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.jpg",
+    "IMG-02": "IMG-02.jpg",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

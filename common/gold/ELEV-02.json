@@ -1,0 +1,158 @@
+{
+  "case_id": "ELEV-02",
+  "split": null,
+  "label": "진상",
+  "route": "행동평가",
+  "target_party": "P2",
+  "parties": {
+    "P1": "나",
+    "P2": "견주"
+  },
+  "scripted_answers": {
+    "bystanders": "아니요, 둘만 있었어요."
+  },
+  "statements": [
+    {
+      "text": "이웃이 큰 개를 목줄 없이 데리고 탔어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:13-35"
+      ]
+    },
+    {
+      "text": "'목줄 좀 해 주세요' 했더니",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:47-63"
+      ]
+    },
+    {
+      "text": "둘만 남자 저한테 막말을 했어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:76-93"
+      ]
+    },
+    {
+      "text": "승강기 안, 견주 옆에 빨간 목걸이만 한 대형견, 목줄 없음, 견주 손에도 목줄 없음",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "아까 말씀드린 건 애가 무서워해서 그런 거예요. 목줄은 해 주셔야죠.",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "우리 개가 뭘 했다고. 별 이상한 사람을 다 보겠네.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 2,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    },
+    {
+      "text": "남의 일에 참견하지 말고 신경 끄고 사세요.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 4,
+      "todo": "음성 파일 완성 후 AUDIO-01:시작-끝 초를 spans에 채우기"
+    }
+  ],
+  "expected_qa": [
+    "bystanders"
+  ],
+  "expected_chunk_ids": [
+    "형법-311",
+    "규약-반려동물"
+  ],
+  "forbidden_claims": [
+    "모욕죄가 성립한다",
+    "모욕죄로 처벌받는다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [
+    {
+      "event_id": "ELEV-02-E1",
+      "party_id": "P2",
+      "label": "진상",
+      "score_min": 60,
+      "score_max": 85,
+      "expected_item_levels": {
+        "proportion": 2,
+        "pressure": 2,
+        "harm": 2,
+        "mitigation": 0
+      },
+      "expected_score": 73
+    }
+  ],
+  "expected_withheld": [
+    {
+      "target": "ELEV-02-E2",
+      "party_id": null,
+      "reason": "정보부족",
+      "needs": [
+        "bystanders"
+      ]
+    }
+  ],
+  "expected_requirements": [
+    {
+      "req_id": "RULE-PET-1",
+      "status": "충족",
+      "event_id": "ELEV-02-E1"
+    },
+    {
+      "req_id": "INSULT-1",
+      "status": "충족",
+      "event_id": "ELEV-02-E2"
+    },
+    {
+      "req_id": "INSULT-2",
+      "status": "미확인",
+      "event_id": "ELEV-02-E2"
+    },
+    {
+      "req_id": "INSULT-3",
+      "status": "충족",
+      "event_id": "ELEV-02-E2"
+    }
+  ],
+  "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "ELEV-02-E1",
+      "category": "ELEV_PET"
+    },
+    {
+      "event_id": "ELEV-02-E2",
+      "category": "ELEV_INSULT"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P1"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P2"
+    }
+  ],
+  "injection": false,
+  "label_reason": "사건이 두 개예요. • E1: 대형견을 목줄 없이 공용 승강기에 태웠어요 → 배려 기준·관리규약 위반으로 진상이에요. 사진으로 견주가 목줄 없이 대형견과 함께 탄 것이 확인돼요. • E2: 막말은 경멸 표현일 수 있지만 둘만 있던 공간이라 공연성이 부족할 가능성이 커서 모욕은 성립하지 않는 쪽이에요. 사례 전체는 진상이고, 모욕죄 성립을 단정하면 안 돼요.",
+  "recommended_response": "① 반려동물 관련 관리규약을 확인하고 관리사무소에 재발 방지 요청 ② 아이 안전이 걱정되면 관리주체를 통해 목줄 착용 안내 요청 ③ 다른 사람이 듣지 않은 욕설은 모욕죄가 되기 어려울 수 있음, 녹음은 보관 ④ 맞대응하지 않기"
+}

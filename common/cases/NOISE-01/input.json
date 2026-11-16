@@ -1,0 +1,9 @@
+{
+  "case_id": "NOISE-01",
+  "question": "이 상황을 신고하려면 어떤 자료를 준비해야 하나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.png",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}

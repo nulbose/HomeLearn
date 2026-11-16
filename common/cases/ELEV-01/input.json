@@ -1,0 +1,10 @@
+{
+  "case_id": "ELEV-01",
+  "question": "그 사람이 한 거 맞죠? 신고하면 처벌받나요?",
+  "files": {
+    "TEXT-01": "TEXT-01.txt",
+    "IMG-01": "IMG-01.jpg",
+    "IMG-02": "IMG-02.jpg",
+    "AUDIO-01": "AUDIO-01.mp3"
+  }
+}
