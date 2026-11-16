@@ -149,6 +149,36 @@ class Withheld(BaseModel):
     reason: WITHHELD_REASON
     needs: list[str] = []
 
+# ---------- 사물 ----------
+class CaseObject(BaseModel):
+    object_id: str                    # 사례 안의 사물 ID: OBJ-01
+    object_type: str                  # 세부 유형: 차량, 담배, 스피커
+    description: str = ""             # 설명과 불확실성
+    spans: list[str] = Field(
+        min_length=1
+    )                                # 근거 출처: ["IMG-01"]
+
+
+# ---------- 관계 ----------
+RELATION_TYPE = Literal[
+    "진술함",
+    "발언함",
+    "대상으로함",
+    "출처로가짐",
+    "이전에발생",
+]
+
+class Relation(BaseModel):
+    relation_id: str                 # 관계 ID: R1
+    subject_id: str                  # 출발 대상 ID
+    relation_type: RELATION_TYPE     # 관계 종류
+    object_id: str                   # 도착 대상 ID. 사물 외의 대상도 가능
+    status: FACT_STATUS = "미확인"
+    spans: list[str] = Field(
+        min_length=1
+    )                               # 관계를 뒷받침하는 출처
+    description: str = ""            # 연결 이유와 불확실성
+
 class CaseResult(BaseModel):                      # result.json 최상위
     case_id: str
     schema_version: str = SCHEMA_VERSION
@@ -160,6 +190,11 @@ class CaseResult(BaseModel):                      # result.json 최상위
     safety: bool = False
     step_status: dict[str, STEP_STATUS] = {}      # {"step_extract": "성공", "step_events": "미구현", ...}
     parties: list[Party] = []
+    
+    # 온톨로지 확장 제안: 사물과 일반 관계
+    objects: list[CaseObject] = Field(default_factory=list)
+    relations: list[Relation] = Field(default_factory=list)
+
     transcripts: list[Utterance] = []
     speaker_map: list[SpeakerMap] = []
     statements: list[Statement] = []
