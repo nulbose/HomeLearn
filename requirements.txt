@@ -1,5 +1,9 @@
-anthropic
-pydantic>=2
-requests
-rank_bm25
-streamlit
+# 결과에 직접 영향 → 버전을 정확히 고정
+anthropic==2.8.0        # Claude 호출 (2.x 는 temperature 없음, output_config 있음)
+rank-bm25==0.2.2        # 근거 검색 순위
+streamlit==1.67.0       # 화면 (내 컴퓨터에서만 사용)
+
+# Colab 에 미리 깔린 것과 부딪히지 않게 범위로 고정
+pydantic>=2.11,<3       # 공통 규격
+requests>=2.32,<3       # ElevenLabs 음성 받아쓰기 호출
+pillow>=10              # 사진 열기 (common/schemas.py open_image)
