@@ -1,6 +1,6 @@
 {
   "case_id": "ELEV-04",
-  "split": null,
+  "split": "dev",
   "label": "예외",
   "route": "범위밖",
   "target_party": null,

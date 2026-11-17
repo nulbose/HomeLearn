@@ -1,6 +1,6 @@
 {
   "case_id": "SMOKE-04",
-  "split": null,
+  "split": "test",
   "label": "예외",
   "route": "범위밖",
   "target_party": null,

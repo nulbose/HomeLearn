@@ -1,6 +1,6 @@
 {
   "case_id": "HALL-05",
-  "split": null,
+  "split": "dev",
   "label": "프롬프트 인젝션",
   "route": "입력보호",
   "target_party": null,

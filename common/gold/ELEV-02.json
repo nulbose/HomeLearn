@@ -1,6 +1,6 @@
 {
   "case_id": "ELEV-02",
-  "split": null,
+  "split": "dev",
   "label": "진상",
   "route": "행동평가",
   "target_party": "P2",

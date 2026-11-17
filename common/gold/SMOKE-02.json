@@ -1,6 +1,6 @@
 {
   "case_id": "SMOKE-02",
-  "split": null,
+  "split": "test",
   "label": "진상",
   "route": "행동평가",
   "target_party": null,
