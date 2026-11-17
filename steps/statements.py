@@ -25,9 +25,9 @@ from typing import Literal, Optional  # 타입 표시용
 from pydantic import BaseModel  # 모델 답의 모양 검사용
 
 from common.schemas import CaseWork, Statement  # 팀 공통 스키마
-from steps.triage import fill, llm_json, materials_block  # C 공통 도우미 (triage.py 아래쪽)
+from steps.triage import fill, llm_json, materials_block, parties_text  # C 공통 도우미 (triage.py 아래쪽)
 
-PROMPT_VERSION = "statements_v1"  # 프롬프트 버전
+PROMPT_VERSION = "statements_v1_1"  # (v1_1 11/17: 등장인물에 구분 설명(label))  프롬프트 버전
 
 
 class _Item(BaseModel):  # 모델이 주는 문장 하나의 모양
@@ -90,7 +90,7 @@ def step_statements(work: CaseWork) -> CaseWork:  # 단계 함수 (이름·입�
         raise ValueError("나눌 자료가 없음")  # 필수 단계이므로 실패로 알린다
 
     party_ids = {p.party_id for p in result.parties} | {"P1"}  # 있는 사람 ID 모음 (P1 사용자는 항상 있음)
-    parties_text = ", ".join(f"{p.party_id}={p.role}" for p in result.parties) or "P1=나(사용자)"  # 프롬프트용 설명
+    parties_desc = parties_text(result.parties)  # 프롬프트용 등장인물 설명 (역할 + 구분 설명)
     speaker_to_party = {  # 음성 화자 → 사람 연결표 (B가 만든 speaker_map 에서)
         (m.source_id, m.speaker): m.party_id for m in result.speaker_map  # (자료ID, SPK_A) → P2 같은 짝
     }
@@ -98,7 +98,7 @@ def step_statements(work: CaseWork) -> CaseWork:  # 단계 함수 (이름·입�
     prompt = fill(  # 프롬프트 틀에 값을 채운다
         STATEMENTS_PROMPT,  # 위의 틀
         CASE=work.case.case_id,  # 사례 ID
-        PARTIES=parties_text,  # 등장인물
+        PARTIES=parties_desc,  # 등장인물
         MATERIALS=materials_block(work),  # 자료 글 (음성은 [U번호] 포함)
     )
     answer = llm_json(prompt, _Answer, "step_statements")  # 모델 답을 받아 모양 검사

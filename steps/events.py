@@ -47,9 +47,9 @@ from pydantic import BaseModel  # 모델 답의 모양 검사용
 
 import core  # A의 공통 도구 (저장소 맨 위 core.py): call_llm · load_gold · ELEMENTS · CATEGORIES
 from common.schemas import CaseObject, CaseWork, Event, Fact, Party, Relation, Requirement  # 팀 공통 스키마 v0.5
-from steps.triage import fill, llm_json  # C 공통 도우미
+from steps.triage import fill, llm_json, parties_text  # C 공통 도우미
 
-PROMPT_VERSION = "events_v3_1"  # 프롬프트 버전 (11/17 코드: 관찰 근거면 확인됨 / v2: 사건 나누는 기준 / v3: 사물 · 행위자 · 대상 · 선후 추가 / v3_1: 동물도 사물 칸에 (animal))
+PROMPT_VERSION = "events_v3_3"  # 프롬프트 버전 (v3_3 11/17: 정보 키의 뜻을 프롬프트에 — 키에 엉뚱한 내용 넣지 않게 / v3_2 11/17: 등장인물에 구분 설명(label) · 관찰 근거면 확인됨 / v2: 사건 나누는 기준 / v3: 사물 · 행위자 · 대상 · 선후 추가 / v3_1: 동물도 사물 칸에 (animal))
 EVENTS_MAX_TOKENS = 6000  # 사물 · 관계까지 받으므로 답 길이를 넉넉히
 FACT_KEY = re.compile(r"^[a-z][a-z0-9_]*$")  # 사실 키는 영어 소문자 snake_case 만 허용
 SOURCE_SPAN = re.compile(r"^((?:TEXT|IMG|AUDIO)-\d{2})")  # 출처 위치에서 자료 ID 부분만 꺼내는 모양 (예: "TEXT-01:0-12" → "TEXT-01")
@@ -134,6 +134,8 @@ EVENTS_PROMPT = """[[TASK:events]]
 - summary 는 '누가 무엇을 했다' 한 줄로 쓴다. "~라고 주장한다" 같은 말은 붙이지 마라 (문장 종류는 이미 따로 있다).
 - category 는 아래 분류 코드 중 하나만 쓴다. 맞는 것이 없으면 OTHER.
 - facts 의 키는 아래 '요건 묶음'에 나온 필요한 정보 이름을 우선 쓰고, 그 밖의 사실은 영어 소문자 snake_case 로 짓는다.
+- 정보 키는 아래 '정보 키의 뜻' 그대로의 뜻으로만 쓴다. 뜻에 맞는 내용이 자료에 없으면 그 키를 쓰지 마라 (그 정보는 비워 두면 다음 단계에서 묻는다).
+  예) parking_rule 은 '관리규약 · 공지에 그 주차에 관한 규칙이 있는지'다. 주차 행동 설명(이중주차 · 사이드 브레이크)을 넣지 마라.
 - 사실마다 근거 문장 번호(statement_ids)를 적는다. 근거 문장이 없는 사실은 쓰지 마라.
 - 자료끼리 서로 다른 말을 하면 그 사실의 status 를 "충돌"로 하고 양쪽 문장 번호를 모두 적는다.
 - element_groups 에는 그 요건을 직접 따져야 하는 사건에만 요건 묶음 이름을 적는다. 관련 없는 사건은 빈 목록. 해당 여부를 판단하지는 마라.
@@ -161,6 +163,9 @@ EVENTS_PROMPT = """[[TASK:events]]
 
 요건 묶음 (이름: 필요한 정보 키):
 <<GROUPS>>
+
+정보 키의 뜻 (facts 키는 이 뜻에 맞는 내용일 때만 쓴다):
+<<KEY_MEANINGS>>
 
 문장:
 <<STATEMENTS>>
@@ -196,6 +201,19 @@ def _groups_text(elements: dict) -> str:  # 함수: 요건 묶음 설명 글
         groups.setdefault(element["group"], set()).update(element.get("needs", []))  # 묶음별로 키를 모은다
     lines = [f"- {name}: {', '.join(sorted(keys))}" for name, keys in sorted(groups.items())]  # 한 줄씩 만든다
     return "\n".join(lines) or "(요건표 없음)"  # 줄들을 잇는다 (비면 표시)
+
+
+def _key_meanings_text(elements: dict) -> str:  # 함수: 정보 키의 뜻 글 (프롬프트용)
+    """요건표의 정보 키마다 뜻을 한 줄씩 적는다. 뜻은 ask.py 의 질문 문장을 쓴다 (질문 = 그 키가 담아야 할 내용).
+    모델이 키 이름만 보고 엉뚱한 내용을 넣지 않게 한다 (예: parking_rule 에 주차 행동을 넣은 일 — 11/17 실제 실행)."""
+    from steps.ask import QUESTIONS  # 질문 표 (C 파일끼리만 가져다 씀)
+    keys = []  # 요건표 순서대로, 중복 없이
+    for element in elements.values():  # 요건마다
+        for key in element.get("needs", []):  # 필요한 정보 키마다
+            if key not in keys:  # 처음 나온 것만
+                keys.append(key)  # 담는다
+    lines = [f"- {k}: {QUESTIONS[k]}" for k in keys if k in QUESTIONS]  # "키: 질문 문장"
+    return "\n".join(lines) or "(정보 키 뜻 없음)"  # 이어서 돌려준다
 
 
 def _norm_group(name: str) -> str:  # 함수: 묶음 이름 비교용으로 정리
@@ -316,7 +334,7 @@ def build_relations(work: CaseWork, model_links: list[dict]) -> list[Relation]: 
 def build_graph(work: CaseWork) -> dict:  # 함수: 화면 확인용 그래프 (점 · 선)
     """objects · relations 를 점(node)과 선(edge)으로 정리한다. 노트북에서 눈으로 확인하는 용도 (저장은 objects · relations 가 함)."""
     result = work.result  # 결과 칸
-    nodes = [{"id": p.party_id, "type": "사람", "label": p.role or p.label} for p in result.parties]  # 사람 점
+    nodes = [{"id": p.party_id, "type": "사람", "label": p.label or p.role} for p in result.parties]  # 사람 점 (구분 설명이 있으면 그것)
     nodes += [{"id": o.object_id, "type": "사물", "label": o.object_type} for o in result.objects]  # 사물 점
     nodes += [{"id": e.event_id, "type": "사건", "label": e.summary or e.category} for e in result.events]  # 사건 점
     edges = [{"from": r.subject_id, "to": r.target_id, "relation": r.relation_type, "status": r.status}  # 관계 = 선
@@ -382,11 +400,12 @@ def step_events(work: CaseWork) -> CaseWork:  # 단계 함수 ④ (이름·입�
     prompt = fill(  # 프롬프트 틀에 값을 채운다
         EVENTS_PROMPT,  # 위의 틀
         CASE=work.case.case_id,  # 사례 ID
-        PARTIES=", ".join(f"{p.party_id}={p.role}" for p in parties),  # 등장인물
+        PARTIES=parties_text(parties),  # 등장인물 (역할 + 구분 설명 — P2 · P3 를 헷갈리지 않게)
         CATEGORIES=", ".join(sorted(categories)) or "OTHER",  # 분류 코드 목록
         OBJECT_TYPES="\n".join(f"- {code}: {v['label']} — {v['description']}".rstrip(" —")  # 사물 종류 한 줄씩
                                for code, v in object_types.items()),  # 명칭표의 모든 종류
         GROUPS=_groups_text(elements),  # 요건 묶음
+        KEY_MEANINGS=_key_meanings_text(elements),  # 정보 키의 뜻 (ask.py 의 질문 문장)
         STATEMENTS="\n".join(f"{s.statement_id} [{s.kind}] ({s.speaker or '화자 모름'}) {s.text}"  # 문장 목록
                              for s in result.statements),  # 모든 문장
     )
