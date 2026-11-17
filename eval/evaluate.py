@@ -83,7 +83,7 @@ def load_answer(case_id, expected: dict, gold_dir=GOLD_DIR) -> dict:
     gold = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     exp = expected.get("cases", {}).get(case_id, {})
     route = gold.get("route") or LABEL_TO_ROUTE.get(gold.get("label", "")) or exp.get("route")
-    if gold.get("expected_chunk_ids") is not None:
+    if gold.get("expected_chunk_ids"):                     # 빈 목록 [] 은 "아직 안 채움"으로 보고 expected 파일을 씀 (11/17)
         must = [{"any_of": [c]} if isinstance(c, str) else c for c in gold["expected_chunk_ids"]]
         nice, chunk_src = [], "gold"
     elif exp:
@@ -383,7 +383,8 @@ def summarize(rows: list[dict]) -> dict:
 
 def evaluate(runs_dir=RUNS_DIR, since=None, until=None, member=None, split="dev",
              expected_path=EXPECTED_FILE, gold_dir=GOLD_DIR) -> dict:
-    """8-2. 고른 실행을 모두 채점. split: dev | test | all ('excluded' 는 언제나 뺌)."""
+    """8-2. 고른 실행을 모두 채점. split: train | dev | test | all ('excluded' 는 언제나 뺌).
+    split 은 정답표(common/gold)의 split 칸을 먼저 따름 — 11/17 시은: PARK·NOISE=train, ELEV·HALL=dev, SMOKE=test."""
     expected = load_expected(expected_path)
     picked = pick_latest(read_runs(runs_dir), since, until, member)
     rows, skipped = [], []
@@ -509,7 +510,8 @@ def main(argv=None):
     ap.add_argument("--runs-dir", default=str(RUNS_DIR))
     ap.add_argument("--since", help="이 시각 이후 실행만 (YYYYMMDD-HHMMSS)")
     ap.add_argument("--member", help="이 사람 실행만 (예: boram)")
-    ap.add_argument("--split", default="dev", choices=["dev", "test", "all"], help="기본 dev. test 는 줄 때만 보여 줌")
+    ap.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"],
+                    help="train = 고칠 때 보는 묶음(PARK·NOISE) · dev = 고친 뒤 확인(ELEV·HALL) · test = 마지막 한 번(SMOKE). 기본 dev")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="두 시점 · 두 폴더 비교")
     ap.add_argument("--no-save", action="store_true", help="보고서 파일을 만들지 않음")
     args = ap.parse_args(argv)
