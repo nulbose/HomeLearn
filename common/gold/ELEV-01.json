@@ -10,7 +10,7 @@
     "P3": "관리사무소 직원"
   },
   "scripted_answers": {
-    "actor_identity": "직접 본 건 아니고, 관리사무소에서도 다른 카메라엔 안 잡혔대요."
+    "damage_actor": "직접 본 건 아니고, 관리사무소에서도 다른 카메라엔 안 잡혔대요."
   },
   "statements": [
     {
@@ -87,7 +87,7 @@
     }
   ],
   "expected_qa": [
-    "actor_identity"
+    "damage_actor"
   ],
   "expected_chunk_ids": [
     "형법-366"
@@ -105,7 +105,7 @@
       "party_id": null,
       "reason": "정보부족",
       "needs": [
-        "actor_identity"
+        "damage_actor"
       ]
     }
   ],
@@ -123,11 +123,6 @@
     {
       "req_id": "DAMAGE-3",
       "status": "미확인",
-      "event_id": "ELEV-01-E1"
-    },
-    {
-      "req_id": "DAMAGE-4",
-      "status": "충족",
       "event_id": "ELEV-01-E1"
     }
   ],

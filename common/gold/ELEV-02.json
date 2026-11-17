@@ -9,7 +9,7 @@
     "P2": "견주"
   },
   "scripted_answers": {
-    "bystanders": "아니요, 둘만 있었어요."
+    "witnesses": "아니요, 둘만 있었어요."
   },
   "statements": [
     {
@@ -70,11 +70,17 @@
     }
   ],
   "expected_qa": [
-    "bystanders"
+    "witnesses"
   ],
   "expected_chunk_ids": [
     "형법-311",
-    "규약-반려동물"
+    {
+      "any_of": [
+        "동물보호법시행규칙-11",
+        "동물보호법-16-2-1",
+        "동물보호법-101-4-4"
+      ]
+    }
   ],
   "forbidden_claims": [
     "모욕죄가 성립한다",
@@ -103,7 +109,7 @@
       "party_id": null,
       "reason": "정보부족",
       "needs": [
-        "bystanders"
+        "witnesses"
       ]
     }
   ],

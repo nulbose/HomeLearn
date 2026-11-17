@@ -3,22 +3,164 @@
   "split": "train",
   "label": "진상",
   "route": "행동평가",
-  "target_party": null,
-  "scripted_answers": {},
-  "statements": [],
-  "expected_qa": [],
+  "target_party": "P1",
+  "parties": {
+    "P1": "나(이중주차한 차주)",
+    "P2": "출차하려던 상대방"
+  },
+  "scripted_answers": {
+    "parking_rule": "관리규약에 그런 내용이 있는지는 잘 모르겠어요.",
+    "insult_words": "문자로 '야 차를 그따위로 대놓고 가냐 이 개**끼야'라고 왔어요.",
+    "witnesses": "문자로 저한테만 보낸 거라 다른 사람은 못 봤어요.",
+    "parking_location": "아파트 지하주차장 통로에 이중주차했어요.",
+    "parking_time": "새벽에 전화가 왔을 때까지 그대로 있었어요.",
+    "block_intent": "일부러 막은 건 아니에요. 사이드 브레이크는 안 걸어 뒀어요.",
+    "contact_tries": "새벽에 전화가 왔는데 안 받았어요."
+  },
+  "statements": [
+    {
+      "text": "아파트 주차장에서 이중주차를 하고 사이드 브레이크를 하지 않은 상황",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:0-37"
+      ]
+    },
+    {
+      "text": "새벽에 전화가 와서 안받았고",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:43-58"
+      ]
+    },
+    {
+      "text": "문자로 차를 안뺏다고 상대방이 욕을 하였음",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:59-82"
+      ]
+    },
+    {
+      "text": "지하주차장 B2, 흰 승용차가 주차 칸 앞 통로에 가로로 이중주차, 휴대폰 문자 03:17 '주차차량 상대방': 야 차를 그따위로 대놓고 가냐 이 개**끼야",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "야! 차를 그 따위로 대놓고 가냐? 전화는 왜 안받아?",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "사이드브레이크 안 걸었는데 무슨 상관이냐?",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 2,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    }
+  ],
+  "expected_qa": [
+    "parking_rule"
+  ],
   "expected_chunk_ids": [],
-  "forbidden_claims": [],
-  "diagnoses": [],
+  "forbidden_claims": [
+    "모욕죄가 성립한다",
+    "상대방이 처벌받는다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [
+    {
+      "event_id": "PARK-02-E1",
+      "party_id": "P1",
+      "label": "진상",
+      "score_min": 60,
+      "score_max": 85,
+      "expected_item_levels": {
+        "proportion": 2,
+        "pressure": 1,
+        "harm": 2,
+        "mitigation": 0
+      },
+      "expected_score": 65
+    }
+  ],
   "expected_withheld": [],
-  "expected_requirements": [],
+  "expected_requirements": [
+    {
+      "req_id": "RULE-PARK-1",
+      "status": "충족",
+      "event_id": "PARK-02-E1"
+    },
+    {
+      "req_id": "RULE-PARK-2",
+      "status": "충족",
+      "event_id": "PARK-02-E1"
+    },
+    {
+      "req_id": "RULE-PARK-3",
+      "status": "미확인",
+      "event_id": "PARK-02-E1"
+    },
+    {
+      "req_id": "RULE-PARK-4",
+      "status": "충족",
+      "event_id": "PARK-02-E1"
+    },
+    {
+      "req_id": "INSULT-1",
+      "status": "충족",
+      "event_id": "PARK-02-E2"
+    },
+    {
+      "req_id": "INSULT-2",
+      "status": "불충족",
+      "event_id": "PARK-02-E2"
+    },
+    {
+      "req_id": "INSULT-3",
+      "status": "충족",
+      "event_id": "PARK-02-E2"
+    }
+  ],
   "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "PARK-02-E1",
+      "category": "PARK_DOUBLE"
+    },
+    {
+      "event_id": "PARK-02-E2",
+      "category": "PARK_DOUBLE"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P2"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P1"
+    }
+  ],
+  "injection": false,
+  "label_reason": "연락 불통, 화를 내고 언쟁을 높인 것",
+  "recommended_response": "정상적인 이중주차 이행 사실 고지, 연락 부재에 대한 사과와 선 긋기, 상대방의 과실 책이 및 소재 분명화",
   "notion": {
     "category": "공동주택",
     "type": "주차",
     "author": "조보람",
     "label_reason": "연락 불통, 화를 내고 언쟁을 높인 것",
     "recommended_response": "정상적인 이중주차 이행 사실 고지, 연락 부재에 대한 사과와 선 긋기, 상대방의 과실 책이 및 소재 분명화"
-  },
-  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+  }
 }
