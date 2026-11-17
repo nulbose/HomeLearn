@@ -9,7 +9,10 @@
     "P2": "관리사무소 직원"
   },
   "scripted_answers": {
-    "source_identified": "아직 어느 집에서 나는 소리인지는 모르겠어요."
+    "source_identified": "아직 어느 집에서 나는 소리인지는 모르겠어요.",
+    "harm_detail": "밤 11시 넘어서 뛰는 듯한 소리가 반복돼서 불편했어요.",
+    "occur_times": "11월 2일 23시 20분, 4일 23시 45분, 6일 23시 10분에 적어 뒀어요.",
+    "noise_type": "뛰는 듯한 소리랑 쿵쿵거리는 소리예요."
   },
   "statements": [
     {
