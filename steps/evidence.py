@@ -12,15 +12,18 @@ VS Code 에서 쓰는 법: 이 파일을 열고 셀(# %%) 위의 "Run Cell" 을 
 """
 
 # %% 1. 불러오기
+import csv                                         # 1-0. 분류표(categories.csv) 읽기
 import re                                          # 1-1. 글에서 낱말을 뽑을 때 씀
+from pathlib import Path
 
 import core                                        # 1-2. A의 공통 도구 (LAW_CHUNKS: 조문 137줄)
 from common.schemas import CaseWork, EvidenceCard  # 1-3. 공통 데이터 모양
 
 
 # %% 2. 상수 (숫자·표는 모두 여기 한 곳에만)
-EVIDENCE_VERSION = "v0.2-2"  # 2-1. 이 단계의 버전 (notes["prompts"] 에 남김). v0.2 1차: 따름 항 · 보류 · 질의 무게
+EVIDENCE_VERSION = "v0.2-3"  # 2-1. 이 단계의 버전 (notes["prompts"] 에 남김). v0.2 1차: 따름 항 · 보류 · 질의 무게
                              #      v0.2-2: 넓히기 "관리사무소·관리실 → 관리주체" 추가
+                             #      v0.2-3: 사건 분류의 분야(categories.csv field)로 분야 힌트 · OTHER 는 사례 분야를 빌림
 
 TOP_K = 3                   # 2-2. 사건마다 고를 조문 수.
                             #      judge 프롬프트가 길어지지 않으면서, 시험표에서 기대 조문이
@@ -193,6 +196,21 @@ def _hint_prefixes(query: str) -> list[str]:
             out += h["prefixes"]
     return out
 
+def _field_of() -> dict:
+    """분류 코드 → 분야 이름 (categories.csv 의 field 열). '공통'·OTHER 는 넣지 않음. 파일이 없으면 빈 표."""
+    path = Path(core.__file__).resolve().parent / "common" / "tables" / "categories.csv"
+    try:
+        with open(path, encoding="utf-8") as f:
+            return {row["code"]: row["field"] for row in csv.DictReader(f)
+                    if row.get("field") and row["field"] != "공통"}
+    except (OSError, KeyError):
+        return {}
+
+def _case_field(events, fields: dict) -> str:
+    """사례의 분야: 분류가 있는 사건들이 모두 같은 분야면 그 분야, 섞였거나 없으면 ""."""
+    found = {fields[e.category] for e in events if e.category in fields}
+    return found.pop() if len(found) == 1 else ""
+
 def _has_prefix(chunk_id: str, prefixes: list[str]) -> bool:
     """chunk_id 가 앞부분 목록 중 하나와 같거나 '앞부분-' 으로 시작하는가."""
     return any(chunk_id == p or chunk_id.startswith(p + "-") for p in prefixes)
@@ -245,6 +263,8 @@ def step_evidence(work: CaseWork) -> CaseWork:
     if not chunks or not r.events:                                  # 7-4. 조문이나 사건이 없으면 빈 목록
         return work
 
+    fields = _field_of()                                            # 7-4-1. 분류 코드 → 분야 (주차·소음·흡연 …)
+    case_field = _case_field(r.events, fields)                      # 7-4-2. OTHER 사건이 빌려 쓸 사례 분야
     for e in r.events:
         query = _query(e)
         q_tokens = _tok(query)
@@ -257,6 +277,12 @@ def step_evidence(work: CaseWork) -> CaseWork:
             picked_log[e.event_id] = []
             continue
         prefixes = _hint_prefixes(" ".join([_head(e), *_extras(e)]))   # 7-7-1. 힌트도 요약·분류·행동(+법률 말)에서만
+        # 7-7-2. 분류의 분야 이름으로도 힌트를 켬 (분류가 OTHER 면 사례 분야를 빌림).
+        #        질의 낱말로는 넣지 않음: '복도·계단'·'엘리베이터'를 낱말로 넣으면 본문에 그 낱말이 있는
+        #        83-0-6(과외·합숙소)·동물보호법이 올라옴 (11/17 직접 쓴 문장 20개로 비교).
+        field = fields.get(e.category) or case_field
+        if field:
+            prefixes = prefixes + _hint_prefixes(field)
         scores = [s + (HINT_BONUS * top if prefixes and _has_prefix(c["chunk_id"], prefixes) else 0)
                   for s, c in zip(base, chunks)]                    # 7-8. 분야 힌트 가산점
         scores = _follow_adjust(scores, chunks)                     # 7-8-1. 따름 항 낮추기 · 기본 항 올리기
