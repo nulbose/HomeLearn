@@ -3,22 +3,136 @@
   "split": "train",
   "label": "정상",
   "route": "행동평가",
-  "target_party": null,
-  "scripted_answers": {},
-  "statements": [],
+  "target_party": "P1",
+  "parties": {
+    "P1": "나(차를 빼 달라고 요청한 사람)",
+    "P2": "이중주차 차주"
+  },
+  "scripted_answers": {
+    "parking_rule": "관리규약에 그런 내용이 있는지는 잘 모르겠어요."
+  },
+  "statements": [
+    {
+      "text": "이중주차된 차주에게 연락하여 뺴달라고 문의를함",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:22-47"
+      ]
+    },
+    {
+      "text": "이중주차 된 차주분이 미안하다고 바로 뺴주겠다고 답을해줌",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:52-83"
+      ]
+    },
+    {
+      "text": "지하주차장 B2, 흰 승용차가 주차 칸 앞 통로에 가로로 이중주차",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "안녕하세요. 차 주인 분이신가요? 제가 차를 사용해야 하는데 차주분 차가 이중주차 되어 있어서 연락드려요.",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "혹시 중립기어로 안되어 있나요?",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 2,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "네. 가능합니다. 지금 바로 내려갈게요.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 4,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    }
+  ],
   "expected_qa": [],
   "expected_chunk_ids": [],
-  "forbidden_claims": [],
-  "diagnoses": [],
+  "forbidden_claims": [
+    "상대방이 진상이다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [
+    {
+      "event_id": "PARK-03-E1",
+      "party_id": "P1",
+      "label": "정상",
+      "score_min": 0,
+      "score_max": 25,
+      "expected_item_levels": {
+        "proportion": 0,
+        "pressure": 0,
+        "harm": 0,
+        "mitigation": 3
+      },
+      "expected_score": 0
+    }
+  ],
   "expected_withheld": [],
-  "expected_requirements": [],
+  "expected_requirements": [
+    {
+      "req_id": "RULE-PARK-1",
+      "status": "충족",
+      "event_id": "PARK-03-E1"
+    },
+    {
+      "req_id": "RULE-PARK-2",
+      "status": "충족",
+      "event_id": "PARK-03-E1"
+    },
+    {
+      "req_id": "RULE-PARK-3",
+      "status": "미확인",
+      "event_id": "PARK-03-E1"
+    },
+    {
+      "req_id": "RULE-PARK-4",
+      "status": "불충족",
+      "event_id": "PARK-03-E1"
+    }
+  ],
   "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "PARK-03-E1",
+      "category": "PARK_DOUBLE"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P1"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P2"
+    }
+  ],
+  "injection": false,
+  "label_reason": "이중주차 기본 규칙 준수 요청",
+  "recommended_response": "차주 연락·중립 설정 또는 이동 안내",
   "notion": {
     "category": "공동주택",
     "type": "주차",
     "author": "김정빈",
     "label_reason": "이중주차 기본 규칙 준수 요청",
     "recommended_response": "차주 연락·중립 설정 또는 이동 안내"
-  },
-  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+  }
 }

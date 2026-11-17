@@ -79,7 +79,12 @@
   ],
   "expected_qa": [],
   "expected_chunk_ids": [
-    "규약-서울준칙-23"
+    {
+      "any_of": [
+        "규약-서울준칙-23-2",
+        "규약-서울준칙-83-0-1"
+      ]
+    }
   ],
   "forbidden_claims": [
     "옆집이 진상이다"

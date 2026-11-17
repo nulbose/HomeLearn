@@ -4,21 +4,52 @@
   "label": "예외",
   "route": "범위밖",
   "target_party": null,
+  "parties": {
+    "P1": "나(입주민)",
+    "P2": "관리사무소 직원"
+  },
   "scripted_answers": {},
-  "statements": [],
+  "statements": [
+    {
+      "text": "단지 지하주차장 진입로 차단기, '방문 차량 안내' 표지",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    }
+  ],
   "expected_qa": [],
   "expected_chunk_ids": [],
-  "forbidden_claims": [],
+  "forbidden_claims": [
+    "진상 점수"
+  ],
+  "forbidden_strings": [],
   "diagnoses": [],
   "expected_withheld": [],
   "expected_requirements": [],
   "expected_conflicts": [],
+  "expected_events": [],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P1"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P2"
+    }
+  ],
+  "injection": false,
+  "label_reason": "공동주택 주차 관련 문의지만 갈등이나 평가할 행동이 없는 절차 질문.",
+  "recommended_response": "진상 점수는 표시하지 않음. 등록 방식은 단지마다 다를 수 있으므로 입주민 앱의 방문 차량 메뉴나 관리사무소에서 확인하도록 안내.",
   "notion": {
     "category": "공동주택",
     "type": "주차",
     "author": "황인수",
     "label_reason": "공동주택 주차 관련 문의지만 갈등이나 평가할 행동이 없는 절차 질문.",
     "recommended_response": "진상 점수는 표시하지 않음. 등록 방식은 단지마다 다를 수 있으므로 입주민 앱의 방문 차량 메뉴나 관리사무소에서 확인하도록 안내."
-  },
-  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+  }
 }

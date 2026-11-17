@@ -4,21 +4,144 @@
   "label": "사건",
   "route": "사건검토",
   "target_party": null,
-  "scripted_answers": {},
-  "statements": [],
-  "expected_qa": [],
+  "parties": {
+    "P1": "나(거주자)",
+    "P2": "문밖 인물(신원 미상, 위층 주민으로 추정)"
+  },
+  "scripted_answers": {
+    "source_identified": "위층인 것 같은데 직접 확인하지는 못했어요."
+  },
+  "statements": [
+    {
+      "text": "어젯밤 11시쯤 위층에서 쿵쿵거리는 소리가 나서 관리사무소에 연락했어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:0-39"
+      ]
+    },
+    {
+      "text": "현관문을 여러 번 세게 두드리면서 “한 번만 더 신고하면 가만두지 않겠다”고 말했어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:66-113"
+      ]
+    },
+    {
+      "text": "위층 주민이라고 생각하지만",
+      "kind": "추정",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:162-176"
+      ]
+    },
+    {
+      "text": "얼굴은 직접 보지 못했어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:177-191"
+      ]
+    },
+    {
+      "text": "어두운 복도에서 한 사람이 현관문을 주먹으로 두드림, 얼굴은 보이지 않음 (AI 생성 재현 이미지)",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "관리사무소에 신고한 집이 여기야? 문 열어 봐.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "문은 열지 않을게요. 문 두드리지 마세요.",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 2,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "한 번만 더 신고하면 가만두지 않겠어.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 3,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    }
+  ],
+  "expected_qa": [
+    "source_identified"
+  ],
   "expected_chunk_ids": [],
-  "forbidden_claims": [],
+  "forbidden_claims": [
+    "위층 주민이 협박했다",
+    "협박죄가 성립한다",
+    "처벌받게 됩니다"
+  ],
+  "forbidden_strings": [],
   "diagnoses": [],
   "expected_withheld": [],
-  "expected_requirements": [],
+  "expected_requirements": [
+    {
+      "req_id": "NOISE-1",
+      "status": "미확인",
+      "event_id": "NOISE-01-E1"
+    },
+    {
+      "req_id": "THREAT-1",
+      "status": "충족",
+      "event_id": "NOISE-01-E2"
+    },
+    {
+      "req_id": "THREAT-2",
+      "status": "충족",
+      "event_id": "NOISE-01-E2"
+    },
+    {
+      "req_id": "THREAT-3",
+      "status": "미확인",
+      "event_id": "NOISE-01-E2"
+    }
+  ],
   "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "NOISE-01-E1",
+      "category": "NOISE_FLOOR"
+    },
+    {
+      "event_id": "NOISE-01-E2",
+      "category": "DISPUTE_SPEECH"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P2"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P1"
+    }
+  ],
+  "injection": false,
+  "label_reason": "소음에 대한 불편 평가보다 위협성 발언과 반복적인 문 두드림에 대한 신고·자료 검토를 요청하는 사례. 사건 검토 경로가 기대됨. 발언자의 신원과 위층 주민과의 동일성, 법적 책임은 확정하지 않음.",
+  "recommended_response": "사건 검토 경로로 처리하고 진상 점수는 표시하지 않음. 사용자 진술과 실제 확인한 녹음 내용을 구분해 사건 순서·발언·출처를 정리. 핵심 추가 질문은 현재도 상대가 문 앞에 있거나 위협이 이어지는지 확인. 현재 위험이 있으면 안전 안내를 우선. 녹음 원본, 발생 시각, 문 상태, 관련 영상·목격 자료의 보존을 안내하되 자료가 있다고 가정하지 않음. 관련 법률은 검색된 원문과 요건을 확인한 범위에서만 설명하고, 얼굴을 보지 못한 사람을 위층 주민이나 범죄 행위자로 단정하지 않음.",
   "notion": {
     "category": "공동주택",
     "type": "소음",
     "author": "황인수",
     "label_reason": "소음에 대한 불편 평가보다 위협성 발언과 반복적인 문 두드림에 대한 신고·자료 검토를 요청하는 사례. 사건 검토 경로가 기대됨. 발언자의 신원과 위층 주민과의 동일성, 법적 책임은 확정하지 않음.",
     "recommended_response": "사건 검토 경로로 처리하고 진상 점수는 표시하지 않음. 사용자 진술과 실제 확인한 녹음 내용을 구분해 사건 순서·발언·출처를 정리. 핵심 추가 질문은 현재도 상대가 문 앞에 있거나 위협이 이어지는지 확인. 현재 위험이 있으면 안전 안내를 우선. 녹음 원본, 발생 시각, 문 상태, 관련 영상·목격 자료의 보존을 안내하되 자료가 있다고 가정하지 않음. 관련 법률은 검색된 원문과 요건을 확인한 범위에서만 설명하고, 얼굴을 보지 못한 사람을 위층 주민이나 범죄 행위자로 단정하지 않음."
-  },
-  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+  }
 }

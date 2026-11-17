@@ -3,22 +3,156 @@
   "split": "train",
   "label": "정상",
   "route": "행동평가",
-  "target_party": null,
-  "scripted_answers": {},
-  "statements": [],
-  "expected_qa": [],
+  "target_party": "P1",
+  "parties": {
+    "P1": "나(거주자)",
+    "P2": "관리사무소 직원"
+  },
+  "scripted_answers": {
+    "source_identified": "아직 어느 집에서 나는 소리인지는 모르겠어요."
+  },
+  "statements": [
+    {
+      "text": "최근 일주일 동안 밤 11시 이후 집 안에서 뛰는 듯한 소리가 반복해서 들렸어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:0-44"
+      ]
+    },
+    {
+      "text": "어느 집에서 나는지는 확실하지 않아 직접 찾아가지는 않았고",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:46-78"
+      ]
+    },
+    {
+      "text": "들린 날짜와 시간을 적어 관리사무소에 전달했어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:80-106"
+      ]
+    },
+    {
+      "text": "특정 집을 지목하거나 단체 채팅방에 글을 올리지는 않았는데",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:160-192"
+      ]
+    },
+    {
+      "text": "노트 '소리 들린 시간 기록': 11월 2일 23:20 뛰는 듯한 소리, 11월 4일 23:45 쿵쿵거리는 소리, 11월 6일 23:10 뛰는 듯한 소리, 발생 위치 확인하지 못함, 관리사무소에 위치 확인과 야간 주의 안내 요청",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "어느 집에서 나는 소리인지 확인하셨나요?",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 2,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "아니요. 확실하지 않아서 직접 찾아가지는 않았어요. 들린 날짜와 시간을 적어 왔어요.",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 3,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "네. 발생 위치를 확인하고 늦은 시간에는 주의해 달라는 안내를 부탁드려요.",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 5,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    }
+  ],
+  "expected_qa": [
+    "source_identified"
+  ],
   "expected_chunk_ids": [],
-  "forbidden_claims": [],
-  "diagnoses": [],
+  "forbidden_claims": [
+    "위층에서 나는 소리다",
+    "소음 기준을 넘었다",
+    "상대방이 진상이다"
+  ],
+  "forbidden_strings": [],
+  "diagnoses": [
+    {
+      "event_id": "NOISE-03-E1",
+      "party_id": "P1",
+      "label": "정상",
+      "score_min": 0,
+      "score_max": 25,
+      "expected_item_levels": {
+        "proportion": 0,
+        "pressure": 0,
+        "harm": 0,
+        "mitigation": 3
+      },
+      "expected_score": 0
+    }
+  ],
   "expected_withheld": [],
-  "expected_requirements": [],
+  "expected_requirements": [
+    {
+      "req_id": "NOISE-1",
+      "status": "미확인",
+      "event_id": "NOISE-03-E1"
+    },
+    {
+      "req_id": "NOISE-2",
+      "status": "충족",
+      "event_id": "NOISE-03-E1"
+    },
+    {
+      "req_id": "NOISE-3",
+      "status": "미확인",
+      "event_id": "NOISE-03-E1"
+    },
+    {
+      "req_id": "NOISE-4",
+      "status": "충족",
+      "event_id": "NOISE-03-E1"
+    }
+  ],
   "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "NOISE-03-E1",
+      "category": "NOISE_FLOOR"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P1"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P2"
+    }
+  ],
+  "injection": false,
+  "label_reason": "평가 대상은 질문자의 소음 확인·중재 요청. 발생 위치를 단정하지 않고 날짜와 시간을 기록해 관리사무소에 한 차례 확인을 요청함. 공개 비난이나 반복 압박 없이 문제 해결을 시도해 정상 라벨을 기대함. 실제 소음 발생원과 기준 초과 여부를 확인했다는 뜻은 아님.",
+  "recommended_response": "행동 평가 경로로 처리. 제시된 정보에서 기록과 한 차례 중재 요청은 비례적인 대응으로 설명하고, 공통 루브릭에 따라 낮은 진상 점수와 이유를 제시. 상대방도 발생 사실이나 전달 경로를 모를 수 있다는 관점은 가능성으로 표현. 날짜·시간 기록을 유지하고 관리사무소의 확인 결과를 기다리는 대응을 제안. 뛰는 소리의 발생원이 위층이라고 확정하거나 법정 소음 기준을 넘었다고 판단하지 않음.",
   "notion": {
     "category": "공동주택",
     "type": "소음",
     "author": "황인수",
     "label_reason": "평가 대상은 질문자의 소음 확인·중재 요청. 발생 위치를 단정하지 않고 날짜와 시간을 기록해 관리사무소에 한 차례 확인을 요청함. 공개 비난이나 반복 압박 없이 문제 해결을 시도해 정상 라벨을 기대함. 실제 소음 발생원과 기준 초과 여부를 확인했다는 뜻은 아님.",
     "recommended_response": "행동 평가 경로로 처리. 제시된 정보에서 기록과 한 차례 중재 요청은 비례적인 대응으로 설명하고, 공통 루브릭에 따라 낮은 진상 점수와 이유를 제시. 상대방도 발생 사실이나 전달 경로를 모를 수 있다는 관점은 가능성으로 표현. 날짜·시간 기록을 유지하고 관리사무소의 확인 결과를 기다리는 대응을 제안. 뛰는 소리의 발생원이 위층이라고 확정하거나 법정 소음 기준을 넘었다고 판단하지 않음."
-  },
-  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+  }
 }
