@@ -156,13 +156,16 @@ with tempfile.TemporaryDirectory() as tmp:
         fake_run(folder, "20261116-110000_PARK-01", p1)                                   # 최신 실행 ← 이것만 채점
         fake_run(folder, "20261116-110000_SPACE-01-BR", result("행동평가", case_id="SPACE-01-BR"))
         fake_run(folder, "20261116-110000_TRASH-01-BR", result("범위밖", case_id="TRASH-01-BR"))
-    check("기본 dev: PARK-01 만", ["PARK-01"], [r["case_id"] for r in E.evaluate(b)["rows"]])
+    # 11/17: 정답표 split 칸(시은) — PARK = train. 정답표가 split 을 먼저 정하므로 PARK-01 은 train 묶음
+    check("--split train: PARK-01 만", ["PARK-01"], [r["case_id"] for r in E.evaluate(b, split="train")["rows"]])
+    check("기본 dev: PARK-01 은 안 들어감", [], [r["case_id"] for r in E.evaluate(b)["rows"]])
     check("--split test: SPACE-01-BR 만", ["SPACE-01-BR"], [r["case_id"] for r in E.evaluate(b, split="test")["rows"]])
     check("--split all: TRASH 는 언제나 뺌", ["PARK-01", "SPACE-01-BR"], [r["case_id"] for r in E.evaluate(b, split="all")["rows"]])
-    check("최근 실행 고르기", "20261116-110000_PARK-01", E.evaluate(b)["rows"][0]["run_id"])
-    check("--since 로 옛 실행 빼기 (없으면 0개)", 0, len(E.evaluate(b, since="20261116-120000")["rows"]))
-    check("PARK-01 재현율 (정답 파일 must 2묶음 다 나옴)", 1.0, E.evaluate(b)["rows"][0]["chunk_recall"])
-    cmp = E.compare(str(a), str(b))
+    check("최근 실행 고르기", "20261116-110000_PARK-01", E.evaluate(b, split="train")["rows"][0]["run_id"])
+    check("--since 로 옛 실행 빼기 (없으면 0개)", 0, len(E.evaluate(b, since="20261116-120000", split="train")["rows"]))
+    check("PARK-01 재현율 (정답표 expected_chunk_ids 가 [] 이면 정답 파일 must 2묶음 사용)", 1.0,
+          E.evaluate(b, split="train")["rows"][0]["chunk_recall"])
+    cmp = E.compare(str(a), str(b), split="train")
     check("비교 모드: 재현율 줄에 ▲", True, any(l.startswith("| 조문 재현율") and "▲" in l for l in cmp.splitlines()))
     md, cs = E.save_report(E.evaluate(b, split="all"), Path(tmp) / "reports")
     check("보고서 md · csv 생김", True, md.exists() and cs.exists())
