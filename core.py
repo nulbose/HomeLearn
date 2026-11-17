@@ -1,7 +1,6 @@
-"""공통 도구 (담당 A) — 모든 단계가 같이 쓰는 도구 모음.
+"""모든 단계가 같이 쓰는 도구 모음. Claude 호출, 파일 읽기, 단계 실행과 저장이 여기 있다.
 
-가이드 v0.4 1번 셀을 저장소 구조에 맞게 옮긴 것.
-바뀐 점: ① 경로 ME = 저장소 폴더  ② call_llm = Claude 호출 구현  ③ 키는 처음 호출할 때 읽음
+API 키는 처음 Claude 를 부를 때 읽는다. 그래서 키가 없어도 불러오기와 시험은 할 수 있다.
 
 단계 파일에서 쓰는 법:
     from core import call_llm, load_prompt, load_gold, LAW_CHUNKS, ELEMENTS, CATEGORIES
@@ -10,33 +9,33 @@ import os, json, time
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
-from common.schemas import *          # 공통 데이터 모양 (CaseWork, CaseResult, ...)
+from common.schemas import *          # CaseWork, CaseResult 같은 공통 데이터 모양을 전부 가져온다
 assert SCHEMA_VERSION == "0.5"
 
-# ===== 경로 · 이름 =====
-ME = Path(__file__).resolve().parent              # 저장소 폴더 (/content/HomeLearn)
-MEMBER = os.environ.get("HOMELEARN_MEMBER", "team")   # 노트북에서 core.MEMBER = "sieun" 처럼 바꿈
+# 경로와 실행한 사람
+ME = Path(__file__).resolve().parent              # 저장소 폴더
+MEMBER = os.environ.get("HOMELEARN_MEMBER", "team")   # 실행 기록에 남는 이름. core.MEMBER = "sieun" 처럼 바꿔 쓴다
 for sub in ["common/cases", "common/gold", "common/laws", "common/tables", "my_cases", "prompts", "runs"]:
     (ME / sub).mkdir(parents=True, exist_ok=True)
 
-# ===== 실행 기록 =====
+# 실행 기록
 NOTEBOOK = "HomeLearn"
-MODEL = "claude-sonnet-5-5"                       # 팀 합의 전 임시 기본값
-EFFORT = "medium"                                 # 생각 깊이: low · medium · high(API 기본) · xhigh · max
-THINK_ROOM = 8000                                 # 생각 토큰 여유분. max_tokens 에 생각 + 답이 같이 들어가서 더해 줌
-RUN_INFO = {                                      # run.json 에 그대로 들어감
+MODEL = "claude-sonnet-5-5"                       # 팀에서 정하기 전까지 쓰는 임시 기본값
+EFFORT = "medium"                                 # 생각 깊이. low, medium, high(API 기본), xhigh, max 중 하나
+THINK_ROOM = 8000                                 # max_tokens 안에 생각과 답이 같이 들어가서 생각할 몫을 따로 더해 준다
+RUN_INFO = {                                      # run.json 에 그대로 들어간다
     "models": {"llm": MODEL},
     "model_settings": {"sdk": "anthropic 2.x (temperature 없음)", "effort": EFFORT, "think_room": THINK_ROOM},
     "prompts": {}, "rag": {}, "condition": "A",
 }
-USAGE = {"llm_calls": 0, "tokens": 0}             # call_llm 이 부를 때마다 늘림
+USAGE = {"llm_calls": 0, "tokens": 0}             # call_llm 을 부를 때마다 늘어난다
 
 
-# ===== Claude 호출 =====
+# Claude 호출
 _client = None
 
 def _get_key(name: str) -> str:
-    """키를 Colab 보안 비밀 → 환경 변수 순서로 찾는다. 키는 출력하지 않는다."""
+    """Colab 보안 비밀에서 먼저 찾고, 없으면 환경 변수에서 찾는다. 키 값은 출력하지 않는다."""
     try:
         from google.colab import userdata
         key = userdata.get(name)
@@ -58,14 +57,16 @@ def _client_once():
 
 def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: int = 2000,
              images: list = None, schema=None, effort: str = None):
-    """Claude 호출.
-    - 기본: 답 글(str)을 돌려준다.
-    - schema(pydantic 모델)를 주면 JSON 으로 읽어 검사하고 dict 를 돌려준다.
-      형식이 틀리거나 답이 잘리면 이유를 붙여 최대 2번 다시 요청하고, 그래도 안 되면 예외.
-    - images: [{"type": "image", "source": {...}}] 형태 목록 (사진 단계에서 사용)
-    - max_tokens: '답'에 쓸 길이. Sonnet 5.5 는 기본으로 생각(thinking)을 하고 그 토큰도 max_tokens 에 들어가므로
-      실제 요청에는 THINK_ROOM 만큼 더해서 보낸다 (요금은 실제로 쓴 만큼만).
-    - effort: 생각 깊이. 안 주면 EFFORT. "" 를 주면 보내지 않음 (effort 를 모르는 다른 모델용)
+    """Claude 를 부르고 답을 돌려준다.
+
+    schema(pydantic 모델)를 주면 답을 JSON 으로 읽어 검사한 뒤 dict 로 돌려준다.
+    형식이 틀리거나 답이 잘리면 이유를 붙여 두 번까지 다시 묻고, 그래도 안 되면 예외를 낸다.
+    schema 가 없으면 답 글을 그대로 돌려준다.
+
+    images 는 [{"type": "image", "source": {...}}] 모양 목록이고 사진 단계에서 쓴다.
+    max_tokens 는 답에 쓸 길이다. Sonnet 5.5 는 기본으로 생각을 하는데 그 토큰도 max_tokens 에 들어가서,
+    실제 요청에는 THINK_ROOM 을 더해 보낸다. 요금은 실제로 쓴 만큼만 나간다.
+    effort 를 안 주면 EFFORT 를 쓰고, "" 를 주면 아예 보내지 않는다. effort 를 모르는 다른 모델용이다.
     """
     client = _client_once()
     effort = EFFORT if effort is None else effort
@@ -73,8 +74,8 @@ def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: i
     msgs = [{"role": "user", "content": [*(images or []), {"type": "text", "text": prompt}]}]
     err = ""
     for _ in range(3):
-        r = client.messages.create(model=model, max_tokens=max_tokens + THINK_ROOM,  # 생각 + 답
-                                   system=system, messages=msgs, **extra)       # temperature 는 받지 않음
+        r = client.messages.create(model=model, max_tokens=max_tokens + THINK_ROOM,
+                                   system=system, messages=msgs, **extra)       # temperature 는 받지 않아서 안 넣는다
         USAGE["llm_calls"] += 1
         USAGE["tokens"] += r.usage.input_tokens + r.usage.output_tokens
         text = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
@@ -92,13 +93,14 @@ def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: i
     raise ValueError(f"call_llm: 3번 모두 형식에 맞는 답을 받지 못함 — {err}")
 
 
-# ===== 파일 읽기 =====
+# 파일 읽기
 def load_prompt(name: str) -> str:
     """prompts/{name}.txt 를 읽는다. 예: load_prompt("statements_v1")"""
     return (ME / "prompts" / f"{name}.txt").read_text(encoding="utf-8")
 
 def load_case(case_id: str) -> CaseInput:
-    """common/cases (없으면 my_cases) 에서 input.json 을 읽어 CaseInput 을 만든다. 파일이 없으면 예외."""
+    """common/cases 에서 사례 폴더를 찾고, 없으면 my_cases 에서 찾아 CaseInput 을 만든다.
+    input.json 에 적힌 파일이 하나라도 없으면 예외를 낸다."""
     folder = ME / "common" / "cases" / case_id
     if not folder.exists():
         folder = ME / "my_cases" / case_id
@@ -110,12 +112,12 @@ def load_case(case_id: str) -> CaseInput:
     return CaseInput(case_id=data["case_id"], question=data.get("question", ""), files=files)
 
 def load_gold(case_id: str) -> dict:
-    """정답표. 실행 중에는 scripted_answers 만 쓴다. 없으면 빈 dict."""
+    """정답표를 읽는다. 없으면 빈 dict. 실행 중에는 scripted_answers 만 쓰고 나머지는 채점용이다."""
     path = ME / "common" / "gold" / f"{case_id}.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 def load_tables():
-    """공통 표 세 개를 읽는다. 파일이 아직 없으면 빈 값 (validate 는 그 검사를 건너뜀)."""
+    """법령 조각, 요건표, 분류표를 읽는다. 파일이 아직 없으면 빈 값을 주고, validate 는 그 검사를 건너뛴다."""
     common = ME / "common"
     chunks, elements, categories = {}, {}, set()
     law_file = common / "laws" / "law_chunks.jsonl"
@@ -134,10 +136,10 @@ def load_tables():
             categories = {row["code"] for row in csv.DictReader(f)}
     return chunks, elements, categories
 
-LAW_CHUNKS, ELEMENTS, CATEGORIES = load_tables()   # 단계 함수에서 읽기만 한다
+LAW_CHUNKS, ELEMENTS, CATEGORIES = load_tables()   # 단계 함수에서는 읽기만 한다
 
 def load_object_types() -> set:
-    """사물 명칭표(common/tables/object_types.csv)의 code 목록. 파일이 없으면 빈 값 (검사를 건너뜀)."""
+    """사물 명칭표(common/tables/object_types.csv)의 code 목록. 파일이 없으면 빈 값을 주고 검사를 건너뛴다."""
     path = ME / "common" / "tables" / "object_types.csv"
     if not path.exists():
         return set()
@@ -148,10 +150,10 @@ def load_object_types() -> set:
 OBJECT_TYPES = load_object_types()
 
 
-# ===== 단계 실행 · 저장 =====
+# 단계 실행과 저장
 def safe_step(step, work: CaseWork) -> CaseWork:
-    """단계 하나를 실행하고 결과를 step_status 와 log 에 남긴다. 예외가 나도 멈추지 않는다.
-    NotImplementedError → "미구현", 그 밖의 예외 → "실패" (errors 에 "단계: 이유")."""
+    """단계 하나를 돌리고 결과를 step_status 와 log 에 남긴다. 예외가 나도 멈추지 않는다.
+    NotImplementedError 면 "미구현", 다른 예외면 "실패"로 적고 errors 에 이유를 남긴다."""
     name, t0 = step.__name__, time.time()
     calls0, tokens0 = USAGE["llm_calls"], USAGE["tokens"]
     try:
@@ -169,10 +171,11 @@ def safe_step(step, work: CaseWork) -> CaseWork:
     return work
 
 def save_run(work: CaseWork) -> Path:
-    """runs/{날짜-시각}_{사례ID}/ 에 result.json 과 run.json 을 저장한다. (runs/ 는 깃에 올라가지 않음)"""
+    """runs/날짜-시각_사례ID/ 폴더에 result.json 과 run.json 을 저장하고 그 폴더를 돌려준다.
+    runs/ 는 깃에 올리지 않는다."""
     stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d-%H%M%S")
     run_dir, n = ME / "runs" / f"{stamp}_{work.result.case_id}", 1
-    while run_dir.exists():                                  # 같은 초에 다시 돌린 경우 덮어쓰지 않음
+    while run_dir.exists():                                  # 같은 초에 또 돌려도 덮어쓰지 않게 번호를 붙인다
         n += 1
         run_dir = ME / "runs" / f"{stamp}_{work.result.case_id}-{n}"
     run_dir.mkdir(parents=True)

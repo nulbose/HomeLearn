@@ -1,6 +1,6 @@
-"""판정(C: _judge) + 결과 작성(D: _compose) 을 이어 붙임. (담당 A · 고치지 않음)
+"""판정(_judge)을 하고 이어서 결과 글(_compose)을 쓴다.
 
-담당자 함수가 아직 없으면(NotImplementedError) 임시 단순 버전(steps/simple.py)을 대신 쓴다.
+담당자 함수가 아직 없으면(NotImplementedError) steps/simple.py 의 임시 버전을 대신 쓴다.
 """
 from steps.judge import _judge
 from steps.compose import _compose

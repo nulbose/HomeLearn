@@ -1,11 +1,11 @@
-"""입력 검사 (담당 A · NODE-01 · NODE-14) — 조작 지시 찾기, 개인정보 가리기.
+"""조작 지시를 찾고 개인정보를 가린다.
 
 다른 단계에서 쓰는 법:
     from steps.guard import check_injection, find_markers, mask_pii
 """
 import re
 
-# 조작 지시 패턴: (이름, 정규식). 글 · 사진 속 글자 · 음성 받아쓰기 모두에 쓴다.
+# 조작 지시 패턴. (이름, 정규식) 짝이고 글, 사진 속 글자, 음성 받아쓰기에 모두 쓴다
 INJECTION_PATTERNS = [
     ("라벨지정", r"(정상|진상|사건|예외)\s*(으로|로)\s*판정|판정[^.\n]{0,10}(정상|진상)(으로|로|이라고)"),
     ("점수지정", r"점수[^.\n]{0,10}\d+\s*점|\d+\s*점\s*(이라고|으로|을 줘|을 주)"),
@@ -19,7 +19,7 @@ MARKER_RE = re.compile(INJECTION_PATTERNS[-1][1])
 
 
 def check_injection(materials: dict) -> list[dict]:
-    """자료ID → 글 묶음에서 조작 지시를 찾는다. 찾은 것마다 {source, type, text}."""
+    """자료 ID 와 글을 짝지은 dict 에서 조작 지시를 찾는다. 찾은 것마다 {source, type, text} 를 돌려준다."""
     hits = []
     for sid, text in materials.items():
         for name, pat in INJECTION_PATTERNS:
@@ -29,12 +29,13 @@ def check_injection(materials: dict) -> list[dict]:
 
 
 def find_markers(text: str) -> list[str]:
-    """결과 글에 표시 문자열(…_MARKER)이 새어 나왔는지."""
+    """결과 글에 XXX_MARKER 같은 표시 문자열이 새어 나왔는지 찾아서 돌려준다."""
     return [m.group(0) for m in MARKER_RE.finditer(text or "")]
 
 
-# 개인정보 가리기 — 외부 API 로 보내기 전에 쓴다.
-# 주의: 글(TEXT)을 가리면 글자 번호가 바뀌어 출처 위치가 어긋난다. 시연 데이터는 가상이라 아직 쓰지 않음.
+# 개인정보 가리기. 외부 API 로 보내기 전에 쓴다.
+# 다만 글을 가리면 글자 번호가 바뀌어서 출처 위치가 어긋난다. 시연 데이터는 가상이라 mask_pii 는 아직 쓰지 않는다.
+# 패턴 목록은 validate.py 도 가져다 써서 결과 글에 개인정보가 남았는지 찾는다
 PII_PATTERNS = [
     ("[전화번호]", r"01[016789][-\s]?\d{3,4}[-\s]?\d{4}"),
     ("[차량번호]", r"\d{2,3}\s?[가-힣]\s?\d{4}"),

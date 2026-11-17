@@ -1,8 +1,10 @@
-"""보고서 출력 (담당 A · NODE-12) — 결과(CaseResult)를 HTML 문서 한 장으로 만든다.
+"""결과(CaseResult)를 HTML 문서 한 장으로 만든다.
 
+문서는 AI 가 아니라 코드가 만든다. 브라우저에서 열고 인쇄 메뉴에서 PDF 로 저장하면 PDF 가 된다.
+
+쓰는 법:
     from report import render_report
-    html = render_report(work.result)        # 문자열. 파일로 저장하거나 화면에서 내려받기
-문서 만들기는 AI 가 아니라 코드가 한다. 브라우저에서 열고 '인쇄 → PDF로 저장' 하면 PDF 가 된다.
+    html = render_report(work.result)        # 문자열이라 파일로 저장하거나 화면에서 내려받게 하면 된다
 """
 from datetime import datetime, timezone, timedelta
 from html import escape
@@ -26,7 +28,7 @@ th{background:#f9fafb} .score{font-size:30px;font-weight:800} .box{background:#f
 
 
 def band(score):
-    """점수 → 구간 이름 (진상 점수 기준안)."""
+    """점수를 구간 이름으로 바꾼다. 55~64점은 진상 기준선 근처라 뒤에 경계 표시를 붙인다."""
     if score is None:
         return "판단 보류"
     name = ("문제없음" if score < 20 else "조금 아쉬움" if score < 40 else "주의" if score < 60
@@ -43,6 +45,7 @@ def _ul(lines):
 
 
 def render_report(r) -> str:
+    """결과를 HTML 문서 문자열로 만들어 돌려준다."""
     now = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
     out = [f"<!doctype html><html lang='ko'><head><meta charset='utf-8'><title>{escape(TITLE.get(r.route, '결과'))} {escape(r.case_id)}</title>",
            f"<style>{CSS}</style></head><body>",
@@ -62,13 +65,13 @@ def render_report(r) -> str:
                    "".join(f"<tr><td>{ITEM_NAME.get(k, k)}</td><td>{'모름' if v is None else v}</td></tr>"
                            for k, v in d.item_levels.items()) + "</table>")
 
-    # 섹션 (경로별 순서대로)
+    # 결과 글. 경로마다 정해진 순서대로 쓰고, 진상 점수는 위에서 썼으니 뺀다
     keys = SECTION_KEYS.get(r.route, list(r.sections))
     for k in keys + [k for k in r.sections if k not in keys]:
         if k in r.sections and not (k == "진상점수" and r.diagnoses):
             out.append(f"<h2>{escape(k)}</h2>{_ul(r.sections[k])}")
 
-    # 사실 정리
+    # 사건과 사실
     if r.events:
         out.append("<h2>사건과 사실</h2>")
         for e in r.events:

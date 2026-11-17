@@ -1,14 +1,14 @@
-"""임시 단순 버전 (담당 A) — 각 단계의 '자리 채우기'.
+"""각 단계의 자리를 채우는 임시 단순 버전.
 
-담당자 파일(steps/extract.py 등)이 아직 NotImplementedError 이면 run.py 가 이 버전을 대신 쓴다.
-담당자가 자기 함수를 만들면 자동으로 그쪽이 쓰이고, 이 파일은 더 이상 불리지 않는다.
-목표는 '끝까지 도는 것'이지 품질이 아니다. 담당자 파일을 고치지 않으려고 따로 둔다.
+담당자 함수가 아직 NotImplementedError 를 내면 run.py 가 이 버전을 대신 쓴다.
+담당자가 함수를 만들면 자동으로 그쪽이 쓰이고 이 파일은 더는 불리지 않는다.
+목표는 끝까지 도는 것이지 품질이 아니다. 담당자 파일을 건드리지 않으려고 따로 뒀다.
 """
 import base64, io, json, re
 from typing import Literal, Optional
 from pydantic import BaseModel
 
-import core                                   # core.call_llm 으로 불러야 바꿔 끼우기 · 시험이 쉬움
+import core                                   # core.call_llm 으로 불러야 시험할 때 가짜 함수로 바꿔 끼우기 쉽다
 from common.schemas import (Party, Utterance, SpeakerMap, Statement, Fact, Requirement, Event,
                             EvidenceCard, Diagnosis, QA, Withheld, RUBRIC, SECTION_KEYS,
                             read_text_source, open_image)
@@ -23,7 +23,7 @@ def _materials_block(work) -> str:
     return "\n".join(f'<input id="{sid}">\n{text}\n</input>' for sid, text in work.materials.items())
 
 
-# ───────── ② 자료 읽기 ─────────
+# 자료 읽기
 def _img_block(path: str) -> dict:
     img = open_image(path)
     img.thumbnail((1568, 1568))
@@ -72,12 +72,12 @@ def simple_extract(work):
                                                end=max(round(u["end"], 1), round(u["start"], 1) + 0.1), text=u["text"].strip()))
             work.materials[sid] = "\n".join(f"{u.speaker} [{u.start:.1f}-{u.end:.1f}] {u.text}"
                                             for u in r.transcripts if u.source_id == sid)
-            for spk in names.values():                          # 화자 연결은 아직 안 함 (모르면 None)
+            for spk in names.values():                          # 화자가 누구인지는 아직 연결하지 않는다
                 r.speaker_map.append(SpeakerMap(source_id=sid, speaker=spk, party_id=None))
     return work
 
 
-# ───────── ③ 경로 나누기 ─────────
+# 경로 나누기
 class _RouteOut(BaseModel):
     route: Literal["사건검토", "행동평가", "범위밖", "안전안내"]
     reason: str
@@ -85,7 +85,7 @@ class _RouteOut(BaseModel):
 
 def simple_triage(work):
     r = work.result
-    hits = check_injection(work.materials)                     # 코드가 먼저 조작 지시를 찾음
+    hits = check_injection(work.materials)                     # 모델에게 보내기 전에 코드로 조작 지시부터 찾는다
     work.notes["injection_hits"] = hits
     if hits:
         r.route, r.injection = "입력보호", True
@@ -103,7 +103,7 @@ def simple_triage(work):
     return work
 
 
-# ───────── ④ 문장 정리 ─────────
+# 문장 정리
 class _St(BaseModel):
     text: str
     kind: Literal["관찰", "주장", "감정", "추정"]
@@ -137,7 +137,7 @@ def simple_statements(work):
     r.statements = []
     for i, s in enumerate(out["statements"], 1):
         kind = s["kind"]
-        if s["source"].startswith(("TEXT", "Q")) and kind == "관찰":   # 사용자 말은 관찰이 될 수 없음
+        if s["source"].startswith(("TEXT", "Q")) and kind == "관찰":   # 사용자가 쓴 글은 직접 확인한 게 아니라서 관찰이 될 수 없다
             kind = "주장"
         r.statements.append(Statement(statement_id=f"S{i}", text=s["text"], kind=kind,
                                       speaker=s["speaker"], spans=_span_for(work, s["source"], s["text"])))
@@ -146,7 +146,7 @@ def simple_statements(work):
     return work
 
 
-# ───────── ④ 사건 · 사실 ─────────
+# 사건과 사실
 class _Fact(BaseModel):
     value: str
     status: Literal["확인됨", "미확인", "충돌"] = "미확인"
@@ -184,30 +184,30 @@ def simple_events(work):
                  for k, f in e["facts"].items()}
         reqs = [Requirement(req_id=q, core=bool(core.ELEMENTS[q].get("core")), needs=list(core.ELEMENTS[q].get("needs", [])))
                 for q in e["req_ids"] if q in core.ELEMENTS]
-        for q in reqs:                                       # 이미 사실에 있는 정보는 needs 에서 뺌
+        for q in reqs:                                       # 이미 사실에 있는 정보는 물을 필요가 없어서 needs 에서 뺀다
             q.needs = [n for n in q.needs if n not in facts]
         r.events.append(Event(event_id=f"{r.case_id}-E{i}", category=e["category"], when=e["when"],
                               summary=e["summary"], statement_ids=e["statement_ids"], facts=facts, requirements=reqs))
     return work
 
 
-# ───────── ⑤ 확인 질문 ─────────
+# 확인 질문
 class _AskOut(BaseModel):
-    need: str = ""            # 물을 정보 이름 (영어 snake_case). 물을 것이 없으면 ""
+    need: str = ""            # 물을 정보 이름(영어 snake_case). 물을 게 없으면 빈 글
     question: str = ""
 
 
 def simple_ask(work):
-    """질문 1개를 만든다.
-    - scripted: 정답표의 준비된 답을 넣는다 (없으면 '건너뜀').
-    - human: 답을 비우고 status="대기" 로 둔다 → 화면이 사용자에게 묻고 run.answer_question 이 이어서 실행."""
+    """질문을 하나 만든다.
+    scripted 모드면 정답표의 준비된 답을 넣고, 답이 없으면 건너뜀으로 둔다.
+    human 모드면 답을 비우고 status 를 "대기"로 둔다. 그러면 화면이 사용자에게 묻고 run.answer_question 이 이어서 실행한다."""
     r = work.result
     asked = {q.missing_field for q in r.qa}
     need = next((n for e in r.events for q in e.requirements if q.core
                  for n in q.needs if n not in e.facts and n not in asked), None)
     question = None
     if need is None and not core.ELEMENTS and work.answer_mode == "human":
-        # 요건표(elements.json)가 아직 없을 때만: 결론을 가장 크게 바꿀 빠진 정보 하나를 AI 가 고른다
+        # 요건표(elements.json)가 아직 없을 때만, 결론을 가장 크게 바꿀 빠진 정보 하나를 모델이 고른다
         facts = "\n".join(f"- {k}: {f.value} ({f.status})" for e in r.events for k, f in e.facts.items()) or "(없음)"
         out = core.call_llm(
             f"사용자 질문: {work.case.question}\n지금까지 정리한 사실:\n{facts}\n이미 물은 것: {sorted(asked) or '없음'}\n\n"
@@ -218,7 +218,7 @@ def simple_ask(work):
         if out["need"] and out["need"] not in asked and out["question"]:
             need, question = out["need"], out["question"].strip()
     if need is None:
-        return work                                          # 물을 것 없음 → 질문 끝
+        return work                                          # 물을 게 없으면 질문을 끝낸다
     qid = f"Q{len(r.qa) + 1}"
     if question is None:
         question = core.call_llm(f"사례 질문: {work.case.question}\n'{need}' 정보를 사용자에게 묻는 쉬운 질문 한 문장만 써라.",
@@ -235,7 +235,7 @@ def simple_ask(work):
     return work
 
 
-# ───────── ⑥ 근거 찾기 ─────────
+# 근거 찾기
 def _tok(text: str) -> list[str]:
     words = re.findall(r"[가-힣A-Za-z0-9]+", text)
     return words + [w[i:i + 2] for w in words for i in range(len(w) - 1)]
@@ -245,7 +245,7 @@ def simple_evidence(work):
     r.evidence_cards = []
     chunks = list(core.LAW_CHUNKS.values())
     if not chunks:
-        return work                                          # 조문 파일이 아직 없음
+        return work                                          # 조문 파일이 아직 없으면 카드 없이 넘어간다
     from rank_bm25 import BM25Okapi
     bm = BM25Okapi([_tok(c.get("text", "") + " " + c.get("title", "")) for c in chunks])
     for e in r.events:
@@ -262,7 +262,7 @@ def simple_evidence(work):
     return work
 
 
-# ───────── ⑦ 판정 ─────────
+# 판정
 RUBRIC_GUIDE = (
     "proportion 요구 · 행동이 정당한 범위를 넘은 정도: 0 정당 · 규칙에 따름 / 1 조금 과함 · 상대도 원인 제공 / 2 상식 · 규칙 벗어남 / 3 명백히 부당 · 보복 · 막말\n"
     "pressure 반복과 알린 뒤 반응: 0 1회 압박 없음 / 1 1회 또는 알리기 전 반복 / 2 알린 뒤에도 반복 · 요청받자 언성 / 3 지속 · 위협\n"
@@ -342,7 +342,7 @@ def simple_judge(work):
     return work
 
 
-# ───────── ⑧ 결과 작성 ─────────
+# 결과 작성
 class _SecOut(BaseModel):
     sections: dict[str, list[str]]
 
@@ -373,7 +373,7 @@ def simple_compose(work):
         system=SYSTEM, max_tokens=3000, schema=_SecOut)
     sections = {k: out["sections"].get(k) or ["-"] for k in keys}
     if r.route == "행동평가":
-        sections["진상점수"] = diag or ["판단 보류"]                # 점수 섹션은 코드가 씀
+        sections["진상점수"] = diag or ["판단 보류"]                # 점수는 모델에게 맡기지 않고 코드가 쓴다
     sections["참고근거"] = [f"{c.card_id} {c.chunk_id}" for c in cards] or ["(아직 연결된 근거 없음)"]
     r.sections = sections
     return work
