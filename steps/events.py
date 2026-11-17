@@ -22,7 +22,7 @@
 #     - 이전에발생 사건 → 사건              원문에 시간 · 선후 표현이 있을 때만 (목록 순서로 만들지 않음)
 #
 # [확인 상태 규칙 — "출처가 있다"와 "확인됐다"는 다르다]
-#   - 확인됨: 근거 문장 중 '관찰'(사진 · 음성에서 직접 확인)이 있을 때만
+#   - 확인됨: 근거 문장 중 '관찰'(사진 · 음성에서 직접 확인)이 있을 때 (모델 제안과 상관없이)
 #   - 질문 답(Q)으로만 아는 것, 사용자 글뿐인 것 → 미확인
 #   - 음성 화자를 사람에 연결한 것이 모델 추정(mapped_by="모델")이면, 그 사람의 진술함도 미확인
 #   - 사람이 걸린 관계(수행함, 사람을 향한 대상으로함)는 '그 사람'이 확인될 때만 확인됨.
@@ -49,7 +49,7 @@ import core  # A의 공통 도구 (저장소 맨 위 core.py): call_llm · load_
 from common.schemas import CaseObject, CaseWork, Event, Fact, Party, Relation, Requirement  # 팀 공통 스키마 v0.5
 from steps.triage import fill, llm_json  # C 공통 도우미
 
-PROMPT_VERSION = "events_v3_1"  # 프롬프트 버전 (v2: 사건 나누는 기준 / v3: 사물 · 행위자 · 대상 · 선후 추가 / v3_1: 동물도 사물 칸에 (animal))
+PROMPT_VERSION = "events_v3_1"  # 프롬프트 버전 (11/17 코드: 관찰 근거면 확인됨 / v2: 사건 나누는 기준 / v3: 사물 · 행위자 · 대상 · 선후 추가 / v3_1: 동물도 사물 칸에 (animal))
 EVENTS_MAX_TOKENS = 6000  # 사물 · 관계까지 받으므로 답 길이를 넉넉히
 FACT_KEY = re.compile(r"^[a-z][a-z0-9_]*$")  # 사실 키는 영어 소문자 snake_case 만 허용
 SOURCE_SPAN = re.compile(r"^((?:TEXT|IMG|AUDIO)-\d{2})")  # 출처 위치에서 자료 ID 부분만 꺼내는 모양 (예: "TEXT-01:0-12" → "TEXT-01")
@@ -225,15 +225,15 @@ def _fact_status(proposed: str, kinds: list[str], spans: list[str]) -> str:  # �
     - 근거 문장이 없으면 미확인
     - 충돌은 근거 문장이 2개 이상일 때만
     - 질문 답(Q)으로만 아는 것은 미확인
-    - 확인됨은 모델이 확인됨이라 했고 '관찰' 문장이 하나라도 있을 때만"""
+    - 확인됨은 '관찰' 문장이 하나라도 있을 때 (모델이 미확인이라 적어도 — 11/17 팀 확인)"""
     if not kinds:  # 근거 문장이 하나도 없으면
         return "미확인"  # 확인할 수 없다
     if proposed == "충돌":  # 모델이 충돌이라고 했으면
         return "충돌" if len(kinds) >= 2 else "미확인"  # 서로 다른 문장이 2개 이상일 때만 충돌
     if spans and all(sp.startswith("Q") for sp in spans):  # 질문 답으로만 아는 것이면
         return "미확인"  # 사용자 주장이므로 미확인
-    if proposed == "확인됨" and "관찰" in kinds:  # 확인됨이라고 했고 관찰 문장이 있으면
-        return "확인됨"  # 확인됨 인정
+    if "관찰" in kinds:  # 관찰 문장(사진 · 녹음에서 직접 확인)이 근거에 있으면
+        return "확인됨"  # 모델 제안과 상관없이 확인됨 (11/17: 모델이 미확인이라 적어도 자료는 자료로 센다)
     return "미확인"  # 나머지는 모두 미확인
 
 
