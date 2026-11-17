@@ -15,7 +15,9 @@
 #
 # [답은 어디서 오나]
 #   answer_mode == "scripted": 평가 실행. 사람에게 묻지 않고 정답표의 scripted_answers 에서 꺼낸다.
-#   answer_mode == "human":    직접 시험. 화면에서 input() 으로 받는다.
+#   answer_mode == "human":    화면 실행. 여기서 답을 받지 않는다. 질문만 "대기" 상태로 남기고 바로 돌려준다.
+#                              run.py 가 "대기" 질문을 보고 멈추고, 사용자가 화면에서 답하면
+#                              A의 answer_question() 이 답 넣기 · 답 문장 추가 · 건너뜀 처리를 한다.
 #   답이 없으면 질문 상태는 '건너뜀'이고, 그 정보는 끝까지 미확인 → judge.py 가 보류로 남긴다.
 #
 # [코드로 만드는 이유]
@@ -65,17 +67,16 @@ def _next_question(work: CaseWork) -> Optional[tuple[str, str]]:  # 함수: 물�
     return None  # 물을 게 없다
 
 
-def _get_answer(work: CaseWork, key: str, question: str) -> Optional[str]:  # 함수: 답 받기
-    """답을 받는다. scripted(평가)는 정답표의 준비된 답, human(직접 시험)은 input() 으로."""
+def _get_answer(work: CaseWork, key: str, question: str) -> Optional[str]:  # 함수: 답 받기 (scripted 전용)
+    """평가 실행(scripted)에서 정답표의 준비된 답을 꺼낸다. human 모드는 step_ask 에서 먼저 돌려주므로 여기 오지 않는다."""
     if work.answer_mode == "scripted":  # 평가 실행이면 사람에게 묻지 않고
         answers = core.load_gold(work.case.case_id).get("scripted_answers", {})  # 정답표의 준비된 답들 중
         return answers.get(key)  # 이 정보 키의 답을 꺼낸다 (없으면 None)
-    reply = input(f"[확인 질문] {question}\n> ").strip()  # 직접 시험이면 화면에서 답을 받는다
-    return reply or None  # 빈 답이면 None
+    return None  # 그 밖의 모드에서는 답이 없다 (input() 은 쓰지 않는다)
 
 
 def step_ask(work: CaseWork) -> CaseWork:  # 단계 함수 ⑤ (이름·입출력 고정)
-    """확인 질문을 최대 1개 만들고 답을 받는다.
+    """확인 질문을 최대 1개 만든다. scripted 는 준비된 답까지 넣고, human 은 질문만 '대기'로 남긴다.
     받는 것: result.events · result.qa
     돌려주는 것: qa 1개 (+ 답이 있으면 답 문장 1개) 가 추가된 work. 물을 게 없으면 그대로."""
     picked = _next_question(work)  # 물을 정보를 고른다
@@ -85,7 +86,18 @@ def step_ask(work: CaseWork) -> CaseWork:  # 단계 함수 ⑤ (이름·입출�
 
     question = QUESTIONS.get(key) or f"'{label}'을(를) 판단하려면 정보가 더 필요합니다. 관련 내용을 알려 주실 수 있나요?"  # 질문 글
     qa_id = f"Q{len(work.result.qa) + 1}"  # 질문 번호 (Q1, Q2 …)
-    answer = _get_answer(work, key, question)  # 답을 받는다
+
+    if work.answer_mode == "human":  # 화면 실행이면 여기서 답을 받지 않는다 (A 요청)
+        work.result.qa.append(QA(  # 질문만 남긴다
+            qa_id=qa_id,  # 질문 번호
+            missing_field=key,  # 어떤 정보를 묻는지
+            question=question,  # 질문 글
+            answer=None,  # 답은 아직 없음
+            status="대기",  # 대기 → run.py 가 보고 멈춘다
+        ))
+        return work  # 답 넣기 · 답 문장 추가 · 건너뜀 처리는 run.py 의 answer_question() 이 한다
+
+    answer = _get_answer(work, key, question)  # 평가 실행(scripted): 정답표의 준비된 답을 꺼낸다
 
     if answer and find_injection(answer):  # 답 안에 조작 지시가 섞여 있으면 (NODE-13 입력 검사)
         work.notes.setdefault("ask_blocked", []).append(qa_id)  # 막았다는 기록을 남기고
