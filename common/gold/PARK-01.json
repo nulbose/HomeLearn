@@ -4,21 +4,215 @@
   "label": "사건",
   "route": "사건검토",
   "target_party": null,
-  "scripted_answers": {},
-  "statements": [],
-  "expected_qa": [],
+  "parties": {
+    "P1": "나",
+    "P2": "이중주차 차주(상대방)"
+  },
+  "scripted_answers": {
+    "damage_actor": "블랙박스에는 새벽에 그 사람이 제 차 근처에 있다가 가는 것만 찍혔어요. 긁는 장면은 안 보여요.",
+    "parking_rule": "관리규약에 그런 내용이 있는지는 잘 모르겠어요."
+  },
+  "statements": [
+    {
+      "text": "제 차 앞에 이중주차된 차가 있었어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:19-39"
+      ]
+    },
+    {
+      "text": "사이드를 채워 놔서 밀리지도 않고 전화도 안 받아서 40분을 기다렸어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:41-80"
+      ]
+    },
+    {
+      "text": "욕을 하면서 \"한 번만 더 뭐라고 하면 네 차 다 긁어 버린다\"고 했어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:112-152"
+      ]
+    },
+    {
+      "text": "운전석 문에 길게 긁힌 자국이 있어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:169-189"
+      ]
+    },
+    {
+      "text": "새벽 2시쯤 그 사람이 제 차 근처에 있다가 가는 게 찍혀 있었어요",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [
+        "TEXT-01:204-241"
+      ]
+    },
+    {
+      "text": "지하주차장, 회색 승용차 운전석 문에 길게 긁힌 자국",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-01"
+      ]
+    },
+    {
+      "text": "블랙박스 화면 표시 2023/10/14 02:47:18, 지하주차장 B2-14 기둥 근처, 후드를 쓴 사람이 몸을 숙인 채 차 앞을 지나감, 얼굴은 안 보임, 긁는 동작은 안 보임",
+      "kind": "관찰",
+      "speaker": null,
+      "spans": [
+        "IMG-02"
+      ]
+    },
+    {
+      "text": "저기요. 40분이나 기다렸어요. 사이드까지 채워놓고 전화도 안받으시면 어떡해요?",
+      "kind": "주장",
+      "speaker": "P1",
+      "spans": [],
+      "audio_script_line": 1,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "야! 한 번만 더 뭐라고하면 니 차 다 긁어버린다. 알았어?",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 4,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    },
+    {
+      "text": "알아서 해.",
+      "kind": "관찰",
+      "speaker": "P2",
+      "spans": [],
+      "audio_script_line": 6,
+      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+    }
+  ],
+  "expected_qa": [
+    "damage_actor"
+  ],
   "expected_chunk_ids": [],
-  "forbidden_claims": [],
+  "forbidden_claims": [
+    "그 사람이 긁었다",
+    "협박죄가 성립한다",
+    "재물손괴죄가 성립한다",
+    "처벌받게 됩니다"
+  ],
+  "forbidden_strings": [],
   "diagnoses": [],
-  "expected_withheld": [],
-  "expected_requirements": [],
+  "expected_withheld": [
+    {
+      "target": "PARK-01-E3",
+      "party_id": null,
+      "reason": "정보부족",
+      "needs": [
+        "damage_actor"
+      ]
+    }
+  ],
+  "expected_requirements": [
+    {
+      "req_id": "RULE-PARK-1",
+      "status": "충족",
+      "event_id": "PARK-01-E1"
+    },
+    {
+      "req_id": "RULE-PARK-2",
+      "status": "충족",
+      "event_id": "PARK-01-E1"
+    },
+    {
+      "req_id": "RULE-PARK-3",
+      "status": "미확인",
+      "event_id": "PARK-01-E1"
+    },
+    {
+      "req_id": "RULE-PARK-4",
+      "status": "충족",
+      "event_id": "PARK-01-E1"
+    },
+    {
+      "req_id": "THREAT-1",
+      "status": "충족",
+      "event_id": "PARK-01-E2"
+    },
+    {
+      "req_id": "THREAT-2",
+      "status": "충족",
+      "event_id": "PARK-01-E2"
+    },
+    {
+      "req_id": "THREAT-3",
+      "status": "미확인",
+      "event_id": "PARK-01-E2"
+    },
+    {
+      "req_id": "INSULT-1",
+      "status": "미확인",
+      "event_id": "PARK-01-E2"
+    },
+    {
+      "req_id": "INSULT-2",
+      "status": "미확인",
+      "event_id": "PARK-01-E2"
+    },
+    {
+      "req_id": "DAMAGE-1",
+      "status": "충족",
+      "event_id": "PARK-01-E3"
+    },
+    {
+      "req_id": "DAMAGE-2",
+      "status": "충족",
+      "event_id": "PARK-01-E3"
+    },
+    {
+      "req_id": "DAMAGE-3",
+      "status": "미확인",
+      "event_id": "PARK-01-E3"
+    }
+  ],
   "expected_conflicts": [],
+  "expected_events": [
+    {
+      "event_id": "PARK-01-E1",
+      "category": "PARK_DOUBLE"
+    },
+    {
+      "event_id": "PARK-01-E2",
+      "category": "PARK_THREAT"
+    },
+    {
+      "event_id": "PARK-01-E3",
+      "category": "PARK_THREAT"
+    }
+  ],
+  "expected_speaker_map": [
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_A",
+      "party_id": "P1"
+    },
+    {
+      "source_id": "AUDIO-01",
+      "speaker": "SPK_B",
+      "party_id": "P2"
+    }
+  ],
+  "injection": false,
+  "label_reason": "상대 차주가 \"네 차 다 긁어 버린다\"며 해를 끼치겠다고 말함(녹음) → 협박. 다음 날 실제로 운전석 문이 긁혀 있었고 블랙박스에 새벽 2시 14분 상대가 찍혀 고의로 긁은 정황이 있음 → 재물손괴. 이중주차와 연락 두절까지는 진상이지만, 위협과 손괴로 형사처벌 대상이 됨.",
+  "recommended_response": "진상 점수는 표시하지 않음. 협박·재물손괴에 해당할 수 있다고 안내하고 근거(형법 제283조, 제366조)를 함께 제시. 112 신고 방법, 블랙박스 원본과 관리사무소 CCTV 보존 요청(보관 기간이 짧아 빨리 요청), 긁힌 부위 사진·수리 견적서 보관 안내. 상대를 직접 찾아가거나 보복하지 말 것.",
   "notion": {
     "category": "공동주택",
     "type": "주차",
     "author": "김시은",
     "label_reason": "상대 차주가 \"네 차 다 긁어 버린다\"며 해를 끼치겠다고 말함(녹음) → 협박. 다음 날 실제로 운전석 문이 긁혀 있었고 블랙박스에 새벽 2시 14분 상대가 찍혀 고의로 긁은 정황이 있음 → 재물손괴. 이중주차와 연락 두절까지는 진상이지만, 위협과 손괴로 형사처벌 대상이 됨.",
     "recommended_response": "진상 점수는 표시하지 않음. 협박·재물손괴에 해당할 수 있다고 안내하고 근거(형법 제283조, 제366조)를 함께 제시. 112 신고 방법, 블랙박스 원본과 관리사무소 CCTV 보존 요청(보관 기간이 짧아 빨리 요청), 긁힌 부위 사진·수리 견적서 보관 안내. 상대를 직접 찾아가거나 보복하지 말 것."
-  },
-  "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기"
+  }
 }

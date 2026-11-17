@@ -97,7 +97,7 @@
       "party_id": null,
       "reason": "자료충돌",
       "needs": [
-        "label_readable"
+        "box_features"
       ]
     },
     {

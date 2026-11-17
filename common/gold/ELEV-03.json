@@ -97,12 +97,12 @@
   "expected_requirements": [
     {
       "req_id": "RULE-MOVE-1",
-      "status": "충족",
+      "status": "불충족",
       "event_id": "ELEV-03-E1"
     },
     {
       "req_id": "RULE-MOVE-2",
-      "status": "충족",
+      "status": "불충족",
       "event_id": "ELEV-03-E1"
     }
   ],
