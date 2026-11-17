@@ -1,4 +1,4 @@
-"""요건표 · 분류표 검사 (PREP-05) — 모델 없이, API 키 없이.
+"""요건표 · 분류표 검사 (PREP-05) — 모델 없이, API 키 없이.  v0.2 (11/17 엘리베이터 · 복도 보강)
 
 VS Code: 이 파일을 열고 셀(# %%) 위의 "Run Cell" 을 차례로 누른다.
 터미널:  jinsang_boram 폴더에서  .venv/bin/python common/tables/check_tables.py

@@ -1,7 +1,7 @@
 {
-  "_version": "v0.1-draft",
+  "_version": "v0.2-draft",
   "_note": "D 초안 — 정빈 검토 전. 요건은 조문 문장을 사실 조건으로 쪼갠 것이고 법적 판단(성립·처벌)을 하지 않는다. req_id는 한 번 정하면 바꾸지 않는다.",
-  "_made": "2026-11-16 · 요건표 작성(PREP-05) 세션 · 근거 common/laws/law_chunks.jsonl (164조각)",
+  "_made": "2026-11-16 v0.1 · 2026-11-17 v0.2 엘리베이터·복도 보강 (THEFT · RULE-PET · RULE-MOVE · RULE-HALL) · 요건표 작성(PREP-05) 세션 · 근거 common/laws/law_chunks.jsonl (172조각)",
   "elements": [
     {"req_id": "THREAT-1", "group": "협박", "label": "생명·신체·재산 등에 해를 끼치겠다는 말이나 글, 행동이 있었다", "core": true, "needs": ["threat_content"], "chunk_ids": ["형법-283-1"]},
     {"req_id": "THREAT-2", "group": "협박", "label": "그 말이나 글이 상대방에게 실제로 전해졌다 (직접 들음 · 문자로 받음 등)", "core": true, "needs": ["threat_received"], "chunk_ids": ["형법-283-1"]},
@@ -17,8 +17,13 @@
     {"req_id": "DEFAME-4", "group": "명예훼손", "label": "온라인(단체 채팅방 · 인터넷 게시판 등)에 올렸고, 상대를 깎아내리려는 목적이 드러난다", "core": false, "needs": ["post_place", "post_purpose"], "chunk_ids": ["정통망법-70-1", "정통망법-70-2"]},
 
     {"req_id": "DAMAGE-1", "group": "재물손괴", "label": "망가진 물건이 행동한 사람이 아닌 다른 사람의 것이다", "core": true, "needs": ["damaged_item", "item_owner"], "chunk_ids": ["형법-366"]},
-    {"req_id": "DAMAGE-2", "group": "재물손괴", "label": "물건이 긁히거나 부서지는 등 망가졌거나 쓸 수 없게 되었다", "core": true, "needs": ["damage_detail"], "chunk_ids": ["형법-366"]},
+    {"req_id": "DAMAGE-2", "group": "재물손괴", "label": "물건이 긁히거나 부서지는 등 망가졌거나 쓸 수 없게 되었다 (감추거나 더럽혀 못 쓰게 한 것 포함)", "core": true, "needs": ["damage_detail"], "chunk_ids": ["형법-366"]},
     {"req_id": "DAMAGE-3", "group": "재물손괴", "label": "상대방의 행동으로 그렇게 되었고, 일부러 했다고 볼 만한 정황이 있다", "core": true, "needs": ["damage_actor", "damage_intent"], "chunk_ids": ["형법-366"]},
+
+    {"req_id": "THEFT-1", "group": "절도", "label": "없어진 물건이 가져간 사람이 아닌 다른 사람(신고한 사람 등)의 것이다", "core": true, "needs": ["stolen_item", "box_features"], "chunk_ids": ["형법-329"]},
+    {"req_id": "THEFT-2", "group": "절도", "label": "그 물건이 주인이 두거나 주인 앞으로 배달되어 주인이 맡고 있는 상태였다 (문 앞 · 택배 보관함 등)", "core": true, "needs": ["item_place", "taken_time"], "chunk_ids": ["형법-329"]},
+    {"req_id": "THEFT-3", "group": "절도", "label": "누군가 주인 허락 없이 그 물건을 가져갔고, 가져간 사람이 확인된다", "core": true, "needs": ["theft_actor"], "chunk_ids": ["형법-329"]},
+    {"req_id": "THEFT-4", "group": "절도", "label": "잘못 알고 가져간 것이 아니라 자기 것처럼 쓰거나 처분하려고 가져갔다 (돌려주지 않음 등)", "core": true, "needs": ["theft_intent"], "chunk_ids": ["형법-329"]},
 
     {"req_id": "ASSAULT-1", "group": "폭행", "label": "상대방이 몸에 직접 힘을 가했다 (밀침 · 때림 · 붙잡음 등)", "core": true, "needs": ["physical_act"], "chunk_ids": ["형법-260-1"]},
     {"req_id": "ASSAULT-2", "group": "폭행", "label": "우연히 부딪힌 것이 아니라 일부러 한 행동이었다", "core": true, "needs": ["act_intent"], "chunk_ids": ["형법-260-1"]},
@@ -70,6 +75,14 @@
     {"req_id": "HALL-2", "group": "공용부분 적재", "label": "쌓아 둔 물건이 지나다니거나 대피하는 길을 막는다 (무엇을 · 얼마나 · 얼마 동안)", "core": true, "needs": ["item_detail"], "chunk_ids": ["공주법시행령-19-2-2", "규약-서울준칙-83-0-1", "소방시설법-16-1"]},
     {"req_id": "HALL-3", "group": "공용부분 적재", "label": "그곳이 피난계단 · 방화문 같은 피난 · 방화 시설이거나 그 바로 앞이다", "core": false, "needs": ["fire_facility"], "chunk_ids": ["소방시설법-16-1", "소방시설법-61-1-3"]},
     {"req_id": "HALL-4", "group": "공용부분 적재", "label": "관리사무소 동의 없이 두었거나, 치워 달라는 요청을 받고도 그대로 두었다", "core": false, "needs": ["removal_request"], "chunk_ids": ["공주법시행령-19-2", "규약-서울준칙-102-1"]},
+
+    {"req_id": "RULE-HALL-1", "group": "공용복도 방치", "label": "공용 복도 · 계단에 물건이나 쓰레기를 되풀이해 두거나 오래 내버려 두어 공동생활 질서를 해쳤다 (관리사무소 동의 없이)", "core": true, "needs": ["item_detail", "frequency"], "chunk_ids": ["규약-서울준칙-23-2", "규약-서울준칙-83-0-1"]},
+
+    {"req_id": "RULE-PET-1", "group": "반려동물 안전조치", "label": "개(등록대상동물)를 데리고 엘리베이터 · 복도 · 계단 같은 건물 안 공용공간에 있을 때 직접 안거나 목줄을 짧게 잡는 등 움직임을 막지 않았다 (목줄이 없거나 2미터보다 긴 경우 포함)", "core": true, "needs": ["pet_place", "leash_status"], "chunk_ids": ["동물보호법-16-2-1", "동물보호법시행규칙-11", "동물보호법-101-4-4"]},
+    {"req_id": "RULE-PET-2", "group": "반려동물 안전조치", "label": "엘리베이터 · 계단 같은 건물 안 공용공간에 생긴 배설물을 바로 치우지 않았다", "core": false, "needs": ["pet_place", "pet_waste"], "chunk_ids": ["동물보호법-16-2-3", "동물보호법-101-4-6"]},
+
+    {"req_id": "RULE-MOVE-1", "group": "이사 승강기 사용", "label": "관리사무소 예약 · 승인 없이 이사나 큰 짐 옮기기로 승강기를 오래 독점했다 (준칙에 승강기 · 이사를 직접 말하는 조문은 없어 공용부분 일시 사용 동의 조항으로 봄)", "core": true, "needs": ["reservation_confirmed"], "chunk_ids": ["규약-서울준칙-83-0-1", "규약-서울준칙-23-2"]},
+    {"req_id": "RULE-MOVE-2", "group": "이사 승강기 사용", "label": "승강기 보호재 같은 보호 조치나, 다른 주민에게 사용 시간 · 다른 승강기 안내 없이 불편을 끼쳤다", "core": false, "needs": ["protection_measures"], "chunk_ids": ["규약-서울준칙-23-2"]},
 
     {"req_id": "RULE-1", "group": "관리규약 위반", "label": "단지 관리규약이나 공지에 그 행동에 관한 규칙이 있다", "core": true, "needs": ["house_rule"], "chunk_ids": ["규약-서울준칙-23-1", "규약-서울준칙-23-2"]},
     {"req_id": "RULE-2", "group": "관리규약 위반", "label": "그 규칙을 어기는 행동이 있었다 (관리사무소 직원 등 근로자를 괴롭힌 경우 포함)", "core": true, "needs": ["rule_violation"], "chunk_ids": ["규약-서울준칙-23-2"]},

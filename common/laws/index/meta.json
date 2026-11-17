@@ -2,11 +2,11 @@
  "model": "BAAI/bge-m3",
  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
  "dim": 1024,
- "count": 164,
+ "count": 172,
  "normalized": true,
  "doc_template": "{title} {section}\\n{text}",
  "max_seq_length": 512,
- "created_at": "2026-11-16T01:40:19+09:00",
+ "created_at": "2026-11-17T10:37:06+09:00",
  "device": "mps",
  "versions": {
   "sentence_transformers": "6.3.0",
@@ -15,7 +15,7 @@
   "numpy": "2.5.4",
   "python": "3.14.0"
  },
- "law_chunks_sha256": "7294eee5459090fc72f2ded323acf162e734f0086e2a0934b07f552f57e96756",
+ "law_chunks_sha256": "fec1c7cd24283f4ebb9cb3c36a3d3a6cd7678785860c5e8734e94cade29470f5",
  "rows": [
   {
    "chunk_id": "형법-260-1",
@@ -111,6 +111,11 @@
    "chunk_id": "형법-319-2",
    "text_sha256": "1ce81071dc2d80b51772e68f8be5a663a5e91f694a3f6799ba0c4d0a8973f0de",
    "doc_sha256": "e30de5fc343fb04235fc4f64c914856269d36c4d570b3a42b959642185b32b86"
+  },
+  {
+   "chunk_id": "형법-329",
+   "text_sha256": "d5114a863a41c95e81a9f5858afb7024b378d4e9095135221470a959f7f365e4",
+   "doc_sha256": "76eb91cfab8500f829b325346267464bf59f6ff08a8f456236014778e5303ad3"
   },
   {
    "chunk_id": "민법-217-1",
@@ -586,6 +591,41 @@
    "chunk_id": "스토킹처벌법-18-2",
    "text_sha256": "0aee49ed731a55634203bb9b75f58232ea659a55faed1632ea7d4cf657511089",
    "doc_sha256": "c079b67f249f76a913ecbce729cdcc7328206b0d13431f79252731757813675d"
+  },
+  {
+   "chunk_id": "동물보호법-16-2",
+   "text_sha256": "c3a9eb555b258b3efd73edccc7f1ae10f334cd3a9f6cfab09e1da3812ec32a79",
+   "doc_sha256": "26505f3a0a0c84848d0cbc6e95644bcb9a184a95035e01c57f87ae3df567afcb"
+  },
+  {
+   "chunk_id": "동물보호법-16-2-1",
+   "text_sha256": "b92e284230dcaa6d5566ed9d03e616c93cf8e68be7522f7665f5e367149104e5",
+   "doc_sha256": "300625f41de8b68b8cca4c5ece5a96594f8bec6d9a0c35326948e6cd4b05942a"
+  },
+  {
+   "chunk_id": "동물보호법-16-2-3",
+   "text_sha256": "693e2329778a42f056941eb80ef1f09683ad00e82170451bca1024a2ce2d3685",
+   "doc_sha256": "3cff94225e38fb16605ef4847268e60578fb774e081d7ac60eea4d61504d253b"
+  },
+  {
+   "chunk_id": "동물보호법-101-4",
+   "text_sha256": "cb67a380ac02b2d644aacaf322ab096f0a9c39945b73c7eb7745fec50c30df56",
+   "doc_sha256": "9a7e21f101f43f3c704dc60b13d4a9c7405e3257ea152639fe2e1998caf5a6b5"
+  },
+  {
+   "chunk_id": "동물보호법-101-4-4",
+   "text_sha256": "94445848b8ec17685ed0d6b9332bee97779f9cc3061a29023fc8ded3d7437487",
+   "doc_sha256": "698f8ecd2f07e35ac538854ed7c7289d3f0caf64728b564126c264ca54bcce7e"
+  },
+  {
+   "chunk_id": "동물보호법-101-4-6",
+   "text_sha256": "6b8958312a18766deaf26c26dbd590cf8db126898f53ecae0679f38aaabe1e91",
+   "doc_sha256": "1fc24e4c5d0e2746c7ed5f8ffb0658318c107d891a13591dc1302d47aa5f6042"
+  },
+  {
+   "chunk_id": "동물보호법시행규칙-11",
+   "text_sha256": "099c47a6beb9b81f113ca8bae533e2830b664ebfd883295b9a3a4179323f435e",
+   "doc_sha256": "ad90e3d51219059076309a2b55b0d3e365f19b962edb9d06c2bc46c48ec7a114"
   },
   {
    "chunk_id": "규약-서울준칙-5-1",
