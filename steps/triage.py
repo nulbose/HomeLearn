@@ -88,6 +88,18 @@ def llm_json(prompt: str, answer_model: type[BaseModel], step_name: str, max_tok
     return answer_model.model_validate(data)  # dict 를 다시 answer_model 모양으로 바꿔 돌려준다 (칸 이름으로 꺼내 쓰기 편하게)
 
 
+def parties_text(parties) -> str:  # 함수: 등장인물을 프롬프트 글로 (C 공통 도우미)
+    """등장인물을 "P1=나, P2=상대방(흰색 차 차주), P3=관리사무소 직원(…)" 처럼 만든다.
+    B가 상대가 여러 명이면 역할(role)이 같고 설명(label)으로 구분하므로, label 까지 넣어야 모델이 P2 · P3 를 헷갈리지 않는다 (11/17)."""
+    items = []  # 사람 한 명씩
+    for p in parties:  # 등장인물마다
+        desc = p.role or "역할 모름"  # 역할
+        if p.label and p.label != p.role:  # 구분 설명이 따로 있으면
+            desc += f"({p.label})"  # 괄호로 붙인다
+        items.append(f"{p.party_id}={desc}")  # "P2=상대방(흰색 차 차주)"
+    return ", ".join(items) or "P1=나(사용자)"  # 이어서 돌려준다 (없으면 사용자만)
+
+
 def materials_block(work: CaseWork) -> str:  # 함수: 자료를 프롬프트 글로
     """B가 채운 자료를 프롬프트에 넣을 글로 만든다. 음성은 토막 번호 [U번호] 를 붙인다."""
     parts = []  # 자료별 글 조각을 모을 목록
