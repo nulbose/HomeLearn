@@ -41,11 +41,13 @@ from typing import Literal, Optional  # 타입 표시용
 
 from pydantic import BaseModel, Field  # 모델 답의 모양 검사용 (Field: 0~3 범위 검사)
 
+import re  # '모른다' 답 찾기
+
 import core  # A의 공통 도구 (저장소 맨 위 core.py): call_llm · load_gold · ELEMENTS · CATEGORIES
 from common.schemas import RUBRIC, CaseWork, Diagnosis, Withheld  # 팀 공통 스키마 (RUBRIC: 진상 점수 항목)
 from steps.triage import fill, llm_json  # C 공통 도우미
 
-PROMPT_VERSION = "judge_v3"  # 프롬프트 버전 (v2: 단계 설명 세분화 · 0 과 모름 기준 · 근거 문장 번호 / v3: 예시를 일반화, 요구는 상황으로 판단)
+PROMPT_VERSION = "judge_v3"  # 프롬프트 버전 (코드 규칙 11/17: "이 사람 · 진상인지" 질문도 P2 · 모른다는 답만으로는 결론 안 냄 · 진술 기준 / 자료 확인 구분, 필수 요건이 진술뿐이면 사건 결론 보류(본인 불리한 진술은 인정) · 상대를 묻는데 P2 없으면 판정 보류 / v2: 단계 설명 세분화 · 0 과 모름 기준 · 근거 문장 번호 / v3: 예시를 일반화, 요구는 상황으로 판단)
 
 # 진상 점수 항목별 단계 설명 (가이드 5.3 표 — 채점 기준 DATA-02 는 C 담당)
 LEVEL_GUIDE = """- proportion (요구가 상황에 비해 지나친 정도) — 판정 대상이 상대에게 요구한 것만 본다.
@@ -121,13 +123,50 @@ BEHAVIOR_PART = """2) 행동평가 (판정 대상: <<TARGET>>)
 item_levels 모양: {"proportion": {"level": 2, "reason": "..."}, "pressure": {...}, "harm": {...}, "mitigation": {...}}"""
 
 
-def _target_party(question: str, party_ids: set[str]) -> str:  # 함수: 판정 대상 정하기
-    """판정 대상을 정한다 (가이드 3.3): 질문이 상대방을 묻으면 P2, 아니면 P1(사용자)."""
+# 사용자가 '모른다'고만 답한 것 (예: "관리규약에 그런 내용이 있는지는 잘 모르겠어요")
+UNKNOWN_ANSWER = re.compile(r"모르겠|모릅니다|몰라요|잘\s*몰|모름|기억(이|은)?\s*(잘\s*)?안\s*나|알\s*수\s*(가\s*)?없")  # 모름 표현
+
+
+def _says_unknown(fact) -> bool:  # 함수: 질문 답이 '모른다'는 뜻인가
+    """질문 답(Q)으로만 아는 사실이 '모른다'는 말이면 True. 이런 답은 정보가 채워진 것이 아니므로 결론의 근거가 될 수 없다."""
+    from_answers_only = bool(fact.spans) and all(sp.startswith("Q") for sp in fact.spans)  # 질문 답으로만 아는 사실인가
+    return from_answers_only and bool(UNKNOWN_ANSWER.search(fact.value or ""))  # 그 답이 모름 표현인가
+
+
+def _self_admission(work: CaseWork, fact, event_id: str, target: Optional[str], main_event_id: Optional[str]) -> bool:  # 함수: 본인 불리한 진술인가
+    """판정 대상 본인이 자기 행동을 인정한 진술이면 True (팀 결정 11/17 예외).
+    조건 (모두 맞아야 함):
+      - 행동평가이고 판정 대상이 정해져 있다
+      - 이 사건이 판정 대상의 행동이다: 수행함(대상 → 사건) 관계가 있거나, 행동평가의 중심 사건이다
+      - 이 사실의 근거 문장을 모두 판정 대상 본인이 말했다 (질문 답 Q 는 사용자 P1 이 말한 것)
+    결론이 '충족'(= 위반 정황, 본인에게 불리)일 때만 부르므로 유리한 진술은 여기서 인정되지 않는다."""
+    if work.result.route != "행동평가" or not target:  # 행동평가 · 대상이 정해진 경우만
+        return False  # 아니면 예외 없음
+    own_event = event_id == main_event_id or any(  # 판정 대상의 행동 사건인가
+        r.relation_type == "수행함" and r.subject_id == target and r.target_id == event_id for r in work.result.relations)  # 수행함 관계
+    if not own_event:  # 본인 행동 사건이 아니면
+        return False  # 예외 없음 (다른 사람 행동에 대한 진술은 인정이 아니다)
+    spans = set(fact.spans)  # 이 사실의 출처
+    speakers = {s.speaker for s in work.result.statements if spans & set(s.spans)}  # 그 출처를 가진 문장들의 말한 사람
+    if any(sp.startswith("Q") for sp in spans):  # 질문 답이 섞였으면
+        speakers.add("P1")  # 질문 답은 사용자(P1)가 말한 것
+    return bool(speakers) and speakers == {target}  # 모두 판정 대상 본인이 말했을 때만
+
+
+def _target_party(question: str, party_ids: set[str]) -> Optional[str]:  # 함수: 판정 대상 정하기 (모르면 None)
+    """판정 대상을 정한다 (가이드 3.3).
+    1) 자기를 묻는 말(제가 · 저는 …)이 있으면 P1(사용자)
+    2) 없고, 상대를 가리키는 말(이 사람 · 견주 …)이 있거나 '진상인지'를 묻는 질문이면 P2(상대방)
+       예) "이 사람 진상 맞죠?" · "이것도 진상 아닌가요?" → 사용자가 자기 얘기를 하지 않고 진상인지 묻는 것은 상대 행동이다
+    3) 그 밖에는 P1 (분명하지 않을 때의 기본값)
+    단, 상대를 묻는데 등장인물에 P2 가 없으면 None — 엉뚱하게 P1 을 판정하지 않고 판정을 보류한다 (B와 맞춘 규칙 11/17)"""
     q = question.replace(" ", "")  # 띄어쓰기를 지워 비교를 쉽게 한다
-    asks_self = any(word in q for word in ["제가", "내가", "저는", "나는", "저도", "제잘못"])  # 자기 자신을 묻는 말
-    asks_other = any(word in q for word in ["상대", "그사람", "저사람", "그분", "이웃이", "앞집", "옆집", "윗집", "아랫집"])  # 상대를 묻는 말
-    if asks_other and not asks_self and "P2" in party_ids:  # 상대만 묻고 P2 가 있으면
-        return "P2"  # 상대방을 판정
+    asks_self = any(word in q for word in ["제가", "내가", "저는", "나는", "저도", "제잘못", "저한테잘못", "제행동", "제대응"])  # 자기 자신을 묻는 말
+    asks_other = any(word in q for word in ["상대", "그사람", "저사람", "이사람", "그분", "이분", "저분", "이웃이", "앞집", "옆집",  # 상대를 가리키는 말
+                                            "윗집", "아랫집", "그집", "저집", "견주", "차주", "그쪽", "저쪽"])
+    asks_jinsang = "진상" in q  # '진상인지'를 묻는 질문 (자기를 묻는 말이 없으면 상대 행동을 묻는 것)
+    if not asks_self and (asks_other or asks_jinsang):  # 자기 얘기가 아니고 상대 · 진상을 물으면
+        return "P2" if "P2" in party_ids else None  # 상대방을 판정 (등장인물에 상대가 없으면 대상 불명확 → None)
     return "P1"  # 그 밖에는 사용자를 판정 (분명하지 않을 때의 기본값)
 
 
@@ -197,7 +236,7 @@ def _judge(work: CaseWork) -> CaseWork:  # 판정 함수 ⑦ (step_write 안에�
     has_requirements = any(e.requirements for e in result.events)  # 판단할 요건이 있나
     if has_requirements or result.route == "행동평가":  # 모델에게 물을 게 있으면
         behavior = ""  # 행동평가 부분 (사건검토면 비움)
-        if result.route == "행동평가":  # 행동평가면
+        if result.route == "행동평가" and target:  # 행동평가이고 판정 대상이 정해졌으면
             behavior = fill(BEHAVIOR_PART, TARGET=target, LEVELS=LEVEL_GUIDE)  # 항목 설명을 넣는다
         prompt = fill(  # 프롬프트 틀에 값을 채운다
             JUDGE_PROMPT,  # 위의 틀
@@ -216,6 +255,7 @@ def _judge(work: CaseWork) -> CaseWork:  # 판정 함수 ⑦ (step_write 안에�
     verdicts = {(v.event_id, v.req_id): v for v in answer.requirements}  # (사건, 요건) → 모델 판단
     elements = core.ELEMENTS  # 요건표
     new_events = []  # 고친 사건 목록
+    basis_by_req = {}  # "사건/요건" → "자료" 또는 "진술" (근거 수준)
     withheld = []  # 보류 목록
 
     # 1) 요건 판단 — 모델 판단에 코드 규칙을 덮어씌운다
@@ -238,17 +278,37 @@ def _judge(work: CaseWork) -> CaseWork:  # 판정 함수 ⑦ (step_write 안에�
             if conflicted and status in ("충족", "불충족"):  # 필요한 사실이 충돌 중인데 결론을 냈으면
                 status = "미확인"  # 결론을 취소하고
                 reason = f"자료가 서로 다름: {', '.join(conflicted)}"  # 이유를 바꾼다
+            unknown = [k for k in need_keys if k in event.facts and _says_unknown(event.facts[k])]  # 사용자가 '모른다'고만 답한 정보
+            if unknown and status in ("충족", "불충족"):  # 그 답만으로 결론을 냈으면
+                status = "미확인"  # 결론을 취소하고 (모른다는 답은 정보가 아님)
+                reason = f"사용자가 모른다고 답함: {', '.join(unknown)}"  # 이유를 바꾼다
+            claim_keys = []  # 이 결론이 기대는 '확인되지 않은 진술' 정보 키
             if status in ("충족", "불충족"):  # 결론이 남았으면
                 from_answers = [k for k in need_keys if k in event.facts  # 필요한 사실 중
                                 and event.facts[k].spans and all(sp.startswith("Q") for sp in event.facts[k].spans)]  # 질문 답으로만 아는 것
                 if from_answers:  # 있으면
                     reason += f" (Q 답변(사용자 주장) 기준: {', '.join(from_answers)})"  # 그렇다고 표시 (가이드 4.6)
+                # 근거 수준 표시 (팀 결정 11/17): '자료로 확인됨' 과 '사용자 진술 기준' 을 나눠 적는다
+                present = [k for k in need_keys if k in event.facts]  # 이 요건에 쓰인 사실들
+                claim_keys = [k for k in present if event.facts[k].status != "확인됨"]  # 그중 자료로 확인되지 않은 것 (주장 · 질문 답)
+                admitted = [k for k in claim_keys  # 그중 '판정 대상 본인이 인정한 불리한 진술' (팀 결정 11/17 예외)
+                            if status == "충족" and _self_admission(work, event.facts[k], event.event_id, target, answer.main_event_id)]
+                claim_keys = [k for k in claim_keys if k not in admitted]  # 인정된 것은 진술 목록에서 뺀다
+                if present and not claim_keys:  # 남은 진술이 없으면 (자료 확인 · 본인 인정뿐)
+                    basis = "본인 진술로 인정됨" if admitted else "자료로 확인됨"  # 본인 인정이 섞이면 따로 표시 (자료와 섞지 않음)
+                else:  # 하나라도 진술뿐이면
+                    basis = f"사용자 진술 기준으로 해당 정황이 {'있음' if status == '충족' else '없음'}"  # 진술 기준 판단
+                    claim_keys = claim_keys or [requirement.req_id]  # 쓰인 사실이 없으면 요건 자체를 표시
+                reason = f"[{basis}] {reason}"  # 이유 맨 앞에 근거 수준을 붙인다
+                basis_by_req[f"{event.event_id}/{requirement.req_id}"] = {"자료로 확인됨": "자료", "본인 진술로 인정됨": "인정"}.get(basis, "진술")  # D 결과 글용 메모
             cited = [c for c in (verdict.card_ids if verdict else []) if c in card_ids]  # 실제 있는 카드만 인정
             if cited:  # 인용한 카드가 있으면
                 reason += f" [근거 {', '.join(cited)}]"  # 이유 끝에 카드 번호를 붙인다
 
             requirement.status = status  # 상태를 넣고
             requirement.reason = reason  # 이유를 넣는다
+            if requirement.core and claim_keys:  # 필수 요건 판단이 확인되지 않은 진술에 기대면 (팀 결정 11/17)
+                missing_info += [f"{requirement.req_id} 판단 근거" if k == requirement.req_id else f"{k} 확인 자료" for k in claim_keys]  # 사건 결론은 보류 — 무엇을 확인할 자료가 필요한지 적는다
             if requirement.core and status == "미확인":  # 필수 요건이 미확인으로 남으면 보류 대상
                 if conflicted:  # 충돌 때문이면
                     conflict_info += conflicted  # 자료충돌 쪽에
@@ -269,8 +329,12 @@ def _judge(work: CaseWork) -> CaseWork:  # 판정 함수 ⑦ (step_write 안에�
 
     # 2) 행동평가 — 항목 단계만 받아 Diagnosis 를 만든다 (점수·라벨은 schemas.judge 가 자동 계산)
     diagnoses = []  # 판정 목록
-    notes = {"target_party": target, "item_reasons": {}, "main_event": None}  # D가 결과 글을 쓸 때 참고할 메모
-    if result.route == "행동평가":  # 행동평가일 때만
+    notes = {"target_party": target, "item_reasons": {}, "main_event": None,  # D가 결과 글을 쓸 때 참고할 메모
+             "requirement_basis": basis_by_req}  # 요건마다 근거 수준 ("자료" = 자료로 확인됨, "인정" = 판정 대상 본인이 인정, "진술" = 사용자 진술 기준)
+    if result.route == "행동평가" and not target:  # 상대를 묻는데 등장인물에 상대가 없으면 (대상 불명확)
+        withheld.append(Withheld(target=new_events[0].event_id, party_id=None, reason="정보부족",  # 판정을 만들지 않고 보류
+                                 needs=["판정 대상(상대방) 확인"]))  # 누구를 판정할지 확인이 필요하다
+    elif result.route == "행동평가":  # 행동평가이고 대상이 정해졌으면
         event_ids = [e.event_id for e in new_events]  # 사건 번호 목록
         main = answer.main_event_id if answer.main_event_id in event_ids else event_ids[0]  # 중심 사건 (틀리면 첫 사건)
         levels = {}  # 항목 키 → 단계
