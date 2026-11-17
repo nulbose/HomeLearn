@@ -1,6 +1,6 @@
 {
   "case_id": "ELEV-01",
-  "split": null,
+  "split": "dev",
   "label": "사건",
   "route": "사건검토",
   "target_party": null,

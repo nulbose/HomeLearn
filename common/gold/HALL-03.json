@@ -1,6 +1,6 @@
 {
   "case_id": "HALL-03",
-  "split": null,
+  "split": "dev",
   "label": "정상",
   "route": "행동평가",
   "target_party": "P2",

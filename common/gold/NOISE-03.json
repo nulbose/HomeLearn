@@ -1,6 +1,6 @@
 {
   "case_id": "NOISE-03",
-  "split": null,
+  "split": "train",
   "label": "정상",
   "route": "행동평가",
   "target_party": null,
