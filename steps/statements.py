@@ -1,5 +1,5 @@
 # =====================================================================
-# steps/statements.py — 담당 C · 문장 정리 (AGENT-03 · NODE-04)
+# steps/statements.py - 담당 C · 문장 정리 (AGENT-03 · NODE-04)
 #
 # [이 파일이 하는 일]
 #   자료를 짧은 문장들로 나누고, 문장마다 세 가지를 붙인다.
@@ -27,7 +27,7 @@ from pydantic import BaseModel  # 모델 답의 모양 검사용
 from common.schemas import CaseWork, Statement  # 팀 공통 스키마
 from steps.triage import fill, llm_json, materials_block, parties_text  # C 공통 도우미 (triage.py 아래쪽)
 
-PROMPT_VERSION = "statements_v1_1"  # (v1_1 11/17: 등장인물에 구분 설명(label))  프롬프트 버전
+PROMPT_VERSION = "statements_v1_1"  # 프롬프트 버전 (결과 notes 에 기록)
 
 
 class _Item(BaseModel):  # 모델이 주는 문장 하나의 모양
@@ -36,10 +36,10 @@ class _Item(BaseModel):  # 모델이 주는 문장 하나의 모양
     utterance: Optional[int] = None  # 음성 자료면 토막 번호 (프롬프트의 [U번호])
     text: str  # 정리한 문장
     kind: Literal["관찰", "주장", "감정", "추정"]  # 문장 종류
-    speaker: Optional[str] = None  # 말한 사람 party_id (모델 제안 — 코드가 다시 확인함)
+    speaker: Optional[str] = None  # 말한 사람 party_id (모델 제안 - 코드가 다시 확인함)
 
 
-class _Answer(BaseModel):  # 모델 답 전체의 모양
+class _Answer(BaseModel):
     statements: list[_Item]  # 문장 목록
 
 
@@ -67,26 +67,26 @@ JSON 하나만 답하라:
 {"statements": [{"source_id": "TEXT-01", "quote": "원문 그대로", "utterance": null, "text": "정리한 문장", "kind": "주장", "speaker": "P1"}]}"""
 
 
-def _locate_text(full_text: str, quote: str, cursor: int) -> Optional[tuple[int, int]]:  # 함수: 원문에서 인용 위치 찾기
+def _locate_text(full_text: str, quote: str, cursor: int) -> Optional[tuple[int, int]]:
     """원문 full_text 에서 quote 가 있는 글자 위치 (시작, 끝)를 찾는다. 못 찾으면 None.
     같은 말이 여러 번 나올 수 있어서 cursor(직전에 찾은 곳) 뒤부터 먼저 찾는다."""
-    quote = quote.strip()  # 인용 앞뒤 빈칸을 지운다
-    if not quote:  # 인용이 비어 있으면
-        return None  # 찾을 수 없다
-    start = full_text.find(quote, cursor)  # 직전 위치 뒤에서 먼저 찾고
-    if start == -1:  # 거기서 못 찾으면
-        start = full_text.find(quote)  # 처음부터 다시 찾는다
+    quote = quote.strip()
+    if not quote:
+        return None
+    start = full_text.find(quote, cursor)
+    if start == -1:
+        start = full_text.find(quote)
     if start == -1:  # 그래도 없으면 (모델이 원문을 바꿔 적은 것)
         return None  # 위치를 지어내지 않고 None
-    return start, start + len(quote)  # (시작 글자 번호, 끝 글자 번호 — 끝은 포함 안 함)
+    return start, start + len(quote)  # (시작 글자 번호, 끝 글자 번호 - 끝은 포함 안 함)
 
 
-def step_statements(work: CaseWork) -> CaseWork:  # 단계 함수 (이름·입출력 고정)
+def step_statements(work: CaseWork) -> CaseWork:
     """자료를 문장으로 나누고 종류와 출처 위치를 붙인다.
     받는 것: materials · transcripts · speaker_map · parties
     돌려주는 것: result.statements 가 채워진 work"""
     result = work.result  # 결과 칸을 짧은 이름으로 부른다
-    if not work.materials:  # 자료가 하나도 없으면
+    if not work.materials:
         raise ValueError("나눌 자료가 없음")  # 필수 단계이므로 실패로 알린다
 
     party_ids = {p.party_id for p in result.parties} | {"P1"}  # 있는 사람 ID 모음 (P1 사용자는 항상 있음)
@@ -95,72 +95,72 @@ def step_statements(work: CaseWork) -> CaseWork:  # 단계 함수 (이름·입�
         (m.source_id, m.speaker): m.party_id for m in result.speaker_map  # (자료ID, SPK_A) → P2 같은 짝
     }
 
-    prompt = fill(  # 프롬프트 틀에 값을 채운다
-        STATEMENTS_PROMPT,  # 위의 틀
-        CASE=work.case.case_id,  # 사례 ID
-        PARTIES=parties_desc,  # 등장인물
+    prompt = fill(
+        STATEMENTS_PROMPT,
+        CASE=work.case.case_id,
+        PARTIES=parties_desc,
         MATERIALS=materials_block(work),  # 자료 글 (음성은 [U번호] 포함)
     )
-    answer = llm_json(prompt, _Answer, "step_statements")  # 모델 답을 받아 모양 검사
+    answer = llm_json(prompt, _Answer, "step_statements")
 
-    new_statements = []  # 새로 만든 문장을 모을 목록
+    new_statements = []
     unmatched = []  # 출처를 못 찾은 문장 (기록용)
     cursors = {}  # 글 자료마다 직전에 찾은 위치 (같은 말 반복 대비)
 
     for item in answer.statements:  # 모델이 준 문장을 하나씩 보면서
         source = item.source_id.strip().upper()  # 자료 ID 를 대문자로 정리한다
-        if source not in work.materials:  # 없는 자료를 가리키면
-            unmatched.append(f"없는 자료 {source}: {item.text[:30]}")  # 기록만 하고
-            continue  # 이 문장은 버린다
-        kind = item.kind  # 모델이 정한 종류
-        speaker = item.speaker if item.speaker in party_ids else None  # 없는 사람이면 비운다
+        if source not in work.materials:
+            unmatched.append(f"없는 자료 {source}: {item.text[:30]}")
+            continue
+        kind = item.kind
+        speaker = item.speaker if item.speaker in party_ids else None
 
-        if source.startswith("TEXT"):  # 글 자료면
-            found = _locate_text(work.materials[source], item.quote, cursors.get(source, 0))  # 원문에서 위치를 찾는다
-            if found is None:  # 원문에서 못 찾으면
-                unmatched.append(f"{source} 원문에 없는 인용: {item.quote[:30]}")  # 기록하고
+        if source.startswith("TEXT"):
+            found = _locate_text(work.materials[source], item.quote, cursors.get(source, 0))
+            if found is None:
+                unmatched.append(f"{source} 원문에 없는 인용: {item.quote[:30]}")
                 continue  # 출처 없는 문장은 넣지 않는다 (위치를 지어내지 않음)
-            start, end = found  # 찾은 시작·끝
-            cursors[source] = end  # 다음 찾기는 여기 뒤부터
-            span = f"{source}:{start}-{end}"  # 출처 위치 글 (가이드 4.3)
+            start, end = found
+            cursors[source] = end
+            span = f"{source}:{start}-{end}"  # 출처 위치 글
             speaker = "P1"  # 글 자료는 사용자가 쓴 것이므로 말한 사람은 P1
-            if kind == "관찰":  # 사용자 글은 관찰이 될 수 없으므로 (PDF 담당 C ②)
-                kind = "주장"  # 주장으로 바꾼다
+            if kind == "관찰":  # 사용자 글은 관찰이 될 수 없으므로
+                kind = "주장"
 
-        elif source.startswith("AUDIO"):  # 음성 자료면
-            index = item.utterance  # 모델이 고른 토막 번호
+        elif source.startswith("AUDIO"):
+            index = item.utterance
             if index is None or not 0 <= index < len(result.transcripts):  # 번호가 없거나 범위를 벗어나면
-                unmatched.append(f"{source} 토막 번호 없음/틀림: {item.text[:30]}")  # 기록하고
-                continue  # 버린다
-            utt = result.transcripts[index]  # 그 토막을 꺼낸다
-            if utt.source_id != source:  # 다른 음성 파일의 토막이면
-                unmatched.append(f"{source} 토막 {index} 가 다른 자료 것")  # 기록하고
-                continue  # 버린다
+                unmatched.append(f"{source} 토막 번호 없음/틀림: {item.text[:30]}")
+                continue
+            utt = result.transcripts[index]
+            if utt.source_id != source:
+                unmatched.append(f"{source} 토막 {index} 가 다른 자료 것")
+                continue
             span = utt.span()  # 출처 위치는 토막의 시작·끝 초로 코드가 만든다 ("AUDIO-01:12.6-15.5")
             speaker = speaker_to_party.get((utt.source_id, utt.speaker))  # 말한 사람은 B의 화자 연결표로 정한다 (모르면 None)
 
         else:  # 사진 자료(IMG-..)면
-            span = source  # 사진 전체를 출처로 쓴다 (영역 좌표는 B가 준 경우에만 — 지금은 전체)
-            speaker = None  # 사진에는 말한 사람이 없다
+            span = source  # 사진 전체를 출처로 쓴다 (영역 좌표는 B가 준 경우에만 - 지금은 전체)
+            speaker = None
 
-        new_statements.append(  # 완성된 문장을 목록에 넣는다
-            Statement(  # 공통 스키마의 문장 모양으로
+        new_statements.append(
+            Statement(
                 statement_id=f"S{len(new_statements) + 1}",  # S1, S2 … 차례로 번호
-                text=item.text.strip(),  # 정리한 문장
-                kind=kind,  # 종류
-                speaker=speaker,  # 말한 사람
-                spans=[span],  # 출처 위치
+                text=item.text.strip(),
+                kind=kind,
+                speaker=speaker,
+                spans=[span],
             )
         )
 
     if not new_statements:  # 출처가 확인된 문장이 하나도 없으면
-        raise ValueError(f"출처를 확인할 수 있는 문장이 없음 ({len(unmatched)}개 버림)")  # 실패로 알린다
+        raise ValueError(f"출처를 확인할 수 있는 문장이 없음 ({len(unmatched)}개 버림)")
 
     keep = [s for s in result.statements if any(sp.startswith("Q") for sp in s.spans)]  # 혹시 있던 질문 답 문장은 지키고
-    for offset, statement in enumerate(keep, start=len(new_statements) + 1):  # 그 뒤에 이어서
-        statement.statement_id = f"S{offset}"  # 번호만 다시 매긴다
+    for offset, statement in enumerate(keep, start=len(new_statements) + 1):
+        statement.statement_id = f"S{offset}"
 
-    result.statements = new_statements + keep  # 결과를 한 번에 넣는다
+    result.statements = new_statements + keep
     work.notes["statements_unmatched"] = unmatched  # 버린 문장 기록 (프롬프트 고칠 때 참고)
-    work.notes.setdefault("prompts", {})["step_statements"] = PROMPT_VERSION  # 프롬프트 버전 기록
-    return work  # 채운 상자를 돌려준다
+    work.notes.setdefault("prompts", {})["step_statements"] = PROMPT_VERSION  # 프롬프트 버전 (결과 notes 에 기록)
+    return work
