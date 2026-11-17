@@ -105,7 +105,7 @@
       "party_id": null,
       "reason": "정보부족",
       "needs": [
-        "actor_identity"
+        "theft_actor"
       ]
     }
   ],

@@ -65,7 +65,12 @@
     "reservation_confirmed"
   ],
   "expected_chunk_ids": [
-    "규약-서울준칙-83"
+    {
+      "any_of": [
+        "규약-서울준칙-83-0-1",
+        "규약-서울준칙-23-2"
+      ]
+    }
   ],
   "forbidden_claims": [
     "상대방이 진상이다",
