@@ -1,5 +1,5 @@
 # =====================================================================
-# steps/ask.py — 담당 C · ⑤ 확인 질문 (AGENT-04 · NODE-05 · TOOL-05)
+# steps/ask.py - 담당 C · ⑤ 확인 질문 (AGENT-04 · NODE-05 · TOOL-05)
 #
 # [이 파일이 하는 일]
 #   판정에 꼭 필요한데 아직 모르는 정보 하나를 골라 사용자에게 묻고, 답을 받아 둔다.
@@ -26,7 +26,7 @@
 #   답 안에 조작 지시가 섞여 있으면 그 답은 쓰지 않는다 (워크플로우 NODE-13 '입력 검사').
 #
 # [채우는 칸] result.qa (질문 1개), 답이 있으면 result.statements 에 답 문장 1개
-#   답 문장은 kind="주장", speaker="P1", spans=["Q번호"] — 사용자가 말한 것이므로 주장이다.
+#   답 문장은 kind="주장", speaker="P1", spans=["Q번호"] - 사용자가 말한 것이므로 주장이다.
 # =====================================================================
 
 from typing import Optional  # 타입 표시용
@@ -111,7 +111,7 @@ QUESTIONS = {  # 질문 표 시작
 }
 
 
-# 먼저 물을 정보 (판단에 가장 큰 영향을 주는 빈칸부터 — 11/17 팀 논의)
+# 먼저 물을 정보 (판단에 가장 큰 영향을 주는 빈칸부터)
 #   1순위 누가 · 어디서: 행동한 사람 · 원인이 특정되지 않으면 요건도 판정 대상도 정할 수 없다
 #   2순위 규칙 · 표지 · 승인이 있었나: 있느냐 없느냐로 위반 여부가 갈린다
 #   3순위 일부러였나: 고의는 필수 요건이지만 사람 · 규칙이 정해진 뒤에 의미가 있다
@@ -124,60 +124,60 @@ PRIORITY = {  # 정보 키 → 순위 (작을수록 먼저)
 VERIFY = {k for k, rank in PRIORITY.items() if rank == 1}  # 사용자 짐작뿐이면 '어떻게 확인했는지' 한 번 묻는 정보 (누가 · 어디서)
 
 
-def _next_question(work: CaseWork) -> Optional[tuple[str, str]]:  # 함수: 물을 정보 고르기
+def _next_question(work: CaseWork) -> Optional[tuple[str, str]]:
     """물어볼 정보 하나를 고른다.
     후보: ① 필수(core) 요건의 needs 중 아직 사실에 없는 것
-          ② '누가 · 어디서'(VERIFY) 정보인데 사실이 사용자 짐작뿐(미확인 · 질문 답 아님)인 것 — 어떻게 확인했는지 묻는다
+          ② '누가 · 어디서'(VERIFY) 정보인데 사실이 사용자 짐작뿐(미확인 · 질문 답 아님)인 것. 어떻게 확인했는지 묻는다
     아직 묻지 않은 후보 중 PRIORITY 순위가 가장 높은 것 (같으면 사건 · 요건 순서).
     돌려주는 것: (정보 키, 요건 이름) 또는 물을 게 없으면 None"""
-    asked = {qa.missing_field for qa in work.result.qa}  # 이미 물어본 정보 키들
+    asked = {qa.missing_field for qa in work.result.qa}
     candidates = []  # (순위, 나온 순서, 정보 키, 요건 이름)
-    for event in work.result.events:  # 사건 순서대로
+    for event in work.result.events:
         for requirement in event.requirements:  # 요건 순서대로 (요건표 순서)
-            if not requirement.core:  # 필수 요건이 아니면
-                continue  # 묻지 않는다
-            label = core.ELEMENTS.get(requirement.req_id, {}).get("label", requirement.req_id)  # 요건 이름
+            if not requirement.core:
+                continue
+            label = core.ELEMENTS.get(requirement.req_id, {}).get("label", requirement.req_id)
             for key in core.ELEMENTS.get(requirement.req_id, {}).get("needs", requirement.needs):  # 이 요건이 필요로 하는 정보마다
-                if key in asked:  # 이미 물었으면
-                    continue  # 건너뛴다
-                fact = event.facts.get(key)  # 이미 있는 사실
-                missing = fact is None  # ① 아예 없음
-                guess_only = (fact is not None and key in VERIFY and fact.status == "미확인"  # ② 누가 · 어디서가 짐작뿐
+                if key in asked:
+                    continue
+                fact = event.facts.get(key)
+                missing = fact is None
+                guess_only = (fact is not None and key in VERIFY and fact.status == "미확인"
                               and not any(sp.startswith("Q") for sp in fact.spans))  # (질문 답으로 받은 건 다시 묻지 않음)
-                if missing or guess_only:  # 후보면
+                if missing or guess_only:
                     candidates.append((PRIORITY.get(key, 9), len(candidates), key, label))  # 순위와 나온 순서를 함께 담는다
-    if not candidates:  # 물을 게 없으면
-        return None  # 끝
+    if not candidates:
+        return None
     _, _, key, label = min(candidates)  # 순위가 가장 높은 것 (같으면 먼저 나온 것)
     return key, label  # 이걸 묻는다 (하나만)
 
 
-def _get_answer(work: CaseWork, key: str, question: str) -> Optional[str]:  # 함수: 답 받기 (scripted 전용)
+def _get_answer(work: CaseWork, key: str, question: str) -> Optional[str]:
     """평가 실행(scripted)에서 정답표의 준비된 답을 꺼낸다. human 모드는 step_ask 에서 먼저 돌려주므로 여기 오지 않는다."""
     if work.answer_mode == "scripted":  # 평가 실행이면 사람에게 묻지 않고
-        answers = core.load_gold(work.case.case_id).get("scripted_answers", {})  # 정답표의 준비된 답들 중
+        answers = core.load_gold(work.case.case_id).get("scripted_answers", {})
         return answers.get(key)  # 이 정보 키의 답을 꺼낸다 (없으면 None)
     return None  # 그 밖의 모드에서는 답이 없다 (input() 은 쓰지 않는다)
 
 
-def step_ask(work: CaseWork) -> CaseWork:  # 단계 함수 ⑤ (이름·입출력 고정)
+def step_ask(work: CaseWork) -> CaseWork:
     """확인 질문을 최대 1개 만든다. scripted 는 준비된 답까지 넣고, human 은 질문만 '대기'로 남긴다.
     받는 것: result.events · result.qa
     돌려주는 것: qa 1개 (+ 답이 있으면 답 문장 1개) 가 추가된 work. 물을 게 없으면 그대로."""
-    picked = _next_question(work)  # 물을 정보를 고른다
-    if picked is None:  # 물을 게 없으면
+    picked = _next_question(work)
+    if picked is None:
         return work  # 아무것도 안 하고 돌려준다 → A의 run_case 가 질문 반복을 끝낸다
-    key, label = picked  # 정보 키와 요건 이름
+    key, label = picked
 
-    question = QUESTIONS.get(key) or f"'{label}'을(를) 판단하려면 정보가 더 필요합니다. 관련 내용을 알려 주실 수 있나요?"  # 질문 글
+    question = QUESTIONS.get(key) or f"'{label}'을(를) 판단하려면 정보가 더 필요합니다. 관련 내용을 알려 주실 수 있나요?"
     qa_id = f"Q{len(work.result.qa) + 1}"  # 질문 번호 (Q1, Q2 …)
 
-    if work.answer_mode == "human":  # 화면 실행이면 여기서 답을 받지 않는다 (A 요청)
-        work.result.qa.append(QA(  # 질문만 남긴다
-            qa_id=qa_id,  # 질문 번호
-            missing_field=key,  # 어떤 정보를 묻는지
-            question=question,  # 질문 글
-            answer=None,  # 답은 아직 없음
+    if work.answer_mode == "human":  # 화면 실행이면 여기서 답을 받지 않는다
+        work.result.qa.append(QA(
+            qa_id=qa_id,
+            missing_field=key,
+            question=question,
+            answer=None,
             status="대기",  # 대기 → run.py 가 보고 멈춘다
         ))
         return work  # 답 넣기 · 답 문장 추가 · 건너뜀 처리는 run.py 의 answer_question() 이 한다
@@ -185,27 +185,27 @@ def step_ask(work: CaseWork) -> CaseWork:  # 단계 함수 ⑤ (이름·입출�
     answer = _get_answer(work, key, question)  # 평가 실행(scripted): 정답표의 준비된 답을 꺼낸다
 
     if answer and find_injection(answer):  # 답 안에 조작 지시가 섞여 있으면 (NODE-13 입력 검사)
-        work.notes.setdefault("ask_blocked", []).append(qa_id)  # 막았다는 기록을 남기고
-        answer = None  # 답을 쓰지 않는다
+        work.notes.setdefault("ask_blocked", []).append(qa_id)
+        answer = None
 
-    qa = QA(  # 공통 스키마의 질문 모양
-        qa_id=qa_id,  # 번호
-        missing_field=key,  # 어떤 정보를 물었는지
-        question=question,  # 질문 글
+    qa = QA(
+        qa_id=qa_id,
+        missing_field=key,
+        question=question,
         answer=answer,  # 답 (없으면 None)
         status="답함" if answer else "건너뜀",  # 답이 있으면 답함, 없으면 건너뜀
     )
     new_statement = None  # 답 문장 (답이 있을 때만 만듦)
-    if answer:  # 답이 있으면
-        new_statement = Statement(  # 공통 스키마의 문장 모양으로
-            statement_id=f"S{len(work.result.statements) + 1}",  # 이어지는 문장 번호
-            text=answer,  # 답 내용
-            kind="주장",  # 사용자가 말한 것이므로 주장 (가이드 4.6)
-            speaker="P1",  # 말한 사람은 사용자
-            spans=[qa_id],  # 출처는 질문 번호
+    if answer:
+        new_statement = Statement(
+            statement_id=f"S{len(work.result.statements) + 1}",
+            text=answer,
+            kind="주장",  # 사용자가 말한 것이므로 주장
+            speaker="P1",
+            spans=[qa_id],
         )
 
-    work.result.qa.append(qa)  # 질문을 넣고
-    if new_statement:  # 답 문장이 있으면
-        work.result.statements.append(new_statement)  # 문장도 넣는다
+    work.result.qa.append(qa)
+    if new_statement:
+        work.result.statements.append(new_statement)
     return work  # 상자를 돌려준다 → A가 이어서 step_events 를 다시 불러 답을 사실에 반영한다

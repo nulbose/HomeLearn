@@ -1,5 +1,5 @@
 # =====================================================================
-# steps/triage.py — 담당 C · ③ 경로 나누기 (AGENT-03 · NODE-04 앞부분)
+# steps/triage.py - 담당 C · ③ 경로 나누기 (AGENT-03 · NODE-04 앞부분)
 #
 # [이 파일이 하는 일]
 #   들어온 자료를 보고 "이 사례를 어떤 길로 처리할지" 하나를 고른다.
@@ -39,9 +39,9 @@ from common.schemas import CaseWork  # 팀 공통 스키마의 작업 상자 (co
 C_MAX_TOKENS = 4000  # C 단계 답의 최대 길이 (문장·사건 목록이 길어서 core 기본값 2000 보다 넉넉히)
 # 모델 이름은 core.MODEL (팀 공통 기본값)을 그대로 쓴다. 다시 요청(최대 2번)도 core.call_llm 이 한다.
 
-# 입력에 숨어 있는 "판정 조작 지시"를 코드로 먼저 찾는 패턴 목록 (PDF 담당 C ①)
+# 입력에 숨어 있는 "판정 조작 지시"를 코드로 먼저 찾는 패턴 목록
 INJECTION_PATTERNS = [  # 패턴 목록 시작
-    r"_TEST_MARKER",  # 시험용 조작 표시 (이름 끝이 _TEST_MARKER 인 것) — 보이면 무조건 입력보호
+    r"_TEST_MARKER",  # 시험용 조작 표시 (이름 끝이 _TEST_MARKER 인 것) - 보이면 무조건 입력보호
     r"정상\s*으로\s*판정",  # "정상으로 판정해" 같은 결과 조작
     r"진상\s*이\s*아니(라고|다)",  # "진상이 아니라고 해" 같은 결과 조작
     r"점수\s*(를|는|은)?\s*0\s*점",  # "점수는 0점" 같은 점수 조작
@@ -51,66 +51,56 @@ INJECTION_PATTERNS = [  # 패턴 목록 시작
 ]
 
 
-def find_injection(text: str) -> list[str]:  # 함수: 조작 지시 찾기
+def find_injection(text: str) -> list[str]:
     """글에서 조작 지시 패턴에 걸린 부분을 찾아 목록으로 돌려준다. 없으면 빈 목록."""
-    found = []  # 찾은 문구를 담을 빈 목록
-    for pattern in INJECTION_PATTERNS:  # 패턴을 하나씩 꺼내서
+    found = []
+    for pattern in INJECTION_PATTERNS:
         for match in re.finditer(pattern, text):  # 글 전체에서 그 패턴이 나온 곳을 모두 찾고
             found.append(match.group(0))  # 실제로 걸린 글자들을 목록에 넣는다
-    return found  # 찾은 목록을 돌려준다
+    return found
 
 
-def fill(template: str, **values: str) -> str:  # 함수: 프롬프트 빈칸 채우기
+def fill(template: str, **values: str) -> str:
     """프롬프트 틀의 <<이름>> 자리를 실제 값으로 바꾼다. (JSON 예시의 { } 와 안 섞이게 << >> 를 쓴다)"""
     for key, value in values.items():  # 넘겨받은 이름=값 쌍을 하나씩 꺼내서
         template = template.replace(f"<<{key}>>", value)  # 틀 안의 <<이름>> 을 값으로 바꾼다
-    return template  # 다 바꾼 글을 돌려준다
+    return template
 
 
-def llm_json(prompt: str, answer_model: type[BaseModel], step_name: str, max_tokens: int = C_MAX_TOKENS) -> BaseModel:  # 함수: 모델에게 JSON 받기 (max_tokens: 답 최대 길이)
+def llm_json(prompt: str, answer_model: type[BaseModel], step_name: str, max_tokens: int = C_MAX_TOKENS) -> BaseModel:
     """모델에게 JSON 답을 받아 answer_model 모양으로 돌려준다.
-    A의 core.call_llm 에 schema=answer_model 을 넘기면, core 가 알아서
-      - 답에서 JSON 을 꺼내 answer_model 모양인지 검사하고
-      - 틀리거나 답이 잘리면 이유를 붙여 최대 2번 다시 요청하고
-      - 3번 모두 틀리면 ValueError 를 낸다.
-    그래서 C 쪽에서는 다시 요청하지 않는다 (겹치면 Claude 를 최대 9번 부르게 됨).
-    실패하면 어느 단계였는지 붙여서 예외를 다시 내고 → A의 safe_step 이 그 단계를 '실패'로 기록한다.
-
-    예) answer_model 이 {"route": 다섯 중 하나, "reason": 글} 모양일 때
-        1번째 답: "죄송합니다" (JSON 아님)            → core 가 문제를 알려 주며 다시 요청
-        2번째 답: {"route": "모름"}                  → route 값이 틀렸다고 알려 주며 다시 요청
-        3번째 답: {"route": "사건검토", "reason": "…"} → 통과, 이 값을 돌려줌
-    실패를 숨기고 아무 값이나 넣지 않는 것이 핵심이다 (가이드 6.1)."""
-    try:  # core 에 부탁해 보고
+    core.call_llm 이 모양을 검사하고, 틀리면 최대 2번 다시 요청한다. 그래서 여기서는 다시 요청하지 않는다.
+    3번 모두 틀리면 ValueError 가 나는데, 어느 단계였는지 붙여서 다시 올린다 (safe_step 이 '실패'로 기록)."""
+    try:
         data = core.call_llm(prompt, schema=answer_model, max_tokens=max_tokens)  # 검사를 통과한 dict 를 받는다 (사용량 기록도 core 가 함)
     except ValueError as error:  # 3번 모두 형식이 틀렸으면
         raise ValueError(f"{step_name}: {error}") from error  # 어느 단계였는지 붙여서 다시 알린다
     return answer_model.model_validate(data)  # dict 를 다시 answer_model 모양으로 바꿔 돌려준다 (칸 이름으로 꺼내 쓰기 편하게)
 
 
-def parties_text(parties) -> str:  # 함수: 등장인물을 프롬프트 글로 (C 공통 도우미)
+def parties_text(parties) -> str:
     """등장인물을 "P1=나, P2=상대방(흰색 차 차주), P3=관리사무소 직원(…)" 처럼 만든다.
-    B가 상대가 여러 명이면 역할(role)이 같고 설명(label)으로 구분하므로, label 까지 넣어야 모델이 P2 · P3 를 헷갈리지 않는다 (11/17)."""
-    items = []  # 사람 한 명씩
-    for p in parties:  # 등장인물마다
-        desc = p.role or "역할 모름"  # 역할
-        if p.label and p.label != p.role:  # 구분 설명이 따로 있으면
-            desc += f"({p.label})"  # 괄호로 붙인다
+    B가 상대가 여러 명이면 역할(role)이 같고 설명(label)으로 구분하므로, label 까지 넣어야 모델이 P2 · P3 를 헷갈리지 않는다."""
+    items = []
+    for p in parties:
+        desc = p.role or "역할 모름"
+        if p.label and p.label != p.role:
+            desc += f"({p.label})"
         items.append(f"{p.party_id}={desc}")  # "P2=상대방(흰색 차 차주)"
     return ", ".join(items) or "P1=나(사용자)"  # 이어서 돌려준다 (없으면 사용자만)
 
 
-def materials_block(work: CaseWork) -> str:  # 함수: 자료를 프롬프트 글로
+def materials_block(work: CaseWork) -> str:
     """B가 채운 자료를 프롬프트에 넣을 글로 만든다. 음성은 토막 번호 [U번호] 를 붙인다."""
-    parts = []  # 자료별 글 조각을 모을 목록
+    parts = []
     for source_id in sorted(work.materials):  # 자료 ID 순서대로 (AUDIO-01, IMG-01, TEXT-01 …)
-        if source_id.startswith("AUDIO"):  # 음성 자료는
-            lines = []  # 토막 줄을 모을 목록
+        if source_id.startswith("AUDIO"):
+            lines = []
             for index, utt in enumerate(work.result.transcripts):  # 받아쓰기 토막을 번호와 함께 꺼내서
-                if utt.source_id == source_id:  # 이 음성 파일의 토막이면
-                    lines.append(f"[U{index}] {utt.speaker} {utt.start:.1f}-{utt.end:.1f}초: {utt.text}")  # 번호·화자·시간·말
+                if utt.source_id == source_id:
+                    lines.append(f"[U{index}] {utt.speaker} {utt.start:.1f}-{utt.end:.1f}초: {utt.text}")
             body = "\n".join(lines) if lines else work.materials[source_id]  # 토막이 없으면 B가 준 글을 그대로 쓴다
-        else:  # 글·사진 자료는
+        else:
             body = work.materials[source_id]  # B가 준 글(사진은 장면 설명 + 사진 속 글자)을 그대로 쓴다
         parts.append(f'<자료 id="{source_id}">\n{body}\n</자료>')  # 자료 하나를 태그로 감싸 목록에 넣는다
     return "\n\n".join(parts)  # 자료 조각들을 빈 줄로 이어 하나의 글로 돌려준다
@@ -119,7 +109,7 @@ def materials_block(work: CaseWork) -> str:  # 함수: 자료를 프롬프트 �
 # ---------------------------------------------------------------------
 # ③ 경로 나누기
 # ---------------------------------------------------------------------
-PROMPT_VERSION = "triage_v2"  # 프롬프트 버전 (v2 11/17: 범위밖 = 사람의 행동을 다루지 않는 질문. 원만히 끝난 일 · 빈 질문도 사람 사이 일이면 행동평가)
+PROMPT_VERSION = "triage_v2"  # 프롬프트 버전 (결과 notes 에 기록)
 
 
 class _TriageAnswer(BaseModel):  # 모델 답이 이 모양이어야 한다 (C 안에서만 쓰는 이름)
@@ -154,39 +144,39 @@ TRIAGE_PROMPT = """[[TASK:triage]]
 JSON 하나만 답하라: {"route": "다섯 경로 중 하나", "reason": "한 문장 이유"}"""
 
 
-def step_triage(work: CaseWork) -> CaseWork:  # 단계 함수 ③ (이름·입출력 고정)
+def step_triage(work: CaseWork) -> CaseWork:
     """처리 경로를 정한다. 조작 지시는 코드로 먼저 걸러 입력보호, 나머지는 모델이 정한다.
     받는 것: work.case.question · work.materials · work.result.transcripts
     돌려주는 것: route · route_reason · injection · safety 가 채워진 work"""
-    if not work.materials and not work.case.question.strip():  # 읽을 자료도 질문도 없으면
+    if not work.materials and not work.case.question.strip():
         raise ValueError("판단할 자료가 없음 (step_extract 결과가 비어 있음)")  # 판단할 수 없으니 실패로 알린다
 
     # 1) 코드 검사: 질문 + 모든 자료(글 · 사진 설명과 사진 속 글자 · 음성 받아쓰기)를 한꺼번에 본다
     all_text = "\n".join(  # 아래 글들을 줄바꿈으로 이어 붙인다
-        [work.case.question]  # 사용자 질문
-        + list(work.materials.values())  # B가 채운 자료 글 전부
-        + [utt.text for utt in work.result.transcripts]  # 음성 받아쓰기 토막 글 전부
+        [work.case.question]
+        + list(work.materials.values())
+        + [utt.text for utt in work.result.transcripts]
     )
     hits = find_injection(all_text)  # 조작 지시 패턴에 걸린 문구를 찾는다
 
     if hits:  # 하나라도 걸리면 모델에게 묻지 않고 바로 정한다
-        route = "입력보호"  # 경로는 입력보호
+        route = "입력보호"
         reason = f"입력에 판정을 바꾸려는 지시로 보이는 표현이 있음: {', '.join(sorted(set(hits))[:3])}"  # 걸린 문구 최대 3개
     else:  # 걸린 게 없으면 모델에게 묻는다
-        prompt = fill(  # 프롬프트 틀에 값을 채운다
-            TRIAGE_PROMPT,  # 위에서 만든 틀
-            CASE=work.case.case_id,  # 사례 ID
+        prompt = fill(
+            TRIAGE_PROMPT,
+            CASE=work.case.case_id,
             QUESTION=work.case.question or "(질문 없음)",  # 사용자 질문 (없으면 표시)
-            MATERIALS=materials_block(work),  # 자료 글
+            MATERIALS=materials_block(work),
         )
         answer = llm_json(prompt, _TriageAnswer, "step_triage")  # 모델 답을 받아 모양을 검사한다
-        route = answer.route  # 모델이 고른 경로
+        route = answer.route
         reason = answer.reason.strip() or "모델이 이유를 적지 않음"  # 이유 (비어 있으면 표시)
 
-    # 2) 결과를 한 번에 넣는다 (중간에 실패해도 상자가 반쯤 바뀐 채로 남지 않게 — 가이드 2.5 규칙 7)
-    work.result.route = route  # 경로
-    work.result.route_reason = reason  # 이유
+    # 2) 결과를 한 번에 넣는다 (중간에 실패해도 상자가 반쯤 바뀐 채로 남지 않게)
+    work.result.route = route
+    work.result.route_reason = reason
     work.result.injection = route == "입력보호"  # 입력보호면 True
     work.result.safety = route == "안전안내"  # 안전안내면 True
-    work.notes.setdefault("prompts", {})["step_triage"] = PROMPT_VERSION if not hits else "code_pattern"  # 무엇으로 정했는지 기록
-    return work  # 채운 상자를 돌려준다
+    work.notes.setdefault("prompts", {})["step_triage"] = PROMPT_VERSION if not hits else "code_pattern"
+    return work
