@@ -1,7 +1,9 @@
-"""진상 진단기 화면 (담당 A · UI-00~05) — Streamlit.
+"""진상 진단기 화면. Streamlit 으로 띄운다.
 
-내 컴퓨터에서:  streamlit run app.py --server.address localhost
-키는 환경 변수 ANTHROPIC_API_KEY (음성은 ELEVENLABS_API_KEY) 로 읽는다. 파일에 적지 않는다.
+띄우는 법:
+    streamlit run app.py --server.address localhost
+
+키는 환경 변수 ANTHROPIC_API_KEY 에서 읽고, 음성은 ELEVENLABS_API_KEY 를 쓴다. 키를 파일에 적지 않는다.
 """
 import json, os, re, time
 from datetime import datetime
@@ -14,7 +16,7 @@ from common.schemas import SECTION_KEYS, STEP_NAMES
 from report import render_report
 import theme as ui
 
-THEME = os.environ.get("HOMELEARN_THEME", "office")   # "office" 관리사무소 (기본) · "clean" 깔끔한 앱
+THEME = os.environ.get("HOMELEARN_THEME", "office")   # "office" 는 관리사무소 서류 모양(기본), "clean" 은 깔끔한 앱 모양
 
 st.set_page_config(page_title="진상 진단기", page_icon="🏢", layout="wide")
 ui.apply(THEME)
@@ -34,14 +36,14 @@ def case_ids():
 
 
 def find_question(text: str) -> str:
-    """사용자 글에서 질문 문장(? 로 끝나는 문장)만 골라 이어 붙인다. 없으면 빈 글.
-    시험 사례와 같은 모양: TEXT-01.txt = 글 전체, input.json 의 question = 그중 질문 문장."""
+    """사용자 글에서 ? 로 끝나는 문장만 골라 이어 붙인다. 없으면 빈 글.
+    시험 사례와 모양을 맞추려는 것이다. 시험 사례도 TEXT-01.txt 는 글 전체, input.json 의 question 은 그중 질문 문장이다."""
     sentences = re.split(r"(?<=[.!?。…])\s+|\n+", text.strip())
     return " ".join(s.strip() for s in sentences if s.strip().endswith(("?", "？")))
 
 
 def save_upload(text, images, audio) -> str:
-    """직접 입력한 자료를 my_cases/UPLOAD-시각/ 사례 폴더로 만든다. 글 전체 → TEXT-01.txt"""
+    """직접 입력한 자료로 my_cases/UPLOAD-시각/ 사례 폴더를 만들고 사례 ID 를 돌려준다. 글 전체는 TEXT-01.txt 로 저장한다."""
     question = find_question(text)
     cid = "UPLOAD-" + datetime.now().strftime("%m%d-%H%M%S")
     folder = core.ME / "my_cases" / cid
@@ -60,12 +62,13 @@ def save_upload(text, images, audio) -> str:
 
 
 def run_with_progress(job, label="판독 중…"):
-    """job() (run_case 또는 answer_question) 을 돌리면서 단계가 끝날 때마다 화면에 표시한다."""
+    """job 을 돌리면서 단계가 끝날 때마다 화면에 한 줄씩 표시한다. job 은 run_case 나 answer_question 을 부르는 함수다.
+    run.safe_step 을 잠깐 바꿔 끼워서 단계마다 끼어들고, 끝나면 finally 에서 원래대로 돌려놓는다."""
     box = st.status(label, expanded=True)
     original = run.safe_step
     def watched(step, work):
         t0 = time.time()
-        slot = box.empty()                     # 한 줄을 ⏳ → ✅ 로 바꿔 씀
+        slot = box.empty()                     # 같은 줄을 진행 중 표시에서 결과 표시로 바꿔 쓴다
         slot.write(f"⏳ {STEP_KO.get(step.__name__, step.__name__)} …")
         work = original(step, work)
         s = work.result.step_status.get(step.__name__, "")
@@ -77,7 +80,7 @@ def run_with_progress(job, label="판독 중…"):
     finally:
         run.safe_step = original
     q = run.waiting_question(w)
-    if q:                                      # ⑤ 사용자 답을 기다리며 멈춤
+    if q:                                      # 확인 질문에서 멈췄으면 답을 기다린다고 표시하고 돌려준다
         box.write(f"❓ ⑤ 확인 질문 {q.qa_id} — 답을 기다려요")
         box.update(label="확인 질문이 있어요", state="complete", expanded=False)
         return w
@@ -86,7 +89,7 @@ def run_with_progress(job, label="판독 중…"):
     return w
 
 
-# ───────── 왼쪽: 입력 ─────────
+# 왼쪽 사이드바: 입력
 with st.sidebar:
     st.markdown(ui.brand(THEME), unsafe_allow_html=True)
     core.MEMBER = st.text_input("실행한 사람", value=core.MEMBER if core.MEMBER != "team" else "sieun")
@@ -127,7 +130,7 @@ if work is None:
 r = work.result
 when = st.session_state.get("when", "")
 
-# ───────── ⑤ 확인 질문: 판독을 멈추고 사용자에게 묻는 화면 ─────────
+# 확인 질문 화면: 판독을 멈추고 사용자에게 묻는다
 q = run.waiting_question(work)
 if q:
     answered = [a for a in r.qa if a.status != "대기"]
@@ -143,13 +146,14 @@ if q:
         st.session_state["work"] = run_with_progress(lambda: run.answer_question(work, None if skip else ans),
                                                      "답을 반영해서 이어서 판독 중…")
         st.rerun()
-    ui.html(ui.facts(r.events))             # 지금까지 정리된 사실 (참고)
+    ui.html(ui.facts(r.events))             # 참고로 지금까지 정리된 사실도 보여 준다
     st.stop()
 keys = SECTION_KEYS.get(r.route, list(r.sections))
+# 진상 점수는 위 점수 카드에서 보여 주니 결과 글에서는 뺀다
 sec_keys = [k for k in keys + [k for k in r.sections if k not in keys] if k in r.sections and not (k == "진상점수" and r.diagnoses)]
 temp = sorted(set(work.notes.get("임시버전", [])))
 
-# ───────── 결과 (위: 요약 → 진상 점수 → 사실 → 결과 글) ─────────
+# 결과 화면. 위에서부터 요약, 진상 점수, 사실, 결과 글 순서로 그린다
 parts = [ui.hero(r, THEME, when), ui.steps(r)]
 if r.status == "실패":
     parts.append(ui.failed(r))
@@ -159,12 +163,12 @@ parts += [ui.score(d, r.events) for d in r.diagnoses]
 parts.append(ui.hold(r.withheld))
 parts += [ui.facts(r.events), ui.qa(r.qa), ui.evidence(r.evidence_cards)]
 
-if THEME == "office":                       # 서류 한 장 모양: 전부 한 덩어리로
+if THEME == "office":                       # 관리사무소 모양은 서류 한 장처럼 전부 한 덩어리로 그린다
     if sec_keys:
         parts.append(ui.sections_doc(r, sec_keys))
     parts.append(ui.sign(THEME, when, r.disclaimer))
     ui.html("<div class='jd-doc'>" + "".join(parts) + "</div>")
-else:                                       # 앱 모양: 카드 + 탭
+else:                                       # 앱 모양은 카드 아래에 결과 글을 탭으로 나눈다
     ui.html("".join(parts))
     if sec_keys:
         for tab, k in zip(st.tabs(sec_keys), sec_keys):
@@ -174,7 +178,7 @@ else:                                       # 앱 모양: 카드 + 탭
 if temp:
     st.caption("임시 버전으로 실행한 단계: " + ", ".join(temp))
 
-# ───────── 자세히 ─────────
+# 자세히 보기
 if r.statements:
     with st.expander("문장 정리 (관찰 · 주장 · 감정 · 추정)"):
         st.dataframe([{"ID": s.statement_id, "종류": s.kind, "말한 사람": s.speaker or "-", "문장": s.text, "출처": ", ".join(s.spans)}

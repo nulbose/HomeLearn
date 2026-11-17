@@ -1,25 +1,26 @@
-"""드라이브 test_data → common/cases · common/gold 변환 (가이드 2.7 '노션 칸 → 사례 폴더' 표 그대로).
+"""드라이브에서 받은 test_data 를 common/cases 와 common/gold 로 옮긴다.
 
-    python tools/import_drive.py ~/Downloads/test_data_raw            # 실제로 만들기
-    python tools/import_drive.py ~/Downloads/test_data_raw --dry-run  # 무엇을 할지 보기만
+쓰는 법:
+    python tools/import_drive.py ~/Downloads/test_data_raw            # 실제로 만든다
+    python tools/import_drive.py ~/Downloads/test_data_raw --dry-run  # 무엇을 할지 보기만 한다
 
-입력: 사례마다 폴더 하나 (예: ELEV-04/) 안에 case.csv · 사진 · 음성. 폴더가 몇 겹이어도 case.csv 를 찾아간다.
-  case.csv 칸: id, category, type, scenario_input, dialogue, image, audio, author, label, label_reason, recommended_response …
+입력은 사례마다 폴더 하나(예: ELEV-04/)이고, 안에 case.csv, 사진, 음성이 있다. 폴더가 몇 겹이어도 case.csv 를 찾아간다.
+  case.csv 칸: id, category, type, scenario_input, dialogue, image, audio, author, label, label_reason, recommended_response 등
 
-만드는 것
-  common/cases/{id}/TEXT-01.txt          scenario_input 전체 (사용자 글)
-  common/cases/{id}/IMG-01.jpg …         image 칸의 사진 (여러 장이면 IMG-02 …)
+만드는 파일
+  common/cases/{id}/TEXT-01.txt          scenario_input 전체. 사용자 글이다
+  common/cases/{id}/IMG-01.jpg           image 칸의 사진. 여러 장이면 IMG-02, IMG-03 순서로 붙인다
   common/cases/{id}/AUDIO-01.mp3         audio 칸의 음성
-  common/cases/{id}/input.json           question = 글에서 ? 로 끝나는 문장 (화면 직접 입력과 같은 규칙)
-  common/gold/{id}_AUDIO-01_script.txt   dialogue (입력이 아님. 받아쓰기 채점용, "A:" → "SPK_A:")
-  common/gold/{id}.json                  정답표 뼈대 (label · route). 이미 있으면 덮어쓰지 않음 (--overwrite-gold 로 덮어씀)
+  common/cases/{id}/input.json           question 은 글에서 ? 로 끝나는 문장. 화면에서 직접 입력할 때와 같은 규칙이다
+  common/gold/{id}_AUDIO-01_script.txt   dialogue. 입력이 아니라 받아쓰기 채점용이고, "A:" 를 "SPK_A:" 로 바꿔 둔다
+  common/gold/{id}.json                  정답표 뼈대(label, route). 이미 있으면 덮어쓰지 않고, --overwrite-gold 를 주면 덮어쓴다
 """
 import argparse, csv, json, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # 저장소 폴더
 sys.path.insert(0, str(ROOT))
-from common.schemas import LABEL_TO_ROUTE               # 노션 라벨 → route
+from common.schemas import LABEL_TO_ROUTE               # 노션 라벨을 경로 이름으로 바꾸는 표
 
 IMG_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 AUDIO_EXT = {".mp3", ".wav", ".m4a"}
@@ -27,7 +28,7 @@ ID_RE = re.compile(r"^[A-Z]+-\d{2}$")
 
 
 def find_question(text: str) -> str:
-    """? 로 끝나는 문장만 이어 붙인다 (app.py 와 같은 규칙)."""
+    """? 로 끝나는 문장만 이어 붙인다. app.py 와 같은 규칙이다."""
     sentences = re.split(r"(?<=[.!?。…])\s+|\n+", text.strip())
     return " ".join(s.strip() for s in sentences if s.strip().endswith(("?", "？")))
 
@@ -55,7 +56,7 @@ def pick_files(folder: Path, names: list[str], exts: set) -> tuple[list[Path], l
 
 
 def script_lines(dialogue: str) -> str:
-    """'A: 말' → 'SPK_A: 말' (가이드 2.7 음성 정답 대본 형식)."""
+    """'A: 말' 을 'SPK_A: 말' 로 바꾼다. 음성 정답 대본 형식이다."""
     out = []
     for line in (dialogue or "").replace("\r\n", "\n").split("\n"):
         line = line.strip()
@@ -72,7 +73,7 @@ def gold_skeleton(cid: str, row: dict) -> dict:
         "target_party": None, "scripted_answers": {}, "statements": [], "expected_qa": [],
         "expected_chunk_ids": [], "forbidden_claims": [], "diagnoses": [], "expected_withheld": [],
         "expected_requirements": [], "expected_conflicts": [],
-        "notion": {k: v for k, v in row.items() if k and k not in known and v},   # 라벨 이유 · 권장 대응 등 참고용
+        "notion": {k: v for k, v in row.items() if k and k not in known and v},   # 라벨 이유, 권장 대응 같은 나머지 칸은 참고용으로 남긴다
         "todo": "statements · scripted_answers · expected_requirements 는 D 요건표 이름에 맞춰 채우기",
     }
 
@@ -138,7 +139,7 @@ def main():
 
         out = cases_dir / cid
         if out.exists():
-            shutil.rmtree(out)                       # 드라이브가 최신 → 사례 폴더는 새로 만든다
+            shutil.rmtree(out)                       # 드라이브 쪽이 최신이라 사례 폴더는 지우고 새로 만든다
         out.mkdir(parents=True)
         (out / "TEXT-01.txt").write_text(text.replace("\r\n", "\n"), encoding="utf-8")
         for name, p in plan[1:]:

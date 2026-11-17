@@ -1,8 +1,10 @@
-"""화면 꾸밈 (담당 A) — 색 · 글꼴 · 카드 모양만 정한다. 판독 기능과는 상관없다.
+"""화면의 색, 글꼴, 카드 모양만 정한다. 판독 기능과는 상관없다.
 
+글꼴은 인터넷에서 받지 않고 컴퓨터에 있는 글꼴을 쓴다. 시연 중에 인터넷이 끊겨도 모양이 같게 하려는 것이다.
+
+쓰는 법:
     import theme as ui
-    ui.apply("clean")        # "clean" = 깔끔한 앱,  "office" = 관리사무소
-글꼴은 인터넷에서 받지 않고 컴퓨터에 있는 글꼴을 쓴다 (시연 중 인터넷이 끊겨도 같은 모양).
+    ui.apply("clean")        # "clean" 은 깔끔한 앱, "office" 는 관리사무소 모양
 """
 from html import escape
 
@@ -34,11 +36,11 @@ def _h(x):
 
 
 def html(s: str):
-    """여러 줄 HTML 을 한 줄로 이어서 그린다 (줄 앞 띄어쓰기가 코드 블록으로 바뀌는 것을 막음)."""
+    """여러 줄 HTML 을 한 줄로 이어서 그린다. 줄 앞에 띄어쓰기가 있으면 마크다운이 코드 블록으로 바꿔 버려서 그렇다."""
     st.markdown("".join(line.strip() for line in s.splitlines()), unsafe_allow_html=True)
 
 
-# ───────────────────────── 공통 모양 ─────────────────────────
+# 두 테마가 같이 쓰는 모양
 BASE = f"""
 .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button,
 .stApp [data-baseweb="tab"], .stApp summary p, .stApp [data-testid="stMetricValue"] {{font-family:{SANS};}}
@@ -72,7 +74,7 @@ BASE = f"""
 @media (max-width:720px){{.jd-score{{grid-template-columns:1fr !important}}}}
 """
 
-# ───────────────────────── ① 깔끔한 앱 ─────────────────────────
+# 깔끔한 앱 테마
 CLEAN = BASE + """
 :root{--bg:#F3F5F9;--card:#fff;--ink:#141824;--sub:#6B7385;--line:#E6E9F0;--accent:#3B5BDB;--soft:#EEF2FF}
 .stApp{background:var(--bg)}
@@ -122,7 +124,7 @@ CLEAN = BASE + """
 .jd-foot{color:var(--sub);font-size:12.5px;margin-top:6px}
 """
 
-# ───────────────────────── ② 관리사무소 ─────────────────────────
+# 관리사무소 테마
 OFFICE = BASE + f"""
 :root{{--bg:#EFEBE2;--paper:#FFFDF8;--ink:#1F2A24;--sub:#5F6B63;--line:#CFC6B4;--green:#1E5A43;--green2:#2C7A5B;--red:#C8102E}}
 .stApp{{background:var(--bg)}}
@@ -197,7 +199,7 @@ THEMES = {
 ORG = "HomeLearn"
 SEC_NAME = {"상대방관점": "상대방 관점", "대응요령": "대응 요령", "참고근거": "참고 근거", "확인된사실": "확인된 사실",
             "미확인주장": "확인 안 된 주장", "검토할점": "검토할 점", "진상점수": "진상 점수"}
-# 흐름도 번호에 맞춘 진행 표시 (② ~ ⑩)
+# 진행 표시 칸. 번호는 흐름도의 단계 번호와 맞춘다
 FLOW = [("②", "자료 읽기", ["step_extract"]), ("③", "경로 나누기", ["step_triage"]),
         ("④", "상황 정리", ["step_statements", "step_events"]), ("⑤", "확인 질문", ["step_ask"]),
         ("⑥", "근거 찾기", ["step_evidence"]), ("⑦⑧", "판정 · 결과 작성", ["step_write"])]
@@ -247,7 +249,8 @@ def hero(r, name, when="", heading=None):
 
 
 def steps(r, names=None, waiting=False):
-    """흐름도 ② ~ ⑩ 진행 표시. 여러 단계를 묶은 칸은 가장 나쁜 상태를 보여 준다. waiting=True 면 ⑤ 를 '지금' 으로."""
+    """진행 표시 칸을 만든다. 여러 단계를 묶은 칸은 그중 가장 나쁜 상태를 보여 준다.
+    waiting=True 면 확인 질문 칸을 지금 하는 중으로 표시한다."""
     rank = {"실패": 3, "미구현": 2, None: 2, "성공": 1, "건너뜀": 0}
     chips = []
     for no, label, ss in FLOW:
@@ -324,7 +327,7 @@ def evidence(cards):
 
 
 def sections_doc(r, keys):
-    """관리사무소 모양: 결과 글을 탭 대신 번호 붙은 문단으로. 안내 경로는 문단 하나."""
+    """관리사무소 모양에서 결과 글을 탭 대신 번호 붙은 문단으로 그린다. 안내 경로면 문단 하나만 쓴다."""
     if keys == ["안내"]:
         return "<div class='jd-card'><h3>안내</h3><div class='jd-stop'><ul>" + "".join(f"<li>{_h(x)}</li>" for x in r.sections["안내"]) + "</ul></div></div>"
     out = ["<div class='jd-card'><h3>안내 내용</h3>"]
@@ -335,7 +338,7 @@ def sections_doc(r, keys):
 
 
 def question(q, round_no, max_rounds, answered=()):
-    """확인 질문 카드 (답하는 칸 · 버튼은 app.py 의 Streamlit 입력칸)."""
+    """확인 질문 카드를 만든다. 답을 적는 칸과 버튼은 app.py 에서 Streamlit 입력칸으로 따로 붙인다."""
     prev = "".join(f"<div class='jd-prev'>앞 질문 {_h(a.qa_id)} · {_h(a.question)} → {_h(a.answer or '건너뜀')}</div>" for a in answered)
     return (f"<div class='jd-q'><div class='meta'>⑤ 확인 질문 {_h(q.qa_id)} · {round_no} / 최대 {max_rounds}</div>"
             f"<div class='ask'>{_h(q.question)}</div>"

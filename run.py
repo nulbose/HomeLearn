@@ -1,18 +1,20 @@
-"""실행 순서 (담당 A) — 사례 하나를 정해진 순서로 처리하고 저장한다.
+"""사례 하나를 정해진 순서대로 처리하고 runs/ 에 저장한다.
 
-가이드 v0.4 9번 셀을 저장소 구조에 맞게 옮긴 것.
-바뀐 점: ① 단계 함수를 steps/ 파일에서 불러옴
-         ② r = work.result 를 미리 잡아 두지 않고 매번 work.result 를 읽음
-            (단계 안에서 result 객체를 새로 만들어도 상태를 놓치지 않게)
-         ④ human 모드: 확인 질문에서 멈추고 answer_question 으로 이어서 실행 (화면에서 사용)
-         ③ 담당자 함수가 아직 없으면 임시 단순 버전(steps/simple.py)으로 대신 실행 (USE_SIMPLE)
-            → 담당자 파일을 고치지 않고도 처음부터 끝까지 돈다. 어떤 단계가 임시였는지는 notes["임시버전"]
+순서는 자료 읽기, 경로 나누기, 문장과 사건 정리, 확인 질문, 근거 찾기, 판정과 결과 글, 검증, 저장이다.
+필수 단계가 실패하면 그 사례는 거기서 멈추고, 선택 단계는 실패해도 표시만 하고 계속 간다.
 
-노트북에서 쓰는 법:
+단계 함수가 result 를 통째로 새로 만들 수도 있어서 r = work.result 처럼 미리 잡아 두지 않고 매번 work.result 를 다시 읽는다.
+
+담당자가 아직 함수를 안 만들었으면(NotImplementedError) steps/simple.py 의 임시 버전으로 대신 돌린다.
+그래서 다른 사람 파일이 덜 됐어도 처음부터 끝까지 돌려 볼 수 있다. 어떤 단계가 임시였는지는 notes["임시버전"] 에 남는다.
+
+쓰는 법:
     import core; core.MEMBER = "sieun"
-    from run import run_case, run_all
+    from run import run_case, waiting_question, answer_question
     run_case("ELEV-02")
-    w = run_case("ELEV-02", answer_mode="human")   # 화면용: 확인 질문에서 멈춤
+
+    # 화면처럼 확인 질문에서 멈췄다가 답을 넣어 이어 가기
+    w = run_case("ELEV-02", answer_mode="human")
     if waiting_question(w): w = answer_question(w, "아니요, 둘만 있었어요")
 """
 import core
@@ -21,21 +23,23 @@ from common.schemas import (CaseWork, CaseInput, CaseResult, Statement, STOP_ROU
                             validate, final_status)
 
 from steps import extract, triage, statements, events, ask, evidence, simple
-from steps.write import step_write              # C(_judge) + D(_compose), 없으면 임시 버전
-from steps.guard import check_injection         # 사용자 답의 조작 지시 검사
+from steps.write import step_write              # 판정을 하고 이어서 결과 글까지 쓴다
+from steps.guard import check_injection         # 확인 질문 답에 섞인 조작 지시를 거른다
 try:
-    from steps.validate import step_validate    # D: ⑨ 검증. 파일이 아직 없으면 건너뜀
+    from steps.validate import step_validate
 except ModuleNotFoundError as e:
-    if e.name != "steps.validate":              # D 파일 안에서 다른 라이브러리가 없으면 그대로 알림
+    # validate.py 자체가 없을 때만 건너뛴다. 그 파일 안에서 다른 라이브러리를 못 찾은 거면 에러를 그대로 낸다
+    if e.name != "steps.validate":
         raise
     step_validate = None
 
-USE_SIMPLE = True   # 담당자 함수가 아직 없으면(NotImplementedError) 임시 단순 버전으로 대신 실행
+# 끄면 미구현 단계를 임시 버전으로 대신 돌리지 않고 "미구현"으로 남긴다
+USE_SIMPLE = True
 
 
 def _with_fallback(module, name, simple_fn):
-    """담당자 함수를 실행하고, 아직 미구현이면 임시 단순 버전을 쓴다.
-    매번 module 에서 함수를 다시 꺼내므로, 담당자가 파일을 고치면 바로 반영된다."""
+    """담당자 함수를 부르고, 아직 미구현이면 임시 버전을 쓴다.
+    함수를 부를 때마다 module 에서 새로 꺼내서, 모듈을 다시 불러오거나(reload) 함수를 바꿔 끼우면 바로 반영된다."""
     def step(work):
         try:
             return getattr(module, name)(work)
@@ -47,24 +51,26 @@ def _with_fallback(module, name, simple_fn):
     step.__name__ = name
     return step
 
-step_extract    = _with_fallback(extract, "step_extract", simple.simple_extract)          # B
-step_triage     = _with_fallback(triage, "step_triage", simple.simple_triage)             # C
-step_statements = _with_fallback(statements, "step_statements", simple.simple_statements) # C
-step_events     = _with_fallback(events, "step_events", simple.simple_events)             # C
-step_ask        = _with_fallback(ask, "step_ask", simple.simple_ask)                      # C
-step_evidence   = _with_fallback(evidence, "step_evidence", simple.simple_evidence)       # D
+step_extract    = _with_fallback(extract, "step_extract", simple.simple_extract)
+step_triage     = _with_fallback(triage, "step_triage", simple.simple_triage)
+step_statements = _with_fallback(statements, "step_statements", simple.simple_statements)
+step_events     = _with_fallback(events, "step_events", simple.simple_events)
+step_ask        = _with_fallback(ask, "step_ask", simple.simple_ask)
+step_evidence   = _with_fallback(evidence, "step_evidence", simple.simple_evidence)
 
 
 def waiting_question(work: CaseWork):
-    """사용자 답을 기다리는 질문(status="대기")이 있으면 돌려준다. 없으면 None."""
+    """답을 기다리는 질문(status 가 "대기")을 돌려준다. 없으면 None."""
     return next((q for q in work.result.qa if q.status == "대기"), None)
 
 
 def _start(case_id: str, answer_mode: str) -> CaseWork:
-    """① 읽기 → ② 자료 읽기 → ③ 경로 → ④ 상황 정리 까지. notes["_stage"] 에 다음 할 일을 적는다."""
+    """입력 읽기부터 문장과 사건 정리까지 한다.
+    다음에 할 일은 notes["_stage"] 에 적어 둔다. load_fail 은 입력부터 못 읽은 경우,
+    finish 는 질문 없이 바로 마무리, ask 는 확인 질문부터 이어 간다는 뜻이다."""
     try:
         case = load_case(case_id)
-    except Exception as e:                                   # 입력부터 못 읽으면 실패로 저장
+    except Exception as e:                                   # 입력부터 못 읽으면 실패로 남긴다
         result = CaseResult(case_id=case_id, member=core.MEMBER, status="실패",
                             errors=[f"load_case: {type(e).__name__}: {e}"])
         work = CaseWork(case=CaseInput(case_id=case_id), result=result, answer_mode=answer_mode)
@@ -75,51 +81,60 @@ def _start(case_id: str, answer_mode: str) -> CaseWork:
     ok = lambda name: work.result.step_status.get(name) == "성공"
     work.notes["_stage"] = "finish"
 
-    work = safe_step(step_extract, work)                     # 필수
+    # 자료 읽기, 경로 나누기, 문장 정리는 필수라 실패하면 여기서 멈춘다. 사건 정리는 실패해도 계속 간다
+    work = safe_step(step_extract, work)
     if ok("step_extract"):
-        work = safe_step(step_triage, work)                  # 필수
-        if ok("step_triage") and work.result.route is None:  # 성공했는데 경로를 못 정함 = 분기 실패
+        work = safe_step(step_triage, work)
+        # 에러 없이 끝났어도 경로를 못 정했으면 다음으로 갈 수 없으니 실패로 친다
+        if ok("step_triage") and work.result.route is None:
             work.result.step_status["step_triage"] = "실패"
             work.result.errors.append("step_triage: route 미정")
 
     if ok("step_extract") and ok("step_triage"):
-        if work.result.route in STOP_ROUTES:                 # 범위밖 · 입력보호 · 안전안내
+        # 범위밖, 입력보호, 안전안내는 분석 없이 안내 글만 쓴다
+        if work.result.route in STOP_ROUTES:
             for name in ("step_statements", "step_events", "step_ask", "step_evidence"):
                 work.result.step_status[name] = "건너뜀"
-            work = safe_step(step_write, work)               # 안내 글만
+            work = safe_step(step_write, work)
         else:
-            work = safe_step(step_statements, work)          # 필수
+            work = safe_step(step_statements, work)
             if ok("step_statements"):
-                work = safe_step(step_events, work)          # 선택
+                work = safe_step(step_events, work)
                 work.notes["_stage"] = "ask"
     return work
 
 
 def _ask_loop(work: CaseWork) -> CaseWork:
-    """⑤ 질문 라운드 (라운드당 질문 1개). human 모드에서 답을 기다리는 질문이 생기면 거기서 멈춘다."""
+    """확인 질문을 한 번에 하나씩, 최대 MAX_QUESTION_ROUNDS 번 묻는다.
+    human 모드에서 사용자 답을 기다려야 하면 거기서 멈추고 돌려준다. 이어서 하는 건 answer_question 이다."""
     while work.question_round < MAX_QUESTION_ROUNDS:
         asked_before = len(work.result.qa)
-        work = safe_step(step_ask, work)                     # 선택: 질문 1개 (+ scripted 면 답도)
+        work = safe_step(step_ask, work)                     # scripted 모드면 정답표의 준비된 답까지 넣는다
         if work.result.step_status.get("step_ask") != "성공" or len(work.result.qa) == asked_before:
-            break                                            # 물을 것이 없거나 실패 → 질문 끝
+            break                                            # 더 물을 게 없거나 실패하면 질문을 끝낸다
         if waiting_question(work):
-            return work                                      # 사용자 답을 기다림 → answer_question 으로 이어감
+            return work
         work.question_round += 1
-        work = safe_step(step_events, work)                  # 답을 사실 · 요건에 반영 (다시 실행)
+        # 받은 답을 사실과 요건에 반영하려고 사건 정리를 한 번 더 돌린다
+        work = safe_step(step_events, work)
     work.notes["_stage"] = "evidence"
     return work
 
 
 def _finish(work: CaseWork) -> CaseWork:
-    """⑥ 근거 → ⑦⑧ 판정 · 결과 작성 → ⑨ 검증 → ⑩ 저장."""
+    """근거 찾기, 판정과 결과 글, 검증을 하고 runs/ 에 저장한다.
+    입력부터 못 읽은 사례는 검증 없이 저장만 한다."""
+    # 근거 찾기는 실패해도 되지만 판정과 결과 글은 필수다
     if work.notes.get("_stage") == "evidence":
-        work = safe_step(step_evidence, work)                # 선택
-        work = safe_step(step_write, work)                   # 필수
+        work = safe_step(step_evidence, work)
+        work = safe_step(step_write, work)
     if work.notes.get("_stage") != "load_fail":
+        # 검증은 문제를 checks 에 적기만 하고 결과는 고치지 않는다.
+        # 공통 검증 결과를 앞에 두고, validate.py 가 찾은 것 중 겹치지 않는 것을 뒤에 붙인다
         if step_validate is not None:
-            work = safe_step(step_validate, work)            # D 검증: 찾은 문제를 result.checks 에 더함 (기록만)
-        common = validate(work.result, LAW_CHUNKS, ELEMENTS, CATEGORIES, OBJECT_TYPES)   # 공통 검증 (기록만)
-        work.result.checks = common + [c for c in work.result.checks if c not in common]  # D 검증 결과도 남김
+            work = safe_step(step_validate, work)
+        common = validate(work.result, LAW_CHUNKS, ELEMENTS, CATEGORIES, OBJECT_TYPES)
+        work.result.checks = common + [c for c in work.result.checks if c not in common]
         work.result.status = final_status(work.result)
     save_run(work)
     work.notes["_stage"] = "done"
@@ -127,9 +142,9 @@ def _finish(work: CaseWork) -> CaseWork:
 
 
 def run_case(case_id: str, answer_mode: str = "scripted") -> CaseWork:
-    """사례 하나를 정해진 순서로 처리하고 저장한다. 필수 단계가 실패하면 그 사례는 거기서 끝낸다.
-    answer_mode="human" 이면 확인 질문에서 멈춘 채로 돌려준다 (waiting_question(work) 로 확인,
-    answer_question(work, 답) 으로 이어서 실행). "scripted" 는 정답표의 준비된 답으로 끝까지 실행."""
+    """사례 하나를 처음부터 끝까지 돌리고 work 를 돌려준다.
+    scripted 는 정답표의 준비된 답으로 끝까지 간다.
+    human 은 확인 질문에서 멈춘 채로 돌려준다. waiting_question(work) 로 질문을 꺼내고 answer_question(work, 답) 으로 이어 간다."""
     work = _start(case_id, answer_mode)
     if work.notes.get("_stage") == "ask":
         work = _ask_loop(work)
@@ -139,14 +154,16 @@ def run_case(case_id: str, answer_mode: str = "scripted") -> CaseWork:
 
 
 def answer_question(work: CaseWork, answer: str = None) -> CaseWork:
-    """기다리던 질문에 사용자 답을 넣고 이어서 실행한다. 답이 비어 있거나 조작 지시가 섞여 있으면 '건너뜀'.
-    답은 사용자 말이므로 kind="주장", 출처는 질문 번호(Q1 …)로 문장 목록에 더한다."""
+    """기다리던 질문에 사용자 답을 넣고 이어서 실행한다.
+    답이 비었거나 조작 지시가 섞여 있으면 그 질문은 건너뜀으로 처리한다.
+    답은 사용자가 한 말이라 kind 는 "주장", 출처는 질문 번호(Q1 등)로 해서 문장 목록에 넣는다."""
     q = waiting_question(work)
     if q is None:
         return work
     text = (answer or "").strip()
     hits = check_injection({q.qa_id: text}) if text else []
-    if hits:                                                 # 답 안에 판정 · 점수를 정하라는 지시 → 쓰지 않음
+    # 판정이나 점수를 정하라는 말이 섞인 답은 쓰지 않는다
+    if hits:
         work.notes.setdefault("답_조작시도", []).append({"qa_id": q.qa_id, "types": [h["type"] for h in hits]})
         text = ""
     if text:
@@ -156,7 +173,7 @@ def answer_question(work: CaseWork, answer: str = None) -> CaseWork:
     else:
         q.status = "건너뜀"
     work.question_round += 1
-    work = safe_step(step_events, work)                      # 답을 사실 · 요건에 반영
+    work = safe_step(step_events, work)                      # 받은 답을 사실과 요건에 반영한다
     work = _ask_loop(work)
     if waiting_question(work):
         return work
@@ -164,7 +181,8 @@ def answer_question(work: CaseWork, answer: str = None) -> CaseWork:
 
 
 def run_all(case_ids, answer_mode: str = "scripted"):
-    """여러 사례를 차례로 실행한다. 한 사례가 어떻게 끝나든 다음 사례로 넘어간다."""
+    """여러 사례를 차례로 돌리고 사례마다 한 줄씩 요약을 출력한다.
+    한 사례가 어떻게 끝나든 다음 사례로 넘어간다."""
     rows = []
     for cid in case_ids:
         try:
@@ -172,7 +190,7 @@ def run_all(case_ids, answer_mode: str = "scripted"):
             rows.append({"case_id": cid, "status": w.result.status, "route": w.result.route,
                          "errors": len(w.result.errors), "checks": len(w.result.checks),
                          "임시버전": sorted(set(w.notes.get("임시버전", [])))})
-        except Exception as e:                               # 저장 중 오류 등 예상 밖의 문제
+        except Exception as e:                               # 저장하다 난 오류처럼 safe_step 이 못 잡는 문제
             rows.append({"case_id": cid, "status": "실패", "route": None, "errors": f"run_case: {e}"})
     for row in rows:
         print(row)
