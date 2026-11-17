@@ -9,7 +9,17 @@
     "P2": "문밖 인물(신원 미상, 위층 주민으로 추정)"
   },
   "scripted_answers": {
-    "source_identified": "위층인 것 같은데 직접 확인하지는 못했어요."
+    "source_identified": "위층인 것 같은데 직접 확인하지는 못했어요.",
+    "threat_content": "\"한 번만 더 신고하면 가만두지 않겠다\"고 했어요. 녹음했어요.",
+    "threat_received": "문 너머로 직접 들었어요.",
+    "insult_words": "욕은 하지 않았어요.",
+    "witnesses": "다른 사람이 들었는지는 모르겠어요.",
+    "target_identified": "관리사무소에 신고한 집이 여기냐고 하면서 저희 집에 대고 한 말이에요.",
+    "post_content": "채팅방이나 게시판에 올린 글은 없어요.",
+    "post_place": "채팅방이나 게시판에 올린 글은 없어요.",
+    "harm_detail": "밤 11시쯤 쿵쿵거리는 소리 때문에 불편했어요.",
+    "occur_times": "어젯밤 11시쯤이었어요.",
+    "noise_type": "쿵쿵거리는 소리였어요."
   },
   "statements": [
     {
