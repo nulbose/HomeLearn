@@ -3,6 +3,7 @@
 하는 일: 사건(result.events)마다 법령 조문(core.LAW_CHUNKS)에서 관련 조문을 골라
          근거 카드(result.evidence_cards)를 만든다.
 v0.1 방식: 모델(LLM)을 부르지 않는다. BM25 낱말 검색 + 분야 힌트 가산점만 쓴다.
+v0.2 1차(11/17): 따름 항 낮추기 · 낮은 카드 보류 · 질의 무게 · RRF(dense) 선택 — 여전히 모델 호출 없음.
          → 비용 0, 같은 입력이면 늘 같은 카드.
 시작점: steps/simple.py 의 simple_evidence() · _tok() 를 복사해 와서 고침 (원본은 손대지 않음).
 
@@ -18,7 +19,8 @@ from common.schemas import CaseWork, EvidenceCard  # 1-3. 공통 데이터 모�
 
 
 # %% 2. 상수 (숫자·표는 모두 여기 한 곳에만)
-EVIDENCE_VERSION = "v0.1"   # 2-1. 이 단계의 버전 (notes["prompts"] 에 남김)
+EVIDENCE_VERSION = "v0.2-2"  # 2-1. 이 단계의 버전 (notes["prompts"] 에 남김). v0.2 1차: 따름 항 · 보류 · 질의 무게
+                             #      v0.2-2: 넓히기 "관리사무소·관리실 → 관리주체" 추가
 
 TOP_K = 3                   # 2-2. 사건마다 고를 조문 수.
                             #      judge 프롬프트가 길어지지 않으면서, 시험표에서 기대 조문이
@@ -61,6 +63,8 @@ FIELD_HINTS = [
      "prefixes": ["동물보호법", "동물보호법시행규칙"]},
     {"words": ["도난", "도둑", "훔"],
      "prefixes": ["형법-329"]},
+    {"words": ["파손", "손괴", "흠집", "긁힌", "긁힘", "긁혀", "찌그러", "깨진"],   # 11/17 재물손괴 (분류가 OTHER 여도 걸림)
+     "prefixes": ["형법-366"]},
 ]
 
 # ⚠ 시험표 기준으로 만든 표, 과적합 위험 — v0.2에서 모델 판단으로 대체 예정
@@ -72,7 +76,8 @@ QUERY_EXPAND = [
     (["욕", "막말", "개념 없", "개념없"],                 "모욕 공연히"),
     (["긁어", "긁겠", "부숴", "부수겠", "죽여", "죽이겠", "가만 안", "가만두지", "두고 보자", "해코지"],
                                                          "협박"),
-    (["찌그러", "부서", "부숴", "깨뜨", "깨져", "망가", "파손", "흠집"],
+    (["찌그러", "부서", "부숴", "깨뜨", "깨져", "망가", "파손", "흠집", "긁힌", "긁힘", "긁혀", "긁혔",
+      "찍힌 자국", "찍힘 자국", "찌그러진", "금이 가", "깨진"],                       # 11/17 긁힌 자국 · 찍힘 추가
                                                          "재물 손괴 효용"),
     (["채팅방", "단톡", "카톡", "게시판", "올리", "올려", "퍼뜨"],
                                                          "정보통신망 공공연하게 명예 훼손 비방"),
@@ -87,9 +92,40 @@ QUERY_EXPAND = [
                                                          "등록대상동물 동물 목줄 안전조치"),
     (["오줌", "소변", "똥", "대변", "배변", "배설"],          "배설물 즉시 수거"),
     (["이사", "이삿짐"],                                   "공용부분 임시로 사용 적재"),
+    # 생활 말 → 법률 말 일반 규칙, 11/17 보람 결정: 조문은 "관리사무소"가 아니라 "관리주체"로 씀
+    # 관리사무소에 "알리거나 요청한" 절차가 있을 때만 넓힘 (왼쪽이 낱말 목록 두 개 = 두 목록에서 하나씩 다 있어야 함).
+    # 이유: "관리실 앞에 이중주차"처럼 관리사무소가 장소로만 나오는 짧은 문장에서 관리주체 조항이
+    #       소방·주차 조문을 밀어냄 (11/17 확인).
+    ([["관리사무소", "관리실"], ["연락", "알리", "알렸", "전화", "신고", "요청", "전달", "민원", "항의"]],
+                                                         "관리주체"),
 ]
 
 AUTHORITY_OK = ("법령", "판례", "계약·규약", "행정기준", "참고")   # 2-8. schemas 의 AUTHORITY 값들
+
+# 2-9. 따름 항 낮추기 (v0.2 1차, 11/17): "제1항의 죄"·"제1항의 형과 같다"·"몰수"처럼 앞 항에 기대는 항
+#      (존속 · 반의사불벌 · 몰수 등)은 점수를 낮추고, 같은 조의 기본 항(①)을 그 점수까지 올린다.
+#      이유: PARK-01 협박 사건에서 기본 협박(283조 ①) 대신 존속협박(②)·반의사불벌(③)이 카드가 됨.
+#      "제1항에 따른 층간소음"처럼 앞 항을 가리키기만 하는 항(공주법 20조 ② 등)은 해당 안 됨.
+FOLLOW_RE = re.compile(r"(제\d+항|전항)[^.]{0,15}?의\s*(죄|형)|몰수")
+FOLLOW_PENALTY = 0.5        #      따름 항 점수에 곱하는 값
+
+# 2-10. 보류 기준 (v0.2 1차): 2·3등 카드 점수가 1등의 HOLD_RATIO 미만이면 relevance "보류".
+#       보류 카드는 judge·compose·채점(정밀도)에서 빠짐. 1등은 늘 쓰임.
+#       train runs 10개 재실행 비교(11/17): 0 → 0.5 에서 정밀도 0.456 → 0.514, 재현율 그대로.
+#       0.6 이면 PARK-01 협박(283조 ①)이 보류로 빠져 재현율 0.833 → 0.750.
+HOLD_RATIO = 0.5
+
+# 2-11. 질의 무게 (v0.2 1차)
+SUMMARY_WEIGHT = 1          #       요약을 몇 번 넣을지. 2로 해 봤지만 넓히기를 요약에서만 찾게 바꾼 뒤로는
+                            #       1이 더 좋았음 (train 재현율 0.833 vs 2일 때도 0.833, 정밀도 0.514 vs 0.486).
+EXPAND_WEIGHT = 3           #       넓히기로 덧붙인 법률 말("협박" 등)을 몇 번 넣을지. 법률 말이 조문과 바로 닿는
+                            #       가장 정확한 신호인데, 긴 질의에서는 "차를"·"차주" 같은 2글자 조각에 묻힘 (PARK-01 E2).
+                            #       1이면 train 재현율 0.667, 2~4는 0.833 으로 같아 가운데 3으로 둠.
+
+# 2-12. dense(임베딩) 섞기 — 기본은 끔. 켜면 BM25 순위와 dense 순위를 RRF 로 섞음.
+#       점수 = 1/(RRF_K + BM25 순위) + 1/(RRF_K + dense 순위). dense 를 못 쓰면(패키지·색인 없음) BM25 만.
+USE_DENSE = False
+RRF_K = 60
 
 
 # %% 3. 낱말 자르기 (simple.py 의 _tok 을 복사)
@@ -120,11 +156,32 @@ def _index():
 # %% 5. 보조 함수
 def _query(e) -> str:
     """사건 하나에서 검색 질의 글을 만든다: 요약 + 분류 + 행동 종류 + 사실 값들."""
-    parts = [e.summary, e.category, *e.act_types]                   # 5-1. 요약 · 분류 · 행동
+    parts = [*[e.summary] * SUMMARY_WEIGHT, e.category, *e.act_types]   # 5-1. 요약(무게 SUMMARY_WEIGHT) · 분류 · 행동
     parts += [str(f.value) for f in e.facts.values() if f.value]    # 5-2. 사실 값 (원문)
     text = " ".join(p for p in parts if p)
-    extra = [law for lives, law in QUERY_EXPAND if any(w in text for w in lives)]   # 5-2-1. 낱말 넓히기
+    extra = [law for law, n in _extras(e, weighted=True) for _ in range(n)]   # 5-2-2. 법률 말은 정한 횟수만큼
     return " ".join([text, *extra])
+
+def _head(e) -> str:
+    """넓히기·분야 힌트를 찾을 글: 요약 · 분류 · 행동 종류만.
+    사실 값에서는 찾지 않음: "파손이나 흔적이 확인되지 않음"처럼 부정문이 많아
+    PARK-02 에서 재물손괴가 1등이 됐음 (11/17)."""
+    return " ".join(p for p in [e.summary, e.category, *e.act_types] if p)
+
+def _extras(e, weighted: bool = False) -> list:
+    """낱말 넓히기(2-7)로 덧붙일 법률 말 목록.
+    표의 한 줄은 (생활 말들, 법률 말) 또는 (생활 말들, 법률 말, 넣을 횟수). 횟수가 없으면 EXPAND_WEIGHT.
+    생활 말들이 [[…], […]] 처럼 목록 여러 개면, 목록마다 하나씩 모두 있어야 넓힘.
+    weighted=True 면 [(법률 말, 횟수)], 아니면 [법률 말]."""
+    head = _head(e)
+    out = []
+    for row in QUERY_EXPAND:
+        lives, law = row[0], row[1]
+        n = row[2] if len(row) > 2 else EXPAND_WEIGHT
+        groups = lives if lives and isinstance(lives[0], list) else [lives]   # 10-1. 목록 하나면 그대로
+        if all(any(w in head for w in g) for g in groups):                  # 10-2. 목록마다 하나 이상 있으면
+            out.append((law, n) if weighted else law)
+    return out
 
 def _hint_prefixes(query: str) -> list[str]:
     """질의에 분야 낱말이 있으면 그 분야의 chunk_id 앞부분 목록을 돌려준다."""
@@ -146,6 +203,28 @@ def _quote(text: str) -> str:
         return text                                                 # 6-1. 기본: 원문 전체
     ends = [m.end() for m in re.finditer(r"다\.", text) if m.end() <= QUOTE_MAX]   # 6-2. 문장 끝 위치들
     return text[:ends[-1]] if ends else text                        # 6-3. 문장 끝이 없으면 전체 그대로
+
+def _follow_adjust(scores: list, chunks: list) -> list:
+    """따름 항(2-9)은 점수를 낮추고, 같은 조의 기본 항(…-1)은 따름 항의 원래 점수까지 올린다."""
+    pos = {c["chunk_id"]: i for i, c in enumerate(chunks)}          # 8-1. chunk_id → 자리
+    out = list(scores)
+    for i, c in enumerate(chunks):
+        if scores[i] <= 0 or not FOLLOW_RE.search(c.get("text", "")):
+            continue                                                # 8-2. 따름 항이 아니면 그대로
+        base = pos.get(c["chunk_id"].rsplit("-", 1)[0] + "-1")      # 8-3. 같은 조의 ①항 (예: 형법-283-3 → 형법-283-1)
+        if base is not None and base != i:
+            out[base] = max(out[base], scores[i])                   # 8-4. 기본 항을 끌어올림
+        out[i] = scores[i] * FOLLOW_PENALTY                         # 8-5. 따름 항은 낮춤
+    return out
+
+def _dense_ranks(query: str, chunks: list):
+    """dense 순위 {chunk_id: 순위(1부터)}. 못 쓰면 None (BM25 만 씀)."""
+    try:
+        from common.laws.dense_search import search_dense           # 9-1. 무거운 패키지라 켤 때만 불러옴
+        hits = search_dense(query, k=len(chunks))
+    except Exception:
+        return None
+    return {cid: r for r, (cid, _) in enumerate(hits, 1)} if hits else None
 
 def _supports(e, c) -> str:
     """카드가 뒷받침하는 내용 한 줄 (judge 프롬프트에 그대로 보임)."""
@@ -177,11 +256,18 @@ def step_evidence(work: CaseWork) -> CaseWork:
         if top <= 0:                                                # 7-7. 겹치는 낱말이 하나도 없음
             picked_log[e.event_id] = []
             continue
-        prefixes = _hint_prefixes(query)
+        prefixes = _hint_prefixes(" ".join([_head(e), *_extras(e)]))   # 7-7-1. 힌트도 요약·분류·행동(+법률 말)에서만
         scores = [s + (HINT_BONUS * top if prefixes and _has_prefix(c["chunk_id"], prefixes) else 0)
                   for s, c in zip(base, chunks)]                    # 7-8. 분야 힌트 가산점
+        scores = _follow_adjust(scores, chunks)                     # 7-8-1. 따름 항 낮추기 · 기본 항 올리기
         # 7-9. 점수 높은 순 (같으면 chunk_id 순 → 늘 같은 순서)
         order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
+        dense = _dense_ranks(query, chunks) if USE_DENSE else None
+        if dense:                                                   # 7-9-1. RRF: 두 순위를 섞은 점수로 바꿈
+            bm_rank = {i: r for r, i in enumerate(order, 1)}
+            scores = [1 / (RRF_K + bm_rank[i]) + 1 / (RRF_K + dense.get(c["chunk_id"], len(chunks)))
+                      for i, c in enumerate(chunks)]
+            order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
         best = scores[order[0]]
         picked = []
         for i in order:
@@ -204,6 +290,8 @@ def step_evidence(work: CaseWork) -> CaseWork:
                 quote=_quote(c.get("text", "")),                    # 7-14. 원문의 연속된 일부 그대로
                 supports=_supports(e, c),
                 event_id=e.event_id,
-                relevance="가능성" if rank == 0 else "참고",          # 7-15. 1등 가능성, 2·3등 참고
+                relevance=("가능성" if rank == 0                      # 7-15. 1등 가능성, 2·3등 참고,
+                           else "보류" if scores[i] < HOLD_RATIO * best   #        1등보다 크게 낮으면 보류
+                           else "참고"),
             ))
     return work
