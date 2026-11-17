@@ -67,7 +67,7 @@ def fill(template: str, **values: str) -> str:  # 함수: 프롬프트 빈칸 �
     return template  # 다 바꾼 글을 돌려준다
 
 
-def llm_json(prompt: str, answer_model: type[BaseModel], step_name: str) -> BaseModel:  # 함수: 모델에게 JSON 받기
+def llm_json(prompt: str, answer_model: type[BaseModel], step_name: str, max_tokens: int = C_MAX_TOKENS) -> BaseModel:  # 함수: 모델에게 JSON 받기 (max_tokens: 답 최대 길이)
     """모델에게 JSON 답을 받아 answer_model 모양으로 돌려준다.
     A의 core.call_llm 에 schema=answer_model 을 넘기면, core 가 알아서
       - 답에서 JSON 을 꺼내 answer_model 모양인지 검사하고
@@ -82,7 +82,7 @@ def llm_json(prompt: str, answer_model: type[BaseModel], step_name: str) -> Base
         3번째 답: {"route": "사건검토", "reason": "…"} → 통과, 이 값을 돌려줌
     실패를 숨기고 아무 값이나 넣지 않는 것이 핵심이다 (가이드 6.1)."""
     try:  # core 에 부탁해 보고
-        data = core.call_llm(prompt, schema=answer_model, max_tokens=C_MAX_TOKENS)  # 검사를 통과한 dict 를 받는다 (사용량 기록도 core 가 함)
+        data = core.call_llm(prompt, schema=answer_model, max_tokens=max_tokens)  # 검사를 통과한 dict 를 받는다 (사용량 기록도 core 가 함)
     except ValueError as error:  # 3번 모두 형식이 틀렸으면
         raise ValueError(f"{step_name}: {error}") from error  # 어느 단계였는지 붙여서 다시 알린다
     return answer_model.model_validate(data)  # dict 를 다시 answer_model 모양으로 바꿔 돌려준다 (칸 이름으로 꺼내 쓰기 편하게)
