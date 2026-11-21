@@ -1,0 +1,308 @@
+{
+  "cache_version": "1",
+  "producer": "elevenlabs_scribe_api",
+  "created_at": "2026-11-16T05:35:34.185438+00:00",
+  "audio_sha256": "31c04afe55efc4f44b7fecfaea5a102428b6e5a8f4712f534d861f6afb53c77a",
+  "settings": {
+    "provider": "elevenlabs",
+    "api_url": "https://api.elevenlabs.io/v1/speech-to-text",
+    "model_id": "scribe_v2",
+    "language_code": "kor",
+    "diarize": true,
+    "timestamps_granularity": "word",
+    "tag_audio_events": false,
+    "utterance_gap_seconds": 1.0,
+    "pipeline_version": "utterance_group_v1"
+  },
+  "result": {
+    "source_id": "AUDIO-01",
+    "filename": "park-01.mp3",
+    "model": "scribe_v2",
+    "transcript": "저기요. 40분이나 기다렸어요. 사이드까지 채워놓고 전화도 안 받으시면 어떡해요? 아, 바빴다고요. 아침부터 왜 이렇게 시끄러워요? 이게 한두 번이 아니잖아요. 다음에도 이러면 관리실에 얘기할 거예요. 야, 한 번만 더 뭐라고 하면 네 차 다 긁어버린다. 알았어? 지금 협박하시는 거예요? 알아서 해.",
+    "words": [
+      {
+        "text": "저기요.",
+        "start": 0.24,
+        "end": 0.7,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "40분이나",
+        "start": 1.18,
+        "end": 1.7,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "기다렸어요.",
+        "start": 1.76,
+        "end": 2.46,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "사이드까지",
+        "start": 3.16,
+        "end": 3.62,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "채워놓고",
+        "start": 3.74,
+        "end": 4.18,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "전화도",
+        "start": 4.38,
+        "end": 4.62,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "안",
+        "start": 4.72,
+        "end": 4.74,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "받으시면",
+        "start": 4.86,
+        "end": 5.2,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "어떡해요?",
+        "start": 5.26,
+        "end": 5.88,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "아,",
+        "start": 6.52,
+        "end": 6.58,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "바빴다고요.",
+        "start": 7.08,
+        "end": 7.94,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "아침부터",
+        "start": 8.54,
+        "end": 8.9,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "왜",
+        "start": 9.02,
+        "end": 9.12,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "이렇게",
+        "start": 9.12,
+        "end": 9.34,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "시끄러워요?",
+        "start": 9.4,
+        "end": 10.02,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "이게",
+        "start": 10.6,
+        "end": 10.78,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "한두",
+        "start": 10.94,
+        "end": 11.08,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "번이",
+        "start": 11.2,
+        "end": 11.32,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "아니잖아요.",
+        "start": 11.42,
+        "end": 12.08,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "다음에도",
+        "start": 12.74,
+        "end": 13.06,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "이러면",
+        "start": 13.1,
+        "end": 13.6,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "관리실에",
+        "start": 13.76,
+        "end": 14.12,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "얘기할",
+        "start": 14.24,
+        "end": 14.48,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "거예요.",
+        "start": 14.56,
+        "end": 14.8,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "야,",
+        "start": 15.24,
+        "end": 15.36,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "한",
+        "start": 16.0,
+        "end": 16.02,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "번만",
+        "start": 16.16,
+        "end": 16.32,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "더",
+        "start": 16.4,
+        "end": 16.46,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "뭐라고",
+        "start": 16.56,
+        "end": 16.76,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "하면",
+        "start": 16.82,
+        "end": 17.16,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "네",
+        "start": 17.24,
+        "end": 17.3,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "차",
+        "start": 17.38,
+        "end": 17.48,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "다",
+        "start": 17.64,
+        "end": 17.66,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "긁어버린다.",
+        "start": 17.84,
+        "end": 18.24,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "알았어?",
+        "start": 18.66,
+        "end": 18.96,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "지금",
+        "start": 19.5,
+        "end": 20.12,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "협박하시는",
+        "start": 20.28,
+        "end": 20.84,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "거예요?",
+        "start": 20.94,
+        "end": 21.18,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "알아서",
+        "start": 21.8,
+        "end": 22.06,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "해.",
+        "start": 22.16,
+        "end": 22.32,
+        "speaker_id": "speaker_1"
+      }
+    ],
+    "utterances": [
+      {
+        "speaker": "speaker_0",
+        "start": 0.24,
+        "end": 5.88,
+        "text": "저기요. 40분이나 기다렸어요. 사이드까지 채워놓고 전화도 안 받으시면 어떡해요?"
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 6.52,
+        "end": 10.02,
+        "text": "아, 바빴다고요. 아침부터 왜 이렇게 시끄러워요?"
+      },
+      {
+        "speaker": "speaker_0",
+        "start": 10.6,
+        "end": 14.8,
+        "text": "이게 한두 번이 아니잖아요. 다음에도 이러면 관리실에 얘기할 거예요."
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 15.24,
+        "end": 18.96,
+        "text": "야, 한 번만 더 뭐라고 하면 네 차 다 긁어버린다. 알았어?"
+      },
+      {
+        "speaker": "speaker_0",
+        "start": 19.5,
+        "end": 21.18,
+        "text": "지금 협박하시는 거예요?"
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 21.8,
+        "end": 22.32,
+        "text": "알아서 해."
+      }
+    ],
+    "usage": {
+      "model": "scribe_v2",
+      "seconds": 1.62,
+      "utterance_gap_seconds": 1.0
+    }
+  }
+}
