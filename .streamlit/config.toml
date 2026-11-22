@@ -1,7 +1,3 @@
-# 내 컴퓨터에서만 열리게 (같은 와이파이의 다른 사람도 접속 못 함)
-[server]
-address = "localhost"
-
 # 오른쪽 위 Deploy(공개 배포) 버튼 숨기기
 [client]
 toolbarMode = "minimal"
