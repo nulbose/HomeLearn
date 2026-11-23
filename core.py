@@ -28,8 +28,12 @@ RUN_INFO = {                                      # run.json 에 그대로 들�
     "model_settings": {"sdk": "anthropic 2.x (temperature 없음)", "effort": EFFORT, "think_room": THINK_ROOM},
     "prompts": {}, "rag": {}, "condition": "A",
 }
-USAGE = {"llm_calls": 0, "tokens": 0}             # call_llm 을 부를 때마다 늘어난다
+USAGE = {"llm_calls": 0, "tokens": 0, "input_tokens": 0, "output_tokens": 0, "retries": 0}
+MODELS_USED = []                                  # 부를 때마다 쓴 모델 이름. safe_step 이 단계별로 잘라 본다
 
+# 분석 모델 선택 (Claude · Qwen 비교용). 자료 읽기는 언제나 Claude, 분석 4단계만 바꾼다
+ANALYSIS_LLM = os.environ.get("HOMELEARN_ANALYSIS_LLM", "claude")   # "claude" 또는 "qwen"
+QWEN_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"       
 
 # Claude 호출
 _client = None
@@ -55,8 +59,45 @@ def _client_once():
         _client = anthropic.Anthropic(api_key=_get_key("ANTHROPIC_API_KEY"), max_retries=2, timeout=60)
     return _client
 
+_qwen = None
+
+def _qwen_once():
+    """6강 Ex00: 처음 부를 때 한 번만 Qwen 을 4bit 로 GPU 에 올린다."""
+    global _qwen
+    if _qwen is None:
+        import torch
+        from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
+        tokenizer = AutoTokenizer.from_pretrained(QWEN_MODEL_ID)
+        quant_config = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                          bnb_4bit_compute_dtype=torch.float16)
+        model = AutoModelForCausalLM.from_pretrained(QWEN_MODEL_ID, device_map="auto",
+                                                     quantization_config=quant_config)
+        model.eval()
+        _qwen = (tokenizer, model)
+    return _qwen
+
+def _qwen_generate(system, msgs, max_tokens):
+    """6강 Ex01 generate_answer 순서. 답 글, 입력 토큰 수, 새 토큰 수, 잘렸는지를 돌려준다."""
+    import torch
+    tokenizer, model = _qwen_once()
+    messages = [{"role": "system", "content": system}] if system else []
+    for m in msgs:
+        content = m["content"]
+        if isinstance(content, list):     # Claude 모양 목록을 글 하나로
+            content = "".join(b.get("text", "") for b in content if b.get("type") == "text")
+        messages.append({"role": m["role"], "content": content})
+    prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+    with torch.inference_mode():
+        output = model.generate(**inputs, max_new_tokens=max_tokens,
+                                do_sample=False, pad_token_id=tokenizer.eos_token_id)
+    n_in = inputs["input_ids"].shape[1]
+    new_ids = output[0][n_in:]
+    text = tokenizer.decode(new_ids, skip_special_tokens=True).strip()
+    return text, n_in, len(new_ids), len(new_ids) >= max_tokens
+
 def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: int = 2000,
-             images: list = None, schema=None, effort: str = None):
+                          images: list = None, schema=None, effort: str = None, use: str = None):
     """Claude 를 부르고 답을 돌려준다.
 
     schema(pydantic 모델)를 주면 답을 JSON 으로 읽어 검사한 뒤 dict 로 돌려준다.
@@ -68,18 +109,30 @@ def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: i
     실제 요청에는 THINK_ROOM 을 더해 보낸다. 요금은 실제로 쓴 만큼만 나간다.
     effort 를 안 주면 EFFORT 를 쓰고, "" 를 주면 아예 보내지 않는다. effort 를 모르는 다른 모델용이다.
     """
-    client = _client_once()
+    qwen = use == "analysis" and ANALYSIS_LLM == "qwen"
+    if qwen and images:
+        raise ValueError("call_llm: Qwen 분석 모델에는 사진을 넣을 수 없습니다")
     effort = EFFORT if effort is None else effort
     extra = {"output_config": {"effort": effort}} if effort else {}
     msgs = [{"role": "user", "content": [*(images or []), {"type": "text", "text": prompt}]}]
     err = ""
-    for _ in range(3):
-        r = client.messages.create(model=model, max_tokens=max_tokens + THINK_ROOM,
-                                   system=system, messages=msgs, **extra)       # temperature 는 받지 않아서 안 넣는다
+    for attempt in range(3):
+        if attempt:
+            USAGE["retries"] += 1
+        if qwen:
+            text, n_in, n_out, cut = _qwen_generate(system, msgs, max_tokens)
+        else:
+            client = _client_once()
+            r = client.messages.create(model=model, max_tokens=max_tokens + THINK_ROOM,
+                                       system=system, messages=msgs, **extra)   # temperature 는 받지 않아서 안 넣는다
+            text = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
+            n_in, n_out, cut = r.usage.input_tokens, r.usage.output_tokens, r.stop_reason == "max_tokens"
         USAGE["llm_calls"] += 1
-        USAGE["tokens"] += r.usage.input_tokens + r.usage.output_tokens
-        text = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
-        if r.stop_reason == "max_tokens":
+        USAGE["tokens"] += n_in + n_out
+        USAGE["input_tokens"] += n_in
+        USAGE["output_tokens"] += n_out
+        MODELS_USED.append(QWEN_MODEL_ID if qwen else model)
+        if cut:
             err = "답이 최대 길이에서 잘렸습니다. 필요한 칸만 더 짧게 쓰세요."
         elif schema is None:
             return text
@@ -155,7 +208,8 @@ def safe_step(step, work: CaseWork) -> CaseWork:
     """단계 하나를 돌리고 결과를 step_status 와 log 에 남긴다. 예외가 나도 멈추지 않는다.
     NotImplementedError 면 "미구현", 다른 예외면 "실패"로 적고 errors 에 이유를 남긴다."""
     name, t0 = step.__name__, time.time()
-    calls0, tokens0 = USAGE["llm_calls"], USAGE["tokens"]
+    calls0, tokens0, retries0 = USAGE["llm_calls"], USAGE["tokens"], USAGE["retries"]
+    in0, out0, used0 = USAGE["input_tokens"], USAGE["output_tokens"], len(MODELS_USED)
     try:
         work = step(work)
         status, error = "성공", None
@@ -165,10 +219,20 @@ def safe_step(step, work: CaseWork) -> CaseWork:
         status, error = "실패", f"{type(e).__name__}: {e}"
         work.result.errors.append(f"{name}: {error}")
     work.result.step_status[name] = status
+    used = sorted(set(MODELS_USED[used0:]))           # 이 단계에서 쓴 모델들
     work.log.append({"step": name, "status": status,
+                     "model": ", ".join(used) or None,  # 모델을 안 쓴 단계는 None
                      "llm_calls": USAGE["llm_calls"] - calls0, "tokens": USAGE["tokens"] - tokens0,
+                     "input_tokens": USAGE["input_tokens"] - in0, "output_tokens": USAGE["output_tokens"] - out0,
+                     "retries": USAGE["retries"] - retries0,
                      "seconds": round(time.time() - t0, 1), "error": error})
     return work
+
+def run_condition() -> dict:
+    """저장하는 순간의 모델 조합. 채점기·대시보드는 condition 으로 Claude 결과와 Qwen 결과를 나눈다."""
+    qwen = ANALYSIS_LLM == "qwen"
+    return {"condition": "qwen" if qwen else "claude",
+            "models": {"extract": MODEL, "analysis": QWEN_MODEL_ID if qwen else MODEL}}
 
 def save_run(work: CaseWork) -> Path:
     """runs/날짜-시각_사례ID/ 폴더에 result.json 과 run.json 을 저장하고 그 폴더를 돌려준다.
@@ -187,9 +251,13 @@ def save_run(work: CaseWork) -> Path:
         "common_version": version_file.read_text().strip() if version_file.exists() else None,
         "notebook": NOTEBOOK, "status": work.result.status, "route": work.result.route,
         **RUN_INFO,
+        **run_condition(),
         "steps": work.log,
         "total": {"llm_calls": sum(s["llm_calls"] for s in work.log),
                   "tokens": sum(s["tokens"] for s in work.log),
+                  "input_tokens": sum(s.get("input_tokens", 0) for s in work.log),
+                  "output_tokens": sum(s.get("output_tokens", 0) for s in work.log),
+                  "retries": sum(s.get("retries", 0) for s in work.log),
                   "seconds": round(sum(s["seconds"] for s in work.log), 1)},
     }
     (run_dir / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")

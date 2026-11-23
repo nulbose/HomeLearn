@@ -72,7 +72,7 @@ def llm_json(prompt: str, answer_model: type[BaseModel], step_name: str, max_tok
     core.call_llm 이 모양을 검사하고, 틀리면 최대 2번 다시 요청한다. 그래서 여기서는 다시 요청하지 않는다.
     3번 모두 틀리면 ValueError 가 나는데, 어느 단계였는지 붙여서 다시 올린다 (safe_step 이 '실패'로 기록)."""
     try:
-        data = core.call_llm(prompt, schema=answer_model, max_tokens=max_tokens)  # 검사를 통과한 dict 를 받는다 (사용량 기록도 core 가 함)
+         data = core.call_llm(prompt, schema=answer_model, max_tokens=max_tokens, use="analysis")
     except ValueError as error:  # 3번 모두 형식이 틀렸으면
         raise ValueError(f"{step_name}: {error}") from error  # 어느 단계였는지 붙여서 다시 알린다
     return answer_model.model_validate(data)  # dict 를 다시 answer_model 모양으로 바꿔 돌려준다 (칸 이름으로 꺼내 쓰기 편하게)
