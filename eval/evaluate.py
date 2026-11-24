@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 from common.schemas import CaseResult, LABEL_TO_ROUTE, SECTION_KEYS     # 1-2. 공통 규격 (읽기만)
 from steps.validate import check_result                                 # 1-3. D 검증 (결과에 저장 안 되므로 다시 계산)
 
-EVAL_VERSION = "v0.2"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가
+EVAL_VERSION = "v0.2"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv)
 RUNS_DIR = ROOT / "runs"
 GOLD_DIR = ROOT / "common" / "gold"
 EXPECTED_FILE = ROOT / "eval" / "expected_chunks.json"
@@ -641,8 +641,26 @@ CSV_KEYS = ["case_id", "split", "condition", "n_runs", "run_id", "status", "rout
             "conflict_recall", "qa_coverage", "cer", "llm_calls", "tokens", "seconds", "seconds_max",
             "step_failed", "input_tokens", "output_tokens", "retries", "missed", "stray"]
 
+# 9-1-1. 실행마다 한 줄 csv (11/24 시은 님 요청: 대시보드에서 회차별 흔들림 보기) — 평균 없이 실행 그대로
+#        rep = 회차 (1 = 그 사례의 가장 최근 실행), model_analysis · model_extract = run.json models 칸
+RUN_CSV_KEYS = ["case_id", "rep", "run_id", "stamp", "split", "condition", "model_analysis", "model_extract"] + \
+               [k for k in CSV_KEYS if k not in ("case_id", "split", "condition", "n_runs", "run_id")]
+
+def save_runs_csv(ev: dict, path: Path) -> Path:
+    """9-1-2. ev["run_rows"](사례마다 실행 목록, 최신이 앞)를 실행마다 한 줄로 저장. 숫자는 그대로(쉼표 없음)."""
+    with Path(path).open("w", encoding="utf-8-sig", newline="") as f:  # 엑셀에서 한글 깨지지 않게 BOM
+        w = csv.writer(f)
+        w.writerow(RUN_CSV_KEYS)
+        for runs in ev["run_rows"]:
+            for i, r in enumerate(runs, 1):
+                r = {**r, "rep": i}
+                w.writerow(["" if r.get(k) is None else (json.dumps(r[k], ensure_ascii=False) if isinstance(r[k], (list, dict)) else r[k])
+                            for k in RUN_CSV_KEYS])
+    return Path(path)
+
 def save_report(ev: dict, report_dir=REPORT_DIR) -> tuple[Path, Path]:
-    """9-2. eval/reports/YYMMDD_HHMM[_구성]_report.md · _scores.csv (구성을 골랐으면 파일 이름에 붙임, v0.2)"""
+    """9-2. eval/reports/YYMMDD_HHMM[_구성]_report.md · _scores.csv (구성을 골랐으면 파일 이름에 붙임, v0.2)
+    + _runs.csv (실행마다 한 줄, 11/24). 경로는 ev["runs_csv"] 에도 넣어 둠."""
     report_dir = Path(report_dir)
     report_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%y%m%d_%H%M")
@@ -655,6 +673,7 @@ def save_report(ev: dict, report_dir=REPORT_DIR) -> tuple[Path, Path]:
         for r in ev["rows"]:
             w.writerow(["" if r[k] is None else (json.dumps(r[k], ensure_ascii=False) if isinstance(r[k], (list, dict)) else r[k])
                         for k in CSV_KEYS])
+    ev["runs_csv"] = save_runs_csv(ev, report_dir / f"{stamp}{tag}_runs.csv")
     return md, cs
 
 
@@ -789,7 +808,7 @@ def main(argv=None):
     print("\n".join(summary_lines(ev)))
     if not args.no_save and ev["rows"]:
         md, cs = save_report(ev)
-        print(f"\n보고서: {md}\n점수표: {cs}")
+        print(f"\n보고서: {md}\n점수표: {cs}\n실행별 점수표: {ev['runs_csv']}")
     return ev
 
 if __name__ == "__main__":
