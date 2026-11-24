@@ -71,13 +71,13 @@ def _start(case_id: str, answer_mode: str) -> CaseWork:
     try:
         case = load_case(case_id)
     except Exception as e:                                   # 입력부터 못 읽으면 실패로 남긴다
-        result = CaseResult(case_id=case_id, member=core.MEMBER, status="실패",
+        result = CaseResult(case_id=case_id, member=core.member(), status="실패",
                             errors=[f"load_case: {type(e).__name__}: {e}"])
         work = CaseWork(case=CaseInput(case_id=case_id), result=result, answer_mode=answer_mode)
         work.notes["_stage"] = "load_fail"
         return work
 
-    work = CaseWork(case=case, result=CaseResult(case_id=case_id, member=core.MEMBER), answer_mode=answer_mode)
+    work = CaseWork(case=case, result=CaseResult(case_id=case_id, member=core.member()), answer_mode=answer_mode)
     ok = lambda name: work.result.step_status.get(name) == "성공"
     work.notes["_stage"] = "finish"
 

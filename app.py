@@ -28,11 +28,13 @@ STATUS_ICON = {"성공": "✅", "실패": "❌", "미구현": "⬜", "건너뜀"
 
 
 def case_ids():
+    """고를 수 있는 사례: 시험 사례 + 이 화면에서 내가 올린 사례만."""
+    base = core.ME / "common" / "cases"
     ids = []
-    for base in (core.ME / "common" / "cases", core.ME / "my_cases"):
-        if base.exists():
-            ids += sorted(p.name for p in base.iterdir() if (p / "input.json").exists())
-    return list(dict.fromkeys(ids))
+    if base.exists():
+        ids = sorted(p.name for p in base.iterdir() if (p/"input.json").exists())
+        my_uploads = st.session_state.get("my_uploads", [])
+        return ids + my_uploads
 
 
 def find_question(text: str) -> str:
@@ -45,9 +47,16 @@ def find_question(text: str) -> str:
 def save_upload(text, images, audio) -> str:
     """직접 입력한 자료로 my_cases/UPLOAD-시각/ 사례 폴더를 만들고 사례 ID 를 돌려준다. 글 전체는 TEXT-01.txt 로 저장한다."""
     question = find_question(text)
-    cid = "UPLOAD-" + datetime.now().strftime("%m%d-%H%M%S")
-    folder = core.ME / "my_cases" / cid
-    folder.mkdir(parents=True)
+    stamp, n = datetime.now().strftime("%Y%m%d-%H%M%S"), 1
+    while True:
+        cid = stamp if n == 1 else f"{stamp}-{n}"
+        folder = core.ME / "my_cases" / cid
+        try:
+            folder.mkdir(parents=True)
+            break
+        except FileExistsError:
+            n += 1
+
     (folder / "TEXT-01.txt").write_text(text, encoding="utf-8")
     files = {"TEXT-01": "TEXT-01.txt"}
     for i, f in enumerate(images or [], 1):
@@ -65,20 +74,24 @@ def run_with_progress(job, label="판독 중…"):
     """job 을 돌리면서 단계가 끝날 때마다 화면에 한 줄씩 표시한다. job 은 run_case 나 answer_question 을 부르는 함수다.
     run.safe_step 을 잠깐 바꿔 끼워서 단계마다 끼어들고, 끝나면 finally 에서 원래대로 돌려놓는다."""
     box = st.status(label, expanded=True)
-    original = run.safe_step
-    def watched(step, work):
-        t0 = time.time()
-        slot = box.empty()                     # 같은 줄을 진행 중 표시에서 결과 표시로 바꿔 쓴다
-        slot.write(f"⏳ {STEP_KO.get(step.__name__, step.__name__)} …")
-        work = original(step, work)
-        s = work.result.step_status.get(step.__name__, "")
-        slot.write(f"{STATUS_ICON.get(s, '•')} {STEP_KO.get(step.__name__, step.__name__)} — {s} ({time.time() - t0:.1f}초)")
-        return work
-    run.safe_step = watched
+    slots = {}
+
+    def show(step_name, status):
+        name = STEP_KO.get(step_name, step_name)
+        if status is None:
+            slot = box.empty()
+            slot.write(f"⏳ {name} …")
+            slots[step_name] = (slot, time.time())
+        else:
+            slot, t0 = slots.pop(step_name)
+            slot.write(f"{STATUS_ICON.get(status, '❓')} {name} — {status} ({time.time() - t0:.1f}초)")
+
+    core.set_progress(show)
     try:
         w = job()
     finally:
-        run.safe_step = original
+        core.set_progress(None)
+
     q = run.waiting_question(w)
     if q:                                      # 확인 질문에서 멈췄으면 답을 기다린다고 표시하고 돌려준다
         box.write(f"❓ ⑤ 확인 질문 {q.qa_id} — 답을 기다려요")
@@ -92,7 +105,7 @@ def run_with_progress(job, label="판독 중…"):
 # 왼쪽 사이드바: 입력
 with st.sidebar:
     st.markdown(ui.brand(THEME), unsafe_allow_html=True)
-    core.MEMBER = st.text_input("실행한 사람", value=core.MEMBER if core.MEMBER != "team" else "sieun")
+    core.set_member(st.text_input("실행한 사람", value=core.MEMBER if core.MEMBER != "team" else "guest"))
     mode = st.radio("입력 방법", ["시험 사례 고르기", "직접 입력"])
     if mode == "시험 사례 고르기":
         ids = case_ids()
@@ -115,6 +128,9 @@ with st.sidebar:
 if go:
     if mode == "직접 입력":
         cid = save_upload(text, images, audio)
+        if "my_uploads" not in st.session_state:
+            st.session_state["my_uploads"] = []
+        st.session_state["my_uploads"].append(cid)
     try:
         answer_mode = "human" if ask_me else "scripted"
         st.session_state["work"] = run_with_progress(lambda: run.run_case(cid, answer_mode))

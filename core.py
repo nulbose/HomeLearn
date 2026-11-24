@@ -5,7 +5,7 @@ API 키는 처음 Claude 를 부를 때 읽는다. 그래서 키가 없어도 �
 단계 파일에서 쓰는 법:
     from core import call_llm, load_prompt, load_gold, LAW_CHUNKS, ELEMENTS, CATEGORIES
 """
-import os, json, time
+import os, json, time, threading
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
@@ -15,6 +15,17 @@ assert SCHEMA_VERSION == "0.5"
 # 경로와 실행한 사람
 ME = Path(__file__).resolve().parent              # 저장소 폴더
 MEMBER = os.environ.get("HOMELEARN_MEMBER", "team")   # 실행 기록에 남는 이름. core.MEMBER = "sieun" 처럼 바꿔 쓴다
+
+_who = threading.local()   # thread-local storage. run_case() 안에서만 쓰는 값
+
+def set_member(name: str):
+    """현재 스레드에서만 실행한 사람 이름은 정한다."""
+    _who.name = name
+
+def member() -> str:
+    """현재 스레드에서 실행한 사람 이름을 돌려준다. 없으면 core.MEMBER"""
+    return getattr(_who, "name", None) or MEMBER
+
 for sub in ["common/cases", "common/gold", "common/laws", "common/tables", "my_cases", "prompts", "runs"]:
     (ME / sub).mkdir(parents=True, exist_ok=True)
 
@@ -28,8 +39,32 @@ RUN_INFO = {                                      # run.json 에 그대로 들�
     "model_settings": {"sdk": "anthropic 2.x (temperature 없음)", "effort": EFFORT, "think_room": THINK_ROOM},
     "prompts": {}, "rag": {}, "condition": "A",
 }
-USAGE = {"llm_calls": 0, "tokens": 0, "input_tokens": 0, "output_tokens": 0, "retries": 0}
-MODELS_USED = []                                  # 부를 때마다 쓴 모델 이름. safe_step 이 단계별로 잘라 본다
+
+class _Usage(threading.local):
+    """스레드마다 따로 세는 사용량 기록."""
+    def __init__(self):
+        self.counts = {"llm_calls": 0, "tokens": 0, "input_tokens": 0, "output_tokens": 0, "retries": 0}
+    def __getitem__(self, key):
+        return self.counts[key]
+    def __setitem__(self, key, value):
+        self.counts[key] = value
+    def __repr__(self):
+        return str(self.counts)
+
+class _ModelsUsed(threading.local):
+    def __init__(self):
+        self.names = []
+    def append(self, name):
+        self.names.append(name)
+    def __len__(self):
+        return len(self.names)
+    def __getitem__(self, i):
+        return self.names[i]
+    def __repr__(self):
+        return str(self.names)
+
+USAGE = _Usage()
+MODELS_USED = _ModelsUsed()
 
 # 분석 모델 선택 (Claude · Qwen 비교용). 자료 읽기는 언제나 Claude, 분석 4단계만 바꾼다
 ANALYSIS_LLM = os.environ.get("HOMELEARN_ANALYSIS_LLM", "claude")   # "claude" 또는 "qwen"
@@ -202,12 +237,21 @@ def load_object_types() -> set:
 
 OBJECT_TYPES = load_object_types()
 
+_progress = threading.local()
+
+def set_progress(fn):
+    """단계가 시작, 끝날 때마다 부를 함수를 정한다. one 을 주면 끈다. 지금 이 스레드에만 걸린다.
+    fn(step_name, status) 모양이고, 시작할 때는 status 가 None, 끝날 때는 "성공" 같은 상태다."""
+    _progress.fn = fn
 
 # 단계 실행과 저장
 def safe_step(step, work: CaseWork) -> CaseWork:
     """단계 하나를 돌리고 결과를 step_status 와 log 에 남긴다. 예외가 나도 멈추지 않는다.
     NotImplementedError 면 "미구현", 다른 예외면 "실패"로 적고 errors 에 이유를 남긴다."""
     name, t0 = step.__name__, time.time()
+    show = getattr(_progress, "fn", None)
+    if show:
+        show(name, None) # 시작 알림
     calls0, tokens0, retries0 = USAGE["llm_calls"], USAGE["tokens"], USAGE["retries"]
     in0, out0, used0 = USAGE["input_tokens"], USAGE["output_tokens"], len(MODELS_USED)
     try:
@@ -219,6 +263,8 @@ def safe_step(step, work: CaseWork) -> CaseWork:
         status, error = "실패", f"{type(e).__name__}: {e}"
         work.result.errors.append(f"{name}: {error}")
     work.result.step_status[name] = status
+    if show:
+        show(name, status) # 끝 알림
     used = sorted(set(MODELS_USED[used0:]))           # 이 단계에서 쓴 모델들
     work.log.append({"step": name, "status": status,
                      "model": ", ".join(used) or None,  # 모델을 안 쓴 단계는 None
@@ -259,6 +305,7 @@ def save_run(work: CaseWork) -> Path:
                   "output_tokens": sum(s.get("output_tokens", 0) for s in work.log),
                   "retries": sum(s.get("retries", 0) for s in work.log),
                   "seconds": round(sum(s["seconds"] for s in work.log), 1)},
+                  "member": work.result.member,
     }
     (run_dir / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
     return run_dir
