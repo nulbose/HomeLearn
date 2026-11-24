@@ -84,7 +84,105 @@ class ImageExtraction(BaseModel):
         description="이 사진만으로 확인할 수 없는 내용",
     )
 
-def extract_image(image_path, source_id):
+IMAGE_CACHE_VERSION = "image_analysis_v1"
+
+
+def _image_cache_config():
+    """기존 Colab 사진 분석 JSON과 같은 설정을 사용합니다."""
+    return {
+        "model": IMAGE_MODEL,
+        "prompt_version": IMAGE_PROMPT_VERSION,
+        "system_prompt": IMAGE_SYSTEM_PROMPT,
+        "user_prompt": "첨부 사진을 정해진 기준에 따라 분석하세요.",
+        "effort": IMAGE_EFFORT,
+        "max_tokens": IMAGE_REPLY_MAX_TOKENS + IMAGE_THINK_ROOM,
+        "response_schema": ImageExtraction.model_json_schema(),
+    }
+
+
+def extract_image(image_path, source_id, *, force_refresh=False):
+    """사진·출처·설정이 일치하는 JSON을 재사용하고, 없을 때만 분석합니다."""
+    path = Path(image_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"사진 파일이 없습니다: {path}")
+    if not re.fullmatch(r"IMG-\d{2,}", source_id):
+        raise ValueError("사진 자료 ID는 IMG-01 같은 형식으로 입력하세요.")
+    image_bytes = path.read_bytes()
+    if not image_bytes:
+        raise ValueError("사진 파일이 비어 있습니다.")
+
+    image_hash = hashlib.sha256(image_bytes).hexdigest()
+    config = _image_cache_config()
+    config_hash = hashlib.sha256(
+        json.dumps(config, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    cache_path = path.parent / f"{source_id}.analysis.json"
+    miss_reason = "force_refresh" if force_refresh else "not_found"
+    if cache_path.is_file() and not force_refresh:
+        try:
+            payload = json.loads(cache_path.read_text(encoding="utf-8-sig"))
+            if not isinstance(payload, dict):
+                raise ValueError("사진 캐시 형식이 다릅니다.")
+            if (
+                payload.get("format_version") != IMAGE_CACHE_VERSION
+                or payload.get("source_id") != source_id
+                or payload.get("image_sha256") != image_hash
+                or payload.get("config_sha256") != config_hash
+                or payload.get("config") != config
+            ):
+                raise ValueError("사진·출처·분석 설정이 다릅니다.")
+            for field in ("observations", "visible_text", "uncertain_details"):
+                items = payload.get(field)
+                if not isinstance(items, list) or not all(isinstance(x, str) for x in items):
+                    raise ValueError("사진 분석 목록의 형식이 다릅니다.")
+            analysis = ImageExtraction.model_validate(payload)
+            usage = payload["usage"]
+            if not isinstance(usage, dict) or any(
+                usage.get(key) != config[key]
+                for key in ("model", "prompt_version", "effort", "max_tokens")
+            ):
+                raise ValueError("분석 실행 정보가 다릅니다.")
+        except (OSError, ValueError, KeyError, TypeError):
+            miss_reason = "invalid_or_mismatch"
+        else:
+            return {
+                "source_id": source_id,
+                "filename": path.name,
+                **analysis.model_dump(),
+                "usage": {
+                    **copy.deepcopy(usage),
+                    "original_analysis_usage": copy.deepcopy(usage),
+                    "cache_hit": True,
+                    "api_called": False,
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "seconds": 0.0,
+                    "cache_path": str(cache_path),
+                },
+            }
+
+    result = _extract_image_uncached(path, source_id)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != image_hash:
+        raise RuntimeError("분석 중 원본 사진이 바뀌어 캐시를 저장하지 않았습니다.")
+    payload = {
+        **copy.deepcopy(result),
+        "format_version": IMAGE_CACHE_VERSION,
+        "image_sha256": image_hash,
+        "config_sha256": config_hash,
+        "config": config,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _save_extraction_cache(cache_path, payload)
+    result["usage"].update({
+        "cache_hit": False,
+        "api_called": True,
+        "cache_miss_reason": miss_reason,
+        "cache_path": str(cache_path),
+    })
+    return result
+
+
+def _extract_image_uncached(image_path, source_id):
     """사진 한 장을 분석하고 출처·사용량이 포함된 딕셔너리를 반환합니다."""
 
     # 5. 입력 파일과 자료 ID를 확인합니다.
@@ -270,7 +368,7 @@ def transcribe_audio(audio_path, source_id, *, force_refresh=False):
         "settings": settings,
         "result": copy.deepcopy(result),
     }
-    _save_audio_cache(cache_path, payload)
+    _save_extraction_cache(cache_path, payload)
     result["usage"].update({
         "cache_hit": False,
         "api_called": True,
@@ -567,7 +665,7 @@ def _publish_audio_cache(cache_path, audio_path):
         print("주의: Drive 캐시 저장 실패. 로컬 캐시는 유지됩니다.")
         return {"cache_sync": "failed", "cache_sync_error": type(error).__name__}
 
-def _save_audio_cache(cache_path, payload):
+def _save_extraction_cache(cache_path, payload):
     """완성된 JSON만 정식 파일로 바꾸어 불완전한 저장을 방지합니다."""
     cache_path = Path(cache_path)
     temporary_path = None
