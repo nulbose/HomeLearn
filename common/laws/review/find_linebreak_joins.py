@@ -8,8 +8,8 @@ check_law_chunks.py 는 띄어쓰기를 무시하고 대조하므로 이런 오�
 이 스크립트는 parse_law_pdf.py 와 똑같은 판단을 다시 해 보면서, 이음 자리를 모두 적습니다.
 아무것도 고치지 않습니다 (parse_law_pdf.py · law_chunks.jsonl 그대로).
 
-사용 (common/laws 폴더에서, build_law_chunks.py 를 먼저 돌린 뒤):
-    python3 find_linebreak_joins.py
+사용 (common/laws 폴더에서, make/build_law_chunks.py 를 먼저 돌린 뒤):
+    python3 review/find_linebreak_joins.py
 결과: linebreak_joins.txt — 한 줄에 하나: chunk_id | 이음 자리 앞뒤 10글자 | 지금 처리(붙임/띄움)
       linebreak_evidence.tsv — 판단 근거: rawdata 의 모든 PDF에서 "한 줄 안"(띄어쓰기가 보이는 곳)에
         붙은꼴(앞어절+뒤어절)·띄운꼴(앞어절 뒤어절)이 몇 번 나오는지, 앞·뒤 어절이 홀로 쓰인 횟수
@@ -21,8 +21,11 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
-sys.path.insert(0, str(ROOT))
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/review, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 import parse_law_pdf as P                                   # 줄 읽기 · 띄어쓰기 판단을 그대로 빌려 씀
 from build_law_chunks import (SOURCES, find_pdf, find_source_pdf, source_of, OUT_DEFAULT, REPORT_DIR,
                               load_annex, annex_lines, annex_notes)
@@ -69,7 +72,7 @@ def main():
 
     # 근거로 쓸 글: rawdata 의 모든 PDF(시행령·시행규칙 포함)의 "한 줄 안" 글자. 줄 중간 표기는 띄어쓰기가 보이니까
     # (준칙 PDF는 띄어쓰기 글자가 없어서 법령 방식으로 읽으면 다 붙은꼴로 셈 → 글자 간격으로 띄어쓰기를 되살린 줄을 씀)
-    evidence_pdfs = sorted(str(p) for p in (Path(REPORT_DIR) / "rawdata").glob("*.pdf") if p.name not in rule_names)
+    evidence_pdfs = sorted(str(p) for p in (ROOT / "rawdata").glob("*.pdf") if p.name not in rule_names)
     one_line = [" " + "".join(t for t, _ in spans).strip() + " "
                 for p in evidence_pdfs for _, spans in P._read_lines(p)]
     one_line += [" " + t + " " for _, p in rule_srcs for _, t in read_body_lines(str(p))]
@@ -113,14 +116,14 @@ def main():
     ev_out = ["chunk_id\t앞⏎뒤\t지금\t앞어절\t뒤어절\t붙은꼴\t띄운꼴\t앞어절_홀로\t뒤어절_홀로"] + [
         f"{cid}\t{left}⏎{right}\t{'띄움' if sp else '붙임'}\t{w1}\t{w2}\t" + "\t".join(map(str, ev))
         for cid, left, right, sp, w1, w2, ev in found]
-    (Path(REPORT_DIR) / "linebreak_evidence.tsv").write_text("\n".join(ev_out) + "\n", encoding="utf-8")
+    (HERE / "linebreak_evidence.tsv").write_text("\n".join(ev_out) + "\n", encoding="utf-8")
     joined = sum(1 for _, _, _, sp, *_ in found if not sp)
     head = [
         f"# 이음 자리 {len(found)}개 (law_chunks.jsonl 안) · 붙임 {joined} · 띄움 {len(found) - joined}",
         f"# ⏎ = PDF 줄바꿈 자리. 붙임이면 앞뒤 글자를 띄어쓰기 없이 이었고, 띄움이면 한 칸 띄워 이었음",
         f"# (jsonl에 없는 다른 조문의 이음 {outside}개는 뺐음)",
     ]
-    out = Path(REPORT_DIR) / "linebreak_joins.txt"
+    out = HERE / "linebreak_joins.txt"
     out.write_text("\n".join(head + lines_out) + "\n", encoding="utf-8")
     print("\n".join(head))
     print(f"→ {out}")

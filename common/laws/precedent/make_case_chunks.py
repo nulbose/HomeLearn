@@ -16,8 +16,8 @@
     요지 전체가 반대의견으로 시작하면 그 요지는 통째로 뺍니다.
 
 실행 (common/laws 폴더에서):
-    python3 make_case_chunks.py
-    python3 check_law_chunks.py --with-draft    # law_chunks.jsonl + 초안을 합친 모양을 검사 (파일은 안 바꿈)
+    python3 precedent/make_case_chunks.py
+    python3 check/check_law_chunks.py --with-draft    # law_chunks.jsonl + 초안을 합친 모양을 검사 (파일은 안 바꿈)
                                                 # 판례 줄은 API 원본 응답(raw/prec_*.xml)의 판결요지와 대조
 
 한 줄 모양 (작업 지시 261123 1733, 3절):
@@ -33,8 +33,11 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
-sys.path.insert(0, str(ROOT))
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/precedent, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 from fetch_cases import BANK, CASE_DIR, PICKED, load_bank, read_picked, norm_no
 
 DRAFT = CASE_DIR / "case_chunks_draft.jsonl"       # 1-1. 만든 조각 초안

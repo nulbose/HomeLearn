@@ -12,7 +12,7 @@
     ⚠ 아무 파일도 고치지 않음 (law_chunks.jsonl · steps/evidence.py 그대로). 모델 API · 인증값 안 씀 (비용 0)
 
 실행 (jinsang_boram/common/laws 폴더에서, 색인 전용 환경으로):
-    ~/.venvs/jinsang_index/bin/python build_chroma.py
+    ~/.venvs/jinsang_index/bin/python dense/build_chroma.py
     VS Code: 위 환경을 커널로 고르고 셀(# %%)을 위에서부터 Run Cell
     다시 돌리면 두 컬렉션을 지우고 새로 만듭니다.
 필요한 것: requirements_index.txt (torch · sentence-transformers · chromadb)
@@ -29,11 +29,14 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/dense, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 TOP = ROOT.parent.parent                                   # jinsang_boram 폴더
-for p in (str(TOP), str(ROOT)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(TOP) not in sys.path:
+    sys.path.insert(0, str(TOP))
 from build_index import JSONL, INDEX_DIR, doc_text, load_model, embed, load_rows   # 색인과 같은 모델 · 같은 글 모양
 from fetch_cases import BANK, CASE_DIR, norm_no as case_key
 

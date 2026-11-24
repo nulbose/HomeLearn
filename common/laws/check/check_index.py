@@ -1,7 +1,7 @@
 """임베딩 색인 검사 — index/ 가 지금 law_chunks.jsonl 과 맞는지 (numpy 만 있으면 돌아감, 모델 안 부름)
 
 사용 (common/laws 폴더에서):
-    python3 check_index.py      # 통과면 끝 코드 0, 아니면 1
+    python3 check/check_index.py      # 통과면 끝 코드 0, 아니면 1
 검사:
     ① 파일 있음 (index/embeddings.npy · meta.json)
     ② 줄 수: 색인 = meta = law_chunks.jsonl, 차원 = meta.dim, float32
@@ -19,8 +19,11 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
-sys.path.insert(0, str(ROOT))
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/check, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 from build_index import JSONL, INDEX_DIR, load_rows, doc_text, sha256_file, sha256_text   # torch 없이 불러짐
 
 NORM_TOL = 1e-3                                            # 1-1. 벡터 길이가 1에서 이만큼까지 벗어나도 됨

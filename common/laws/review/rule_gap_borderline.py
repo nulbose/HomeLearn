@@ -4,8 +4,8 @@ parse_rule_pdf.py 는 글자 사이 간격이 글자 크기의 0.1 보다 넓으
 간격 비율이 0.06~0.11 이었던 자리는 판단이 흔들릴 수 있어서, law_chunks.jsonl 에 들어간 줄만 골라 목록으로 남깁니다.
 아무것도 고치지 않습니다. 고칠 자리는 사람이 보고 spacing_fixes.tsv 에 적습니다.
 
-사용 (common/laws 폴더에서, build_law_chunks.py 다음에):
-    python3 rule_gap_borderline.py
+사용 (common/laws 폴더에서, make/build_law_chunks.py 다음에):
+    python3 review/rule_gap_borderline.py
 결과: rule_gap_borderline.txt — 한 줄에 하나: chunk_id | 앞 10글자⎵뒤 10글자 | 간격 비율 | 지금 처리(붙임/띄움)
 """
 
@@ -15,8 +15,11 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
-sys.path.insert(0, str(ROOT))
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/review, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 from build_law_chunks import SOURCES, find_source_pdf, source_of, OUT_DEFAULT, REPORT_DIR
 from parse_rule_pdf import read_body_lines, BORDER
 
@@ -41,7 +44,7 @@ def main():
             f"· 붙임 {sum(1 for o in out if o.endswith('붙임'))} · 띄움 {sum(1 for o in out if o.endswith('띄움'))}",
             "# ⎵ = 그 간격 자리. 비율 = 글자 사이 빈 간격 / 글자 크기",
             f"# (jsonl에 안 넣은 조의 자리 {outside}개는 뺐음)"]
-    path = Path(REPORT_DIR) / "rule_gap_borderline.txt"
+    path = HERE / "rule_gap_borderline.txt"
     path.write_text("\n".join(head + out) + "\n", encoding="utf-8")
     print("\n".join(head)); print(f"→ {path}")
 

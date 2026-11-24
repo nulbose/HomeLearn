@@ -12,13 +12,13 @@
 실행 (API 인증값이 있어야 해서 보람 님이 직접 돌립니다)
     맥 (터미널, common/laws 폴더에서):
         export LAW_OC=받은인증값
-        python3 fetch_cases.py
+        python3 precedent/fetch_cases.py
     VS Code 셀(Run Cell): 셀을 위에서부터 실행하면 마지막 셀에서 "국가법령정보센터 인증값(OC)" 입력창이 떠요.
         거기에 붙여 넣고 Enter (글자는 화면에 안 보여요). 터미널의 export 는 셀 실행에 안 들어갈 수 있어서 입력창으로 받아요.
-        LAW_OC 가 이미 있으면 입력창 없이 바로 시작해요. 터미널(python3 fetch_cases.py)에서도 export 를 안 했으면 같은 입력창이 떠요.
+        LAW_OC 가 이미 있으면 입력창 없이 바로 시작해요. 터미널(python3 precedent/fetch_cases.py)에서도 export 를 안 했으면 같은 입력창이 떠요.
     Colab: 왼쪽 열쇠(보안 비밀)에 이름 LAW_OC 로 값을 넣고 "노트북 액세스"를 켠 뒤
         from google.colab import userdata; import os; os.environ["LAW_OC"] = userdata.get("LAW_OC")
-        !python fetch_cases.py
+        !python precedent/fetch_cases.py
     다시 돌리면: 이미 창고에 있는 판례는 본문을 다시 부르지 않고, 새로 찾은 검색어만 덧붙입니다.
 
 인증값 규칙
@@ -56,7 +56,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/precedent, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
 CASE_DIR = ROOT / "rawdata" / "판례"          # 1-1. 판례 자료 폴더 (⚠ common/cases/ 는 시험 사례 자리라 쓰지 않음)
 RAW_DIR = CASE_DIR / "raw"                     # 1-2. API 원본 응답 (인증값은 지우고 저장)
 BANK = CASE_DIR / "case_bank.jsonl"            # 1-3. 꺼낸 결과 (판례 한 개 = 한 줄)

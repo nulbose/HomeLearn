@@ -18,8 +18,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+if str(HERE / "dense") not in sys.path:
+    sys.path.insert(0, str(HERE / "dense"))   # build_index.py 는 dense/ 에 있음
 from build_index import JSONL, INDEX_DIR, load_model, sha256_file   # 같은 폴더 (모델 이름·불러오는 법을 한 곳에서)
 
 _STATE = {"model": None, "model_key": None, "emb": None, "meta": None, "meta_mtime": None}   # 1-1. 한 번 불러 둔 것

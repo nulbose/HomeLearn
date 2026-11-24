@@ -11,10 +11,10 @@ Chroma 는 이번에 쓰지 않음 (총괄 결정 261116): iCloud 폴더에서 s
 164줄은 numpy 코사인으로 충분. 다이어그램의 Chroma 는 심화 때 붙임.
 
 사용 (common/laws 폴더에서):
-    맥:    ../../.venv/bin/python build_index.py
-    Colab: !pip install -r requirements_index.txt  →  !python build_index.py
-    law_chunks.jsonl 이 바뀌면(띄어쓰기 예외·조문 추가) build_law_chunks.py → check_law_chunks.py →
-    build_index.py → check_index.py 순서로 다시 돌립니다 (164줄이라 금방 끝남).
+    맥:    ~/.venvs/jinsang_index/bin/python dense/build_index.py
+    Colab: !pip install -r requirements_index.txt  →  !python dense/build_index.py
+    law_chunks.jsonl 이 바뀌면(띄어쓰기 예외·조문 추가) make/build_law_chunks.py → check/check_law_chunks.py →
+    dense/build_index.py → check/check_index.py 순서로 다시 돌립니다 (164줄이라 금방 끝남).
 """
 
 # %% 1. 준비 ---------------------------------------------------------------
@@ -28,7 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/dense, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
 JSONL = ROOT / "law_chunks.jsonl"          # 1-1. 읽을 조문 파일
 INDEX_DIR = ROOT / "index"                 # 1-2. 색인을 둘 곳
 MODEL_NAME = "BAAI/bge-m3"                 # 1-3. 임베딩 모델 (다이어그램 후보, dense 벡터만 씀)

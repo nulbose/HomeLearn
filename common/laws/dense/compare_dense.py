@@ -3,18 +3,21 @@
 - BM25: steps/evidence.py 의 질의 만들기·낱말 넓히기·분야 힌트를 그대로 읽어 와서 전체 순위를 냄 (파일은 안 고침)
 - dense: 시험 사건 요약 글만 search_dense 에 넣음
 - RRF: 두 순위를 섞음. 점수 = Σ 1/(60 + 순위)  (k=60, 순위는 1부터)
-사용 (jinsang_boram 폴더에서):  .venv/bin/python common/laws/compare_dense.py
+사용 (jinsang_boram 폴더에서):  ~/.venvs/jinsang_index/bin/python common/laws/dense/compare_dense.py
 """
 
 # %% 1. 준비 ---------------------------------------------------------------
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
-TOP = HERE.parent.parent                                   # jinsang_boram 폴더
-for p in (str(TOP), str(HERE)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/dense, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+TOP = ROOT.parent.parent                                   # jinsang_boram 폴더
+if str(TOP) not in sys.path:
+    sys.path.insert(0, str(TOP))
 
 import core
 from common.schemas import Event

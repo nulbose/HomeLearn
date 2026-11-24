@@ -5,14 +5,15 @@ find_linebreak_joins.py 가 만든 linebreak_evidence.tsv(이음 자리 120개 +
 build_law_chunks.py 는 spacing_fixes.tsv 만 읽어서 고칩니다 (이 검토표는 기록용).
 
 사용 (common/laws 폴더에서, find_linebreak_joins.py 다음에):
-    python3 make_linebreak_review.py
+    python3 review/make_linebreak_review.py
 """
 
 # %% 1. 준비 ---------------------------------------------------------------
 import csv
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 셀 실행이면 지금 폴더
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/review, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
 
 # %% 2. 근거 숫자만으로는 설명이 안 되는 자리의 판단 (사람이 읽고 정한 것) -----------------
 #    키: (chunk_id 앞부분, 앞어절, 뒤어절)  값: (판단, 근거)
@@ -37,8 +38,8 @@ JOSA = {"을", "를", "이", "가", "은", "는", "의", "에", "로", "으로",
 
 # %% 3. 판단 ----------------------------------------------------------------
 def main():
-    fixes = list(csv.DictReader((ROOT / "spacing_fixes.tsv").open(encoding="utf-8"), delimiter="\t"))
-    ev = list(csv.DictReader((ROOT / "linebreak_evidence.tsv").open(encoding="utf-8"), delimiter="\t"))
+    fixes = list(csv.DictReader((ROOT / "make" / "spacing_fixes.tsv").open(encoding="utf-8"), delimiter="\t"))
+    ev = list(csv.DictReader((HERE / "linebreak_evidence.tsv").open(encoding="utf-8"), delimiter="\t"))
     out = [["chunk_id", "앞⏎뒤", "지금 처리", "판단", "근거"]]
     used = set()
     for r in ev:
@@ -68,7 +69,7 @@ def main():
     missing = [f for f in fixes if id(f) not in used]
     if missing:                                              # 고칠 자리가 이음 자리 목록에 없으면 멈춤
         raise ValueError(f"spacing_fixes.tsv 의 자리가 이음 자리 목록에 없음: {[m['chunk_id'] for m in missing]}")
-    with (ROOT / "linebreak_review.tsv").open("w", encoding="utf-8", newline="") as f:
+    with (HERE / "linebreak_review.tsv").open("w", encoding="utf-8", newline="") as f:
         csv.writer(f, delimiter="\t").writerows(out)
     count = {k: sum(1 for row in out[1:] if row[3] == k) for k in ("맞음", "고침", "애매")}
     print(f"검토 {len(out) - 1}개: 맞음 {count['맞음']} · 고침 {count['고침']} · 애매 {count['애매']}")
