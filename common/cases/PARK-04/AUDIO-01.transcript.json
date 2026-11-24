@@ -1,0 +1,140 @@
+{
+  "cache_version": "1",
+  "producer": "elevenlabs_scribe_api",
+  "created_at": "2026-11-17T07:49:21.537710+00:00",
+  "audio_sha256": "84dcb018f04cff6f801845338d4032bae4a25b557f2e82e0c7f2982c66618dfc",
+  "settings": {
+    "provider": "elevenlabs",
+    "api_url": "https://api.elevenlabs.io/v1/speech-to-text",
+    "model_id": "scribe_v2",
+    "language_code": "kor",
+    "diarize": true,
+    "timestamps_granularity": "word",
+    "tag_audio_events": false,
+    "utterance_gap_seconds": 1.0,
+    "pipeline_version": "utterance_group_v1"
+  },
+  "result": {
+    "source_id": "AUDIO-01",
+    "filename": "park-04.mp3",
+    "model": "scribe_v2",
+    "transcript": "내일 친구가 저희 아파트에 차를 가져와요. 방문 차량은 입주민 앱에서 미리 등록하면 되나요? 아니면 관리사무소에 연락해야 하나요?",
+    "words": [
+      {
+        "text": "내일",
+        "start": 0.14,
+        "end": 0.3,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "친구가",
+        "start": 0.5,
+        "end": 1.02,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "저희",
+        "start": 1.12,
+        "end": 1.22,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "아파트에",
+        "start": 1.32,
+        "end": 1.78,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "차를",
+        "start": 1.9,
+        "end": 2.06,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "가져와요.",
+        "start": 2.16,
+        "end": 2.68,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "방문",
+        "start": 3.32,
+        "end": 3.5,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "차량은",
+        "start": 3.6,
+        "end": 4.12,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "입주민",
+        "start": 4.28,
+        "end": 4.54,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "앱에서",
+        "start": 4.68,
+        "end": 4.96,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "미리",
+        "start": 5.04,
+        "end": 5.18,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "등록하면",
+        "start": 5.3,
+        "end": 5.7,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "되나요?",
+        "start": 5.8,
+        "end": 6.1,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "아니면",
+        "start": 6.62,
+        "end": 7.16,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "관리사무소에",
+        "start": 7.34,
+        "end": 7.92,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "연락해야",
+        "start": 8.039,
+        "end": 8.4,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "하나요?",
+        "start": 8.46,
+        "end": 8.78,
+        "speaker_id": "speaker_0"
+      }
+    ],
+    "utterances": [
+      {
+        "speaker": "speaker_0",
+        "start": 0.14,
+        "end": 8.78,
+        "text": "내일 친구가 저희 아파트에 차를 가져와요. 방문 차량은 입주민 앱에서 미리 등록하면 되나요? 아니면 관리사무소에 연락해야 하나요?"
+      }
+    ],
+    "usage": {
+      "model": "scribe_v2",
+      "seconds": 0.61,
+      "utterance_gap_seconds": 1.0
+    }
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "cache_version": "1",
+  "producer": "elevenlabs_scribe_api",
+  "created_at": "2026-11-17T07:49:28.959979+00:00",
+  "audio_sha256": "f92655092dc3754a15ac14fc6ac3899ceb5e14dbe99133bf707709d5862c35ce",
+  "settings": {
+    "provider": "elevenlabs",
+    "api_url": "https://api.elevenlabs.io/v1/speech-to-text",
+    "model_id": "scribe_v2",
+    "language_code": "kor",
+    "diarize": true,
+    "timestamps_granularity": "word",
+    "tag_audio_events": false,
+    "utterance_gap_seconds": 1.0,
+    "pipeline_version": "utterance_group_v1"
+  },
+  "result": {
+    "source_id": "AUDIO-01",
+    "filename": "park-05.mp3",
+    "model": "scribe_v2",
+    "transcript": "안녕하세요. 지하 주차장인데요. 차가 제 차를 막고 있어서 나갈 수가 없어요. 혹시 지금 차 좀 옮겨주실 수 있을까요? 아, 죄송해요. 지금 내려가고 있어요. 5분만 기다려 주시면 바로 옮길게요.",
+    "words": [
+      {
+        "text": "안녕하세요.",
+        "start": 0.12,
+        "end": 0.66,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "지하",
+        "start": 1.18,
+        "end": 1.36,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "주차장인데요.",
+        "start": 1.46,
+        "end": 2.22,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "차가",
+        "start": 2.92,
+        "end": 3.12,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "제",
+        "start": 3.22,
+        "end": 3.3,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "차를",
+        "start": 3.42,
+        "end": 3.56,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "막고",
+        "start": 3.68,
+        "end": 3.84,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "있어서",
+        "start": 3.94,
+        "end": 4.34,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "나갈",
+        "start": 4.46,
+        "end": 4.64,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "수가",
+        "start": 4.74,
+        "end": 4.9,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "없어요.",
+        "start": 5.08,
+        "end": 5.46,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "혹시",
+        "start": 6.1,
+        "end": 6.34,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "지금",
+        "start": 6.64,
+        "end": 6.9,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "차",
+        "start": 7.08,
+        "end": 7.12,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "좀",
+        "start": 7.22,
+        "end": 7.32,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "옮겨주실",
+        "start": 7.5,
+        "end": 7.92,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "수",
+        "start": 8.0,
+        "end": 8.039,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "있을까요?",
+        "start": 8.16,
+        "end": 8.56,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "아,",
+        "start": 9.14,
+        "end": 9.18,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "죄송해요.",
+        "start": 9.68,
+        "end": 10.3,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "지금",
+        "start": 10.78,
+        "end": 10.94,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "내려가고",
+        "start": 11.06,
+        "end": 11.42,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "있어요.",
+        "start": 11.48,
+        "end": 11.92,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "5분만",
+        "start": 12.6,
+        "end": 12.92,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "기다려",
+        "start": 13.02,
+        "end": 13.28,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "주시면",
+        "start": 13.36,
+        "end": 13.86,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "바로",
+        "start": 14.02,
+        "end": 14.16,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "옮길게요.",
+        "start": 14.26,
+        "end": 14.76,
+        "speaker_id": "speaker_1"
+      }
+    ],
+    "utterances": [
+      {
+        "speaker": "speaker_0",
+        "start": 0.12,
+        "end": 8.56,
+        "text": "안녕하세요. 지하 주차장인데요. 차가 제 차를 막고 있어서 나갈 수가 없어요. 혹시 지금 차 좀 옮겨주실 수 있을까요?"
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 9.14,
+        "end": 14.76,
+        "text": "아, 죄송해요. 지금 내려가고 있어요. 5분만 기다려 주시면 바로 옮길게요."
+      }
+    ],
+    "usage": {
+      "model": "scribe_v2",
+      "seconds": 1.05,
+      "utterance_gap_seconds": 1.0
+    }
+  }
+}

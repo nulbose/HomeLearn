@@ -1,0 +1,134 @@
+{
+  "cache_version": "1",
+  "producer": "elevenlabs_scribe_api",
+  "created_at": "2026-11-17T07:49:06.140525+00:00",
+  "audio_sha256": "e24348e8524beec800aab6bc6ac955e9d575e83e3d204722c17e85fa9d24d072",
+  "settings": {
+    "provider": "elevenlabs",
+    "api_url": "https://api.elevenlabs.io/v1/speech-to-text",
+    "model_id": "scribe_v2",
+    "language_code": "kor",
+    "diarize": true,
+    "timestamps_granularity": "word",
+    "tag_audio_events": false,
+    "utterance_gap_seconds": 1.0,
+    "pipeline_version": "utterance_group_v1"
+  },
+  "result": {
+    "source_id": "AUDIO-01",
+    "filename": "park-02.mp3",
+    "model": "scribe_v2",
+    "transcript": "야, 차를 그따위로 대놓고 가냐? 전화는 왜 안 받아? 사이드 브레이크도 안 걸었는데 무슨 상관이냐?",
+    "words": [
+      {
+        "text": "야,",
+        "start": 0.18,
+        "end": 0.32,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "차를",
+        "start": 0.82,
+        "end": 1.0,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "그따위로",
+        "start": 1.08,
+        "end": 1.46,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "대놓고",
+        "start": 1.6,
+        "end": 1.86,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "가냐?",
+        "start": 1.96,
+        "end": 2.16,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "전화는",
+        "start": 2.76,
+        "end": 3.02,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "왜",
+        "start": 3.16,
+        "end": 3.22,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "안",
+        "start": 3.32,
+        "end": 3.34,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "받아?",
+        "start": 3.44,
+        "end": 3.76,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "사이드",
+        "start": 4.42,
+        "end": 4.64,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "브레이크도",
+        "start": 4.72,
+        "end": 5.06,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "안",
+        "start": 5.2,
+        "end": 5.26,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "걸었는데",
+        "start": 5.36,
+        "end": 5.84,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "무슨",
+        "start": 5.94,
+        "end": 6.16,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "상관이냐?",
+        "start": 6.3,
+        "end": 6.88,
+        "speaker_id": "speaker_1"
+      }
+    ],
+    "utterances": [
+      {
+        "speaker": "speaker_0",
+        "start": 0.18,
+        "end": 3.76,
+        "text": "야, 차를 그따위로 대놓고 가냐? 전화는 왜 안 받아?"
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 4.42,
+        "end": 6.88,
+        "text": "사이드 브레이크도 안 걸었는데 무슨 상관이냐?"
+      }
+    ],
+    "usage": {
+      "model": "scribe_v2",
+      "seconds": 0.81,
+      "utterance_gap_seconds": 1.0
+    }
+  }
+}
