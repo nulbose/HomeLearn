@@ -8,6 +8,9 @@
     .venv/bin/python eval/evaluate.py --since 20261116-090000 --member boram
     .venv/bin/python eval/evaluate.py --compare 20261113-235959 now     # 두 시점 비교 (▲▼)
     .venv/bin/python eval/evaluate.py --compare runs_v01 runs_v02       # 두 폴더 비교
+  v0.2 (11/23, Claude vs Qwen 비교용):
+    .venv/bin/python eval/evaluate.py --split train --condition claude --repeat 3     # 한 구성 · 3회 평균과 가장 나쁜 값
+    .venv/bin/python eval/evaluate.py --split train --compare-conditions claude qwen --repeat 3
 VS Code: 셀(# %%)을 차례로 "Run Cell" — 맨 아래 셀이 기본 설정(dev)으로 채점한다.
 
 정답이 비어 있는 지표는 "—"(정답 없음)로 둔다. 정답이 채워지면 코드를 고치지 않아도 점수가 나온다.
@@ -30,7 +33,7 @@ if str(ROOT) not in sys.path:
 from common.schemas import CaseResult, LABEL_TO_ROUTE, SECTION_KEYS     # 1-2. 공통 규격 (읽기만)
 from steps.validate import check_result                                 # 1-3. D 검증 (결과에 저장 안 되므로 다시 계산)
 
-EVAL_VERSION = "v0.1"
+EVAL_VERSION = "v0.2"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가
 RUNS_DIR = ROOT / "runs"
 GOLD_DIR = ROOT / "common" / "gold"
 EXPECTED_FILE = ROOT / "eval" / "expected_chunks.json"
@@ -49,12 +52,13 @@ def read_runs(runs_dir=RUNS_DIR) -> list[dict]:
         run = json.loads((d / "run.json").read_text(encoding="utf-8")) if (d / "run.json").exists() else {}
         stamp = d.name.split("_", 1)[0]                                  # "20261113-145107"
         out.append({"dir": d, "stamp": stamp, "case_id": result.get("case_id") or run.get("case_id"),
-                    "member": run.get("member") or result.get("member"), "result": result, "run": run})
+                    "member": run.get("member") or result.get("member"), "result": result, "run": run,
+                    "condition": run.get("condition") or "A"})          # 2-1-1. 구성 이름 (옛 기록에 없으면 "A")
     return out
 
-def pick_latest(runs, since=None, until=None, member=None) -> dict:
-    """2-2. 사례마다 가장 최근 실행 하나. since 이후 · until 이전 · member 로 거를 수 있음."""
-    latest = {}
+def pick_recent(runs, since=None, until=None, member=None, condition=None, repeat=1) -> dict:
+    """2-2. 사례마다 최근 실행 repeat 개 (최신이 앞). since 이후 · until 이전 · member · condition 으로 거름."""
+    by_case = {}
     for r in runs:
         if since and r["stamp"] < since:
             continue
@@ -62,9 +66,15 @@ def pick_latest(runs, since=None, until=None, member=None) -> dict:
             continue
         if member and r["member"] != member:
             continue
-        if r["case_id"] not in latest or r["stamp"] >= latest[r["case_id"]]["stamp"]:
-            latest[r["case_id"]] = r
-    return latest
+        if condition and r["condition"] != condition:                    # 2-2-1. 구성 거르기 (v0.2)
+            continue
+        by_case.setdefault(r["case_id"], []).append(r)
+    return {cid: sorted(rs, key=lambda r: r["dir"].name, reverse=True)[:max(1, repeat)]
+            for cid, rs in by_case.items()}
+
+def pick_latest(runs, since=None, until=None, member=None, condition=None) -> dict:
+    """2-3. 사례마다 가장 최근 실행 하나 (v0.1 과 같은 모양 — 사례 → 실행 하나)."""
+    return {cid: rs[0] for cid, rs in pick_recent(runs, since, until, member, condition, 1).items()}
 
 
 # %% 3. 정답 읽기 (common/gold 먼저, 없으면 eval/expected_chunks.json)
@@ -178,7 +188,7 @@ def chunk_recall(res, must):
     return sum(any(c in got for c in g["any_of"]) for g in must) / len(must)
 
 def chunk_precision(res, must, nice):
-    """6-3. 조문 정밀도: 나온 카드 중 must ∪ nice 에 드는 비율. 카드가 없거나 정답이 없으면 None."""
+    """6-3. 조문 정밀도: 나온 카드 중 꼭 나와야 할 목록이나 나와도 괜찮은 목록에 드는 비율. 카드가 없거나 정답이 없으면 None."""
     used = cards_used(res)
     if must is None or not used:
         return None
@@ -186,7 +196,7 @@ def chunk_precision(res, must, nice):
     return sum(c in ok for c in used) / len(used)
 
 def stray_cards(res, must, nice) -> list[str]:
-    """6-4. 엉뚱한 카드 (must ∪ nice 밖)."""
+    """6-4. 엉뚱한 카드 (꼭 나와야 할 목록에도, 나와도 괜찮은 목록에도 없는 카드)."""
     if must is None:
         return []
     ok = {c for g in must for c in g["any_of"]} | set(nice or [])
@@ -304,6 +314,20 @@ def transcript_cer(res, script_path: Path):
 
 
 # %% 7. 사례 하나 채점 → 한 줄
+def run_number(run: dict, key: str):
+    """7-0. run.json 에서 숫자 하나 찾기 (v0.2): total → 맨 위 → 단계(steps)들의 합 순서. 어디에도 없으면 None."""
+    total = run.get("total", {}) or {}
+    if total.get(key) is not None:
+        return total[key]
+    if run.get(key) is not None:
+        return run[key]
+    vals = [s[key] for s in run.get("steps", []) or [] if s.get(key) is not None]
+    return sum(vals) if vals else None
+
+def step_models(run: dict) -> dict:
+    """7-0-1. 단계 → 모델 (run.json steps[] 에 model 이 있을 때만, 없으면 빈 dict)."""
+    return {s["step"]: s["model"] for s in run.get("steps", []) or [] if s.get("model") and s.get("step")}
+
 def score_case(r: dict, ans: dict) -> dict:
     """7-1. 실행 하나 + 정답 하나 → 지표 한 줄 (None = 정답 없음)."""
     res, run, gold = r["result"], r["run"], ans["gold"]
@@ -334,6 +358,16 @@ def score_case(r: dict, ans: dict) -> dict:
         "qa_coverage": qa_coverage(res, gold),
         "cer": transcript_cer(res, ans["script"]),
         "llm_calls": total.get("llm_calls"), "tokens": total.get("tokens"), "seconds": total.get("seconds"),
+        "seconds_max": total.get("seconds"),                             # 요약에서 "최대"로 모음 (v0.2)
+        "step_failed": any(v == "실패" for v in res.get("step_status", {}).values()),   # 단계 하나라도 "실패" (v0.2)
+        "input_tokens": run_number(run, "input_tokens"), "output_tokens": run_number(run, "output_tokens"),
+        "retries": run_number(run, "retries"),                           # 기록이 없으면 None → "—" (v0.2)
+        "step_models": step_models(run),
+        "model_analysis": (run.get("models") or {}).get("analysis"),     # 분석 4단계 모델 (11/24 · 시은 님 요청, 대시보드에서 Claude/Qwen 나누기)
+        "model_extract": (run.get("models") or {}).get("extract"),       # 자료 읽기 모델
+        "model_llm": (run.get("models") or {}).get("analysis") or (run.get("models") or {}).get("llm"),   # 옛 기록은 models.llm
+        "condition": r.get("condition") or run.get("condition") or "A", "stamp": r.get("stamp"),
+        "n_runs": 1, "run_ids": [r["dir"].name], "worst": {},
         "versions": (run.get("schema_version") or res.get("schema_version"), run.get("common_version")),
     }
 
@@ -360,7 +394,25 @@ SUMMARY = [  # (표 이름, 줄 칸, 모으는 법)  mean = None 을 뺀 평균,
     ("LLM 호출 수 (합)", "llm_calls", "sum"),
     ("토큰 (합)", "tokens", "sum"),
     ("시간 초 (합)", "seconds", "sum"),
+    # ---- v0.2 (11/23): 비용 · 속도 · 실패 줄 ----
+    ("사례당 모델 호출 수 (평균)", "llm_calls", "mean"),
+    ("사례당 토큰 (평균)", "tokens", "mean"),
+    ("사례당 시간 초 (평균)", "seconds", "mean"),
+    ("사례당 시간 초 (최대)", "seconds_max", "max"),
+    ("단계 실패 사례 수", "step_failed", "count"),
+    ("사례당 입력 토큰 (평균)", "input_tokens", "mean"),
+    ("사례당 출력 토큰 (평균)", "output_tokens", "mean"),
+    ("사례당 다시 묻기 횟수 (평균)", "retries", "mean"),
 ]
+PCT_HOWS = ("mean", "rate", "stable")
+NOT_PCT_KEYS = {"cer", "llm_calls", "tokens", "seconds", "seconds_max", "input_tokens", "output_tokens", "retries"}
+# 8-0. 낮을수록 좋은 지표 (비교의 ▲▼ 방향 · 반복의 "가장 나쁜 값" = 최댓값)
+LOWER_BETTER = {"cer", "forbidden_8", "forbidden_claims", "llm_calls", "tokens", "seconds", "seconds_max",
+                "temp_steps", "step_failed", "input_tokens", "output_tokens", "retries"}
+
+def is_pct(key, how) -> bool:
+    """8-0-1. 이 줄을 % 로 보여 주나 (비율 지표만. CER · 호출 수 · 토큰 · 시간은 숫자 그대로)."""
+    return how in PCT_HOWS and key not in NOT_PCT_KEYS
 
 def summarize(rows: list[dict]) -> dict:
     """8-1. 지표마다 전체 값. 모을 값이 하나도 없으면 None ("—")."""
@@ -377,27 +429,95 @@ def summarize(rows: list[dict]) -> dict:
             out[name] = sum(bool(v) for v in vals) / len(vals)
         elif how == "sum":
             out[name] = sum(vals)
+        elif how == "max":
+            out[name] = max(vals)
         elif how == "count":
             out[name] = sum(bool(v) for v in vals)
     return out
 
+def worst_of(values: list, key: str):
+    """8-1-1. 가장 나쁜 값: 높을수록 좋은 지표는 최솟값, 낮을수록 좋은 지표(LOWER_BETTER)는 최댓값."""
+    vals = [v for v in values if v is not None]
+    if not vals:
+        return None
+    return max(vals) if key in LOWER_BETTER else min(vals)
+
+AVG_KEYS = ["route_ok", "chunk_recall", "chunk_precision", "cite_exist", "val_passed", "forbidden_8",
+            "forbidden_claims", "sections_ok", "score_ok", "fact_recall", "kind_acc", "req_acc",
+            "conflict_recall", "qa_coverage", "cer", "llm_calls", "tokens", "seconds", "seconds_max",
+            "step_failed", "input_tokens", "output_tokens", "retries"]
+
+def merge_case(run_rows: list[dict]) -> dict:
+    """8-1-2. 한 사례의 여러 실행 → 한 줄 (v0.2). 숫자 칸은 평균, worst 에 가장 나쁜 값.
+    O/X 칸(route_ok 등)은 맞은 비율이 됨. 목록 칸(놓친 조문 · 엉뚱한 카드 등)과 status 는 가장 최근 실행 것."""
+    if len(run_rows) == 1:
+        return run_rows[0]
+    row = dict(run_rows[0])                                              # 최신 실행을 바탕으로
+    row["worst"] = {}                                                    # 새 상자 (최신 실행 줄을 건드리지 않게)
+    for k in AVG_KEYS:
+        vals = [float(r[k]) for r in run_rows if r[k] is not None]
+        row[k] = sum(vals) / len(vals) if vals else None
+        row["worst"][k] = worst_of(vals, k) if vals else None
+    if all(r["seconds_max"] is not None for r in run_rows):              # 시간 최대는 평균이 아니라 최댓값
+        row["seconds_max"] = max(r["seconds_max"] for r in run_rows)
+    row["n_runs"], row["run_ids"] = len(run_rows), [r["run_id"] for r in run_rows]
+    return row
+
 def evaluate(runs_dir=RUNS_DIR, since=None, until=None, member=None, split="dev",
-             expected_path=EXPECTED_FILE, gold_dir=GOLD_DIR) -> dict:
+             expected_path=EXPECTED_FILE, gold_dir=GOLD_DIR, condition=None, repeat=1, cases=None) -> dict:
     """8-2. 고른 실행을 모두 채점. split: train | dev | test | all ('excluded' 는 언제나 뺌).
-    split 은 정답표(common/gold)의 split 칸을 먼저 따름 — 11/17 시은: PARK·NOISE=train, ELEV·HALL=dev, SMOKE=test."""
+    split 은 정답표(common/gold)의 split 칸을 먼저 따름 — 11/17 시은: PARK·NOISE=train, ELEV·HALL=dev, SMOKE=test.
+    v0.2: condition = 이 구성의 실행만 · repeat = 사례마다 최근 N회 (평균과 가장 나쁜 값) · cases = 이 사례들만."""
     expected = load_expected(expected_path)
-    picked = pick_latest(read_runs(runs_dir), since, until, member)
-    rows, skipped = [], []
+    picked = pick_recent(read_runs(runs_dir), since, until, member, condition, repeat)
+    rows, run_rows, skipped, short = [], [], [], []
     for cid in sorted(picked):
+        if cases is not None and cid not in cases:
+            continue
         ans = load_answer(cid, expected, gold_dir)
         if ans["split"] == "excluded" or (split != "all" and ans["split"] != split):
             skipped.append((cid, ans["split"]))
             continue
-        rows.append(score_case(picked[cid], ans))
-    versions = sorted({r["versions"] for r in rows}, key=str)
-    return {"rows": rows, "summary": summarize(rows), "skipped": skipped, "split": split,
+        scored = []
+        for r in picked[cid]:
+            one = score_case(r, ans)
+            one["worst"] = {}
+            scored.append(one)
+        run_rows.append(scored)
+        rows.append(merge_case(scored))
+        if len(scored) < repeat:
+            short.append(f"{cid}: {len(scored)}/{repeat}회")                # 실행이 모자란 사례
+    # 8-2-1. 전체 요약. 반복이면 회차마다 요약을 낸 뒤(1회차 = 사례마다 가장 최근 실행) 평균과 가장 나쁜 회차
+    if repeat <= 1:
+        summary, worst = summarize(rows), {}
+    else:
+        reps = [summarize([sr[k] for sr in run_rows if len(sr) > k])       # k 회차 = 사례마다 k번째로 최근 실행
+                for k in range(repeat) if any(len(sr) > k for sr in run_rows)]
+        summary, worst = {}, {}
+        for name, key, how in SUMMARY:
+            vals = [s[name] for s in reps if s[name] is not None]
+            summary[name] = sum(vals) / len(vals) if vals else None
+            worst[name] = worst_of(vals, key)
+    all_runs = [x for sr in run_rows for x in sr]
+    versions = sorted({r["versions"] for r in all_runs}, key=str)
+    stamps = sorted(r["stamp"] for r in all_runs if r.get("stamp"))
+    return {"rows": rows, "run_rows": run_rows, "summary": summary, "summary_worst": worst,
+            "skipped": skipped, "split": split, "condition": condition, "repeat": repeat, "short": short,
             "expected_version": expected.get("_version"), "versions": versions,
+            "models": sorted({r["model_llm"] for r in all_runs if r.get("model_llm")}),
+            "step_models": merged_step_models(all_runs),
+            "stamp_range": (stamps[0], stamps[-1]) if stamps else None,
             "warning": len(versions) > 1}
+
+def merged_step_models(rows) -> dict:
+    """8-3. 단계 → 쓰인 모델 목록 (기록이 있는 실행에서만 모음)."""
+    out = {}
+    for r in rows:
+        for step, model in (r.get("step_models") or {}).items():
+            out.setdefault(step, [])
+            if model not in out[step]:
+                out[step].append(model)
+    return out
 
 
 # %% 9. 보여 주기 · 저장 (터미널 표 · md · csv)
@@ -410,12 +530,66 @@ def fmt(v, pct=True) -> str:
         return f"{v:.3f}" if not pct else f"{v * 100:.1f}%"
     return str(v)
 
+# 9-0. 지표별 숫자 모양 (11/23 보람 결정) — 보고서 md · 터미널 표에만 씀. csv 는 숫자 그대로
+TIME_KEYS = {"seconds", "seconds_max"}                   # 시간(초): 소수 한 자리 (예: 33.5)
+CALL_MEAN_KEYS = {"llm_calls", "retries"}                # 호출 수 평균: 소수 한 자리 (예: 5.3) — 1보다 작은 단위가 의미 있음
+
+def round_half_up(x, places=0):
+    """9-0-a. 반올림 (0.5 는 언제나 올림). 파이썬 round() 는 0.5 를 짝수 쪽으로 보내고,
+    33.45 같은 소수는 컴퓨터 안에서 33.4499… 로 저장되기도 해서, 글자로 바꾼 뒤 십진수로 반올림한다."""
+    from decimal import Decimal, ROUND_HALF_UP
+    return Decimal(str(x)).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+def show(v, key, how) -> str:
+    """9-0-b. 지표 값 하나를 그 지표에 맞는 모양으로.
+    - 비율: 87.5%  · CER: 0.123 (지금 그대로)
+    - 시간(초): 33.5 · 1,234.5   - 호출 수 평균: 5.3
+    - 그 밖의 개수(토큰 · 호출 수 합 · 금지 단정 수 등): 반올림한 정수 + 천 단위 쉼표 (213,459)"""
+    if v is None or isinstance(v, bool):
+        return fmt(v)
+    if is_pct(key, how):
+        return fmt(v, pct=True)
+    if key == "cer":
+        return fmt(float(v), pct=False)
+    if key in TIME_KEYS or (key in CALL_MEAN_KEYS and how == "mean"):
+        return f"{round_half_up(v, 1):,}"                # 소수 한 자리 + 쉼표 (1,234.5)
+    return f"{round_half_up(v):,}"                        # 정수 + 쉼표 (213,459)
+
+def cell(v, worst=None, pct=True, key=None, how=None) -> str:
+    """9-0-1. 표 칸 하나. 반복 채점이면 "평균 (가장 나쁨 …)" 모양 (v0.2).
+    가장 나쁜 값: 높을수록 좋은 지표는 최솟값, 낮을수록 좋은 지표(토큰 · 시간 등)는 최댓값 (11/23 보람 결정).
+    key 를 주면 그 지표의 숫자 모양(show)으로, 안 주면 v0.1 모양(fmt)으로."""
+    one = (lambda x: show(x, key, how)) if key is not None else (lambda x: fmt(x, pct))
+    if worst is None or v is None:
+        return one(v)
+    return f"{one(v)} (가장 나쁨 {one(worst)})"
+
 def summary_lines(ev: dict) -> list[str]:
-    lines = ["| 지표 | 값 |", "|---|---|"]
+    head = "| 지표 | 값 (반복이면 평균, 괄호는 가장 나쁜 회차) |" if ev.get("repeat", 1) > 1 else "| 지표 | 값 |"
+    lines = [head, "|---|---|"]
+    worst = ev.get("summary_worst") or {}
     for name, key, how in SUMMARY:
-        v = ev["summary"][name]
-        lines.append(f"| {name} | {fmt(v, pct=how in ('mean', 'rate', 'stable') and key != 'cer')} |")
+        lines.append(f"| {name} | {cell(ev['summary'][name], worst.get(name), key=key, how=how)} |")
     return lines
+
+def condition_lines(ev: dict) -> list[str]:
+    """9-0-2. 보고서 맨 위 평가 조건 칸 (v0.2): 구성 · 반복 · 모델 · 실행 시각 범위 · 정답 판 · 채점기 버전."""
+    rng = ev.get("stamp_range")
+    return ["## 평가 조건", "",
+            "| 항목 | 값 |", "|---|---|",
+            f"| 구성 (condition) | {ev.get('condition') or '전체 (거르지 않음)'} |",
+            f"| 반복 횟수 | 사례마다 최근 {ev.get('repeat', 1)}회 |",
+            f"| 모델 (run.json models.llm) | {', '.join(ev.get('models') or []) or NA} |",
+            f"| 실행 시각 범위 | {f'{rng[0]} ~ {rng[1]}' if rng else NA} |",
+            f"| 정답 판 | {answer_notice(ev)} |",
+            f"| 채점기 버전 | {EVAL_VERSION} |", ""]
+
+def step_model_lines(ev: dict) -> list[str]:
+    """9-0-3. 단계 → 모델 표. 기록이 없으면 models.llm 한 줄만 (v0.2)."""
+    sm = ev.get("step_models") or {}
+    if not sm:
+        return [f"- 단계별 모델 기록 없음 — models.llm: {', '.join(ev.get('models') or []) or NA}"]
+    return ["| 단계 | 모델 |", "|---|---|"] + [f"| {s} | {', '.join(m)} |" for s, m in sm.items()]
 
 def answer_notice(ev: dict) -> str:
     """9-0. 정답 조문 판 한 줄. 잠정 · draft 판이면 '(검수 전)'을 붙임."""
@@ -426,26 +600,34 @@ def answer_notice(ev: dict) -> str:
 def report_md(ev: dict) -> str:
     """9-1. 보고서 md: 버전 경고 → 전체 요약 → 사례별 표 → 놓친 조문 → 엉뚱한 카드."""
     now = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
-    out = [f"# 채점 보고서 ({EVAL_VERSION}) — {now}", "", f"> {answer_notice(ev)}", ""]
+    title = f" · 구성 {ev['condition']}" if ev.get("condition") else ""
+    out = [f"# 채점 보고서 ({EVAL_VERSION}){title} — {now}", "", f"> {answer_notice(ev)}", ""]
+    out += condition_lines(ev)
     if ev["warning"]:
         out += [f"> ⚠ **버전이 섞였어요**: (schema_version, common_version) = {ev['versions']}. 같은 판으로 다시 돌린 뒤 비교하세요.", ""]
     out += [f"- 묶음: **{ev['split']}** · 채점한 사례 {len(ev['rows'])}개 · 정답 조문 파일 {ev['expected_version']}",
-            f"- 뺀 사례: {', '.join(f'{c}({s})' for c, s in ev['skipped']) or '없음'}",
-            "- \"—\" = 정답이 아직 없거나 계산할 수 없음", "", "## 전체 요약", ""]
+            f"- 뺀 사례: {', '.join(f'{c}({s})' for c, s in ev['skipped']) or '없음'}"]
+    if ev.get("repeat", 1) > 1:
+        out.append(f"- 실행이 모자란 사례: {', '.join(ev['short']) or '없음'}")
+    out += ["- \"—\" = 정답이 아직 없거나 계산할 수 없음", "", "## 전체 요약", ""]
     out += summary_lines(ev)
-    out += ["", "## 사례별", "",
-            "| 사례 | route (정답) | status | 조문 재현율 | 정밀도 | 인용 존재 | 검증 | 검증 문제 코드 | 섹션 | CER | 토큰 |",
-            "|---|---|---|---|---|---|---|---|---|---|---|"]
+    out += ["", "## 단계별 모델", ""] + step_model_lines(ev)
+    rep = ev.get("repeat", 1) > 1
+    out += ["", "## 사례별" + (" (숫자는 평균, 괄호는 가장 나쁜 실행)" if rep else ""), "",
+            "| 사례 | 실행 | route (정답) | status | 조문 재현율 | 정밀도 | 인용 존재 | 검증 | 검증 문제 코드 | 섹션 | CER | 토큰 |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in ev["rows"]:
+        w = r.get("worst") or {}
         codes = ", ".join(f"{k}×{v}" for k, v in (r["val_codes"] or {}).items()) or (NA if r["val_codes"] is None else "없음")
-        route = f"{r['route'] or NA} ({r['route_gold'] or NA}) {fmt(r['route_ok'])}"
-        out.append(f"| {r['case_id']} | {route} | {r['status']} | {fmt(r['chunk_recall'])} | {fmt(r['chunk_precision'])} | "
-                   f"{fmt(r['cite_exist'])} | {fmt(r['val_passed'])} | {codes} | {fmt(r['sections_ok'])} | "
-                   f"{fmt(r['cer'], pct=False)} | {fmt(r['tokens'])} |")
+        route = f"{r['route'] or NA} ({r['route_gold'] or NA}) {fmt(r['route_ok'])}"   # 반복이면 맞은 비율(%)
+        out.append(f"| {r['case_id']} | {r.get('n_runs', 1)}/{ev.get('repeat', 1)}회 | {route} | {r['status']} | "
+                   f"{cell(r['chunk_recall'], w.get('chunk_recall'))} | {cell(r['chunk_precision'], w.get('chunk_precision'))} | "
+                   f"{cell(r['cite_exist'], w.get('cite_exist'))} | {fmt(r['val_passed'])} | {codes} | {fmt(r['sections_ok'])} | "
+                   f"{cell(r['cer'], w.get('cer'), key='cer')} | {cell(r['tokens'], w.get('tokens'), key='tokens', how='sum')} |")
     out += ["", "## 조문을 놓친 사례 (정답 must 묶음 vs 나온 카드)", ""]
     miss = [r for r in ev["rows"] if r["missed"]]
     out += [f"- {r['case_id']}: 놓침 {r['missed']} · 나온 카드 {r['cards'] or '없음'}" for r in miss] or ["- 없음"]
-    out += ["", "## 엉뚱한 카드 (must ∪ nice 밖)", ""]
+    out += ["", "## 엉뚱한 카드 (꼭 나와야 할 목록에도, 나와도 괜찮은 목록에도 없는 카드)", ""]
     stray = [r for r in ev["rows"] if r["stray"]]
     out += [f"- {r['case_id']}: {r['stray']}" for r in stray] or ["- 없음"]
     errs = [r for r in ev["rows"] if r["step_errors"] or r["step_fail"]]
@@ -453,17 +635,19 @@ def report_md(ev: dict) -> str:
     out += [f"- {r['case_id']}: {r['step_fail']} {r['step_errors']}" for r in errs] or ["- 없음"]
     return "\n".join(out) + "\n"
 
-CSV_KEYS = ["case_id", "split", "run_id", "status", "route", "route_gold", "route_ok", "chunk_src",
+CSV_KEYS = ["case_id", "split", "condition", "n_runs", "run_id", "status", "route", "route_gold", "route_ok", "chunk_src",
             "chunk_recall", "chunk_precision", "cite_exist", "val_passed", "val_codes", "forbidden_8",
             "forbidden_claims", "sections_ok", "score_ok", "fact_recall", "kind_acc", "req_acc",
-            "conflict_recall", "qa_coverage", "cer", "llm_calls", "tokens", "seconds", "missed", "stray"]
+            "conflict_recall", "qa_coverage", "cer", "llm_calls", "tokens", "seconds", "seconds_max",
+            "step_failed", "input_tokens", "output_tokens", "retries", "missed", "stray"]
 
 def save_report(ev: dict, report_dir=REPORT_DIR) -> tuple[Path, Path]:
-    """9-2. eval/reports/YYMMDD_HHMM_report.md · _scores.csv"""
+    """9-2. eval/reports/YYMMDD_HHMM[_구성]_report.md · _scores.csv (구성을 골랐으면 파일 이름에 붙임, v0.2)"""
     report_dir = Path(report_dir)
     report_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%y%m%d_%H%M")
-    md, cs = report_dir / f"{stamp}_report.md", report_dir / f"{stamp}_scores.csv"
+    tag = f"_{ev['condition']}" if ev.get("condition") else ""
+    md, cs = report_dir / f"{stamp}{tag}_report.md", report_dir / f"{stamp}{tag}_scores.csv"
     md.write_text(report_md(ev), encoding="utf-8")
     with cs.open("w", encoding="utf-8-sig", newline="") as f:              # 엑셀에서 한글 깨지지 않게 BOM
         w = csv.writer(f)
@@ -491,17 +675,80 @@ def compare(a: str, b: str, split="dev", member=None) -> str:
     sa, sb = resolve_side(a), resolve_side(b)
     ea = evaluate(sa["runs_dir"], until=sa["until"], member=member, split=split)
     eb = evaluate(sb["runs_dir"], until=sb["until"], member=member, split=split)
-    lower_better = {"cer", "forbidden_8", "forbidden_claims", "llm_calls", "tokens", "seconds", "temp_steps"}
     lines = [f"| 지표 | {sa['label']} | {sb['label']} | 차이 |", "|---|---|---|---|"]
     for name, key, how in SUMMARY:
         va, vb = ea["summary"][name], eb["summary"][name]
-        pct = how in ("mean", "rate", "stable") and key != "cer"
-        diff = ""
-        if va is not None and vb is not None and va != vb:
-            better = (vb < va) if key in lower_better else (vb > va)
-            diff = f"{'▲' if better else '▼'} {fmt(vb - va, pct) if isinstance(vb - va, float) else vb - va}"
-        lines.append(f"| {name} | {fmt(va, pct)} | {fmt(vb, pct)} | {diff} |")
+        lines.append(f"| {name} | {show(va, key, how)} | {show(vb, key, how)} | {diff_text(va, vb, key, how)} |")
     return "\n".join(lines)
+
+def diff_text(va, vb, key, how) -> str:
+    """10-3. 차이 표시: ▲ 좋아짐 / ▼ 나빠짐. 낮을수록 좋은 지표(LOWER_BETTER)는 줄어야 ▲. 같거나 비면 빈칸.
+    차이 숫자도 그 지표의 숫자 모양(show)으로 (예: ▲ -200 · ▼ -50.0% · ▲ -1,234)."""
+    if va is None or vb is None or va == vb:
+        return ""
+    better = (vb < va) if key in LOWER_BETTER else (vb > va)
+    return f"{'▲' if better else '▼'} {show(vb - va, key, how)}"
+
+
+# %% 10-1. 구성 나란히 비교 (--compare-conditions claude mixed qwen) — v0.2
+def compare_conditions(conditions, runs_dir=RUNS_DIR, split="dev", member=None, since=None, until=None,
+                       repeat=1, expected_path=EXPECTED_FILE, gold_dir=GOLD_DIR) -> dict:
+    """10-4. 2~3개 구성을 나란히. 모든 구성에 실행이 있는 사례끼리만 비교하고, 빠진 사례는 목록으로 남김.
+    열: | 지표 | 구성1 | 구성2 | (구성3) | 구성1 대비 차이 |"""
+    if not 2 <= len(conditions) <= 3:
+        raise ValueError(f"--compare-conditions 는 구성 2~3개: {conditions}")
+    expected, runs = load_expected(expected_path), read_runs(runs_dir)
+    have = {}                                                            # 10-4-1. 구성마다 채점할 수 있는 사례
+    for c in conditions:
+        ids = set()
+        for cid in pick_recent(runs, since, until, member, c, repeat):
+            sp = load_answer(cid, expected, gold_dir)["split"]
+            if sp != "excluded" and (split == "all" or sp == split):
+                ids.add(cid)
+        have[c] = ids
+    common = set.intersection(*have.values())
+    missing = sorted((cid, [c for c in conditions if cid in have[c]]) for cid in set.union(*have.values()) - common)
+    evs = {c: evaluate(runs_dir, since, until, member, split, expected_path, gold_dir,
+                       condition=c, repeat=repeat, cases=common) for c in conditions}
+    base = conditions[0]
+    lines = [f"| 지표 | {' | '.join(conditions)} | {base} 대비 차이 |", "|" + "---|" * (len(conditions) + 2)]
+    for name, key, how in SUMMARY:
+        cells = [cell(evs[c]["summary"][name], (evs[c]["summary_worst"] or {}).get(name), key=key, how=how)
+                 for c in conditions]
+        diffs = [f"{c} {diff_text(evs[base]['summary'][name], evs[c]['summary'][name], key, how)}"
+                 for c in conditions[1:] if diff_text(evs[base]["summary"][name], evs[c]["summary"][name], key, how)]
+        lines.append(f"| {name} | {' | '.join(cells)} | {' · '.join(diffs)} |")
+    return {"conditions": list(conditions), "common": sorted(common), "missing": missing,
+            "table": "\n".join(lines), "evs": evs, "repeat": repeat, "split": split}
+
+def compare_conditions_md(cc: dict) -> str:
+    """10-5. 구성 비교 보고서 md: 평가 조건 → 나란히 표 → 비교에서 뺀 사례 → 구성별 단계 모델 · 모자란 실행."""
+    now = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
+    first = cc["evs"][cc["conditions"][0]]
+    out = [f"# 구성 비교 보고서 ({EVAL_VERSION}) — {' vs '.join(cc['conditions'])} — {now}", "",
+           f"> {answer_notice(first)}", "", "## 평가 조건", "", "| 구성 | 반복 | 모델 (models.llm) | 실행 시각 범위 |", "|---|---|---|---|"]
+    for c, ev in cc["evs"].items():
+        rng = ev.get("stamp_range")
+        out.append(f"| {c} | 최근 {cc['repeat']}회 | {', '.join(ev['models']) or NA} | {f'{rng[0]} ~ {rng[1]}' if rng else NA} |")
+    out += ["", f"- 묶음: **{cc['split']}** · 정답 판 {first['expected_version']} · 채점기 {EVAL_VERSION}",
+            f"- 비교한 사례 (모든 구성에 실행 있음) {len(cc['common'])}개: {', '.join(cc['common']) or '없음'}",
+            "- ▲ 좋아짐 / ▼ 나빠짐 (호출 수 · 토큰 · 시간 · CER · 실패 수는 낮을수록 좋음)", "", "## 나란히 비교", "",
+            cc["table"], "", "## 비교에서 뺀 사례 (어느 구성에 실행이 없음)", ""]
+    out += [f"- {cid}: 실행 있는 구성 {have or '없음'}" for cid, have in cc["missing"]] or ["- 없음"]
+    for c, ev in cc["evs"].items():
+        out += ["", f"## {c} — 단계별 모델", ""] + step_model_lines(ev)
+        if cc["repeat"] > 1:
+            out.append(f"- 실행이 모자란 사례: {', '.join(ev['short']) or '없음'}")
+    return "\n".join(out) + "\n"
+
+def save_compare(cc: dict, report_dir=REPORT_DIR) -> Path:
+    """10-6. eval/reports/YYMMDD_HHMM_compare_claude_mixed_qwen.md"""
+    report_dir = Path(report_dir)
+    report_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%y%m%d_%H%M")
+    md = report_dir / f"{stamp}_compare_{'_'.join(cc['conditions'])}.md"
+    md.write_text(compare_conditions_md(cc), encoding="utf-8")
+    return md
 
 
 # %% 11. 실행 (터미널은 인자, VS Code 셀은 기본값 dev)
@@ -513,15 +760,32 @@ def main(argv=None):
     ap.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"],
                     help="train = 고칠 때 보는 묶음(PARK·NOISE) · dev = 고친 뒤 확인(ELEV·HALL) · test = 마지막 한 번(SMOKE). 기본 dev")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="두 시점 · 두 폴더 비교")
+    ap.add_argument("--condition", help="이 구성의 실행만 (run.json condition, 예: claude · qwen · mixed). 기록이 없으면 'A'")
+    ap.add_argument("--repeat", type=int, default=1, help="사례마다 최근 N회를 채점해 평균과 가장 나쁜 값 (기본 1)")
+    ap.add_argument("--compare-conditions", nargs="+", metavar="구성", help="2~3개 구성을 나란히 (예: claude qwen)")
     ap.add_argument("--no-save", action="store_true", help="보고서 파일을 만들지 않음")
     args = ap.parse_args(argv)
     if args.compare:
         print(compare(*args.compare, split=args.split, member=args.member))
         return None
-    ev = evaluate(args.runs_dir, since=args.since, member=args.member, split=args.split)
+    if args.compare_conditions:                                          # 11-1. 구성 나란히 비교 (v0.2)
+        cc = compare_conditions(args.compare_conditions, args.runs_dir, split=args.split, member=args.member,
+                                since=args.since, repeat=args.repeat)
+        print(f"묶음 {cc['split']} · 비교한 사례 {len(cc['common'])}개 · 반복 {cc['repeat']}회\n")
+        print(cc["table"])
+        if cc["missing"]:
+            print("\n비교에서 뺀 사례: " + ", ".join(f"{cid}({'·'.join(h) or '없음'})" for cid, h in cc["missing"]))
+        if not args.no_save:
+            print(f"\n보고서: {save_compare(cc)}")
+        return cc
+    ev = evaluate(args.runs_dir, since=args.since, member=args.member, split=args.split,
+                  condition=args.condition, repeat=args.repeat)
     if ev["warning"]:
         print(f"⚠ 버전이 섞였어요: {ev['versions']}")
-    print(f"{answer_notice(ev)}\n묶음 {ev['split']} · 사례 {len(ev['rows'])}개\n")
+    print(f"{answer_notice(ev)}\n묶음 {ev['split']} · 구성 {ev['condition'] or '전체'} · 반복 {ev['repeat']}회 · 사례 {len(ev['rows'])}개")
+    if ev["short"]:
+        print("실행이 모자란 사례: " + ", ".join(ev["short"]))
+    print()
     print("\n".join(summary_lines(ev)))
     if not args.no_save and ev["rows"]:
         md, cs = save_report(ev)

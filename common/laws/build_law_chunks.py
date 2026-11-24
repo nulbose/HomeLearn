@@ -32,6 +32,7 @@ REPORT_DIR = ROOT                                          # build_report.txt ·
 OUT_DEFAULT = ROOT / "law_chunks.jsonl"                    # 결과 조문 파일
 FIXES_FILE = ROOT / "spacing_fixes.tsv"                    # PDF 줄바꿈 띄어쓰기 예외표 (사람이 검토해서 적음)
 ANNEX_FILE = ROOT / "annex_tables.json"                    # 별표 표의 칸 값 (PDF 원문 그대로 옮김)
+CASE_CHUNKS = ROOT / "rawdata" / "판례" / "case_chunks_draft.jsonl"   # 고른 판례 조각 (법령 줄 뒤에 덧붙임, 261123 보람 결정으로 합침)
 
 # %% 2. 모을 조문 목록 (작업 지시 문서 2절) ------------------------------------
 #    law: PDF 이름 앞부분(법령명) · short: chunk_id 약칭 · articles: (조, 의n, 제목에 들어 있어야 할 말)
@@ -398,17 +399,29 @@ def build(out_path, report_dir=None):
         "국민건강증진법 시행령 별표 5 제1호 일반기준(위반 횟수 세는 법, 감경·가중): 이번에는 뺌",
         "민법 2026-03-17판 = 최신 (사용자 확인 11/15)",
         "소방시설법 2024-12-01판 = 현행 (사용자 확인 11/15)",
-        "2차: 판례 · 행정기준",
+        "2차: 행정기준 (판례는 261123 기본 단계로 당겨 넣음 — 보람 결정)",
         "v0.2 (법령 수집 세션): 줄바꿈 띄어쓰기 판단이 함께 읽는 PDF 수에 따라 흔들림 → 근거 낱말 횟수를 파일 하나로 고정하고, 일부러 다시 만들 때만 바꾸기 (261116 기록)",
         "임베딩 색인(index/): law_chunks.jsonl 이 바뀌면 build_law_chunks.py → check_law_chunks.py → build_index.py → check_index.py 순서로 다시 돌림 (색인이 낡으면 dense_search 가 경고 + None)",
         "임베딩 색인은 numpy 코사인으로 둠 — Chroma 는 이번에 안 씀(iCloud 동기화로 sqlite 깨질 위험, 164줄은 numpy로 충분). 다이어그램의 Chroma 는 심화 때 붙임 (총괄 결정 261116)",
     ]
+    n_fix = apply_fixes(rows)                                      # parse 결과에 띄어쓰기 예외표 적용 (법령 줄만)
+    report["규칙"].append(f"PDF 줄바꿈 띄어쓰기 예외 {n_fix}개 적용 (spacing_fixes.tsv, 검토 기록은 linebreak_review.tsv)")
+
+    # 판례: rawdata/판례/case_chunks_draft.jsonl (보람 님이 고른 판례의 판결요지, make_case_chunks.py 가 만듦)를
+    #       법령 줄 뒤에 그대로 덧붙임. 한 글자도 고치지 않음 (띄어쓰기 예외도 적용 안 함). 파일이 없으면 건너뜀
+    if CASE_CHUNKS.exists():
+        cases = [json.loads(l) for l in CASE_CHUNKS.read_text(encoding="utf-8").splitlines() if l.strip()]
+        rows += cases
+        for doc in dict.fromkeys(r["doc_id"] for r in cases):          # 판례마다 한 줄 (넣은 순서)
+            got = [r["chunk_id"] for r in cases if r["doc_id"] == doc]
+            history[got[0].rsplit("-", 1)[0]] = []                     # 판례는 개정 표시가 없음
+            report["넣음"].append(f"판례 {doc} → {', '.join(got)}  [판결요지, {CASE_CHUNKS.name}]")
+        report["규칙"].append(f"판례 {len(cases)}줄: 판결요지 원문 그대로, 전원합의체는 다수의견만 "
+                            f"(rawdata/판례/picked_cases.txt → make_case_chunks.py, 원문 대조는 API 원본 응답과)")
     ids = [r["chunk_id"] for r in rows]
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:
         raise ValueError(f"chunk_id 중복: {dup}")
-    n_fix = apply_fixes(rows)                                      # parse 결과에 띄어쓰기 예외표 적용
-    report["규칙"].append(f"PDF 줄바꿈 띄어쓰기 예외 {n_fix}개 적용 (spacing_fixes.tsv, 검토 기록은 linebreak_review.tsv)")
     report["예외 불필요 (이미 맞음 — 알림)"] = list(UNNEEDED_FIXES)
     FIX_STATUS_FILE.write_text(json.dumps({"unneeded": UNNEEDED_FIXES}, ensure_ascii=False, indent=1), encoding="utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)

@@ -11,6 +11,8 @@ huggingface_hub==2.4.0
 tokenizers==0.23.3
 safetensors==0.8.0
 numpy==2.5.4
+# 벡터 DB 확인용 (build_chroma.py) — 저장은 iCloud 밖 ~/jinsang_vector/chroma/ (261123 맥에서 확인한 판)
+chromadb==1.5.9
 # compare_dense.py 가 05 근거 찾기(BM25)를 같이 부를 때만 필요
 pydantic>=2
 rank_bm25==0.2.2

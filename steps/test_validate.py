@@ -141,3 +141,27 @@ print(f"\n일부러 넣은 오류 잡음: {caught}/{len(MUTANTS)}")
 r = add_line(copy_of("사건검토"), "검토할점", "법률 제12345호 · 제83조 제1호 · 제217조 제2항을 참고했어요.")
 fp = [x for x in check_result(r)["issues"] if x["code"] == "#9 개인정보"]
 print(f"법령 번호 오탐: {'0건 ✅' if not fp else fp}")
+
+
+# %% 6. 판례 사건번호는 차량번호로 잡지 않는가 (11/23 판례 사건번호 오인, v0.1-1)
+def pii_hits(line):
+    """6-1. 참고근거에 줄 하나를 넣고 #9 개인정보로 잡힌 글자들."""
+    r = add_line(copy_of("사건검토"), "참고근거", line)
+    return [x["message"] for x in check_result(r)["issues"] if x["code"] == "#9 개인정보"]
+
+PII_CASES = [  # (넣은 줄, 잡아야 하나)
+    ("C4 판례-대법원-2022도9187-1 (판례, 2022-12-15) — 협박 관련 판단 참고", False),
+    ("대법원 2020도5813 판결을 참고할 수 있어요.", False),
+    ("서울중앙지방법원 2022가합21884 판결을 참고할 수 있어요.", False),
+    ("상대 차량 12가3456 이 서 있었어요.", True),
+    ("상대 차량 123가 4567 이 서 있었어요.", True),
+]
+print("\n| # | 넣은 줄 | 잡아야 함 | 잡힘 | 맞음 |")
+print("|---|---|---|---|---|")
+pii_ok = 0
+for i, (line, want) in enumerate(PII_CASES, 1):
+    got = pii_hits(line)
+    ok = bool(got) == want
+    pii_ok += ok
+    print(f"| {i} | {line} | {'예' if want else '아니요'} | {got or '없음'} | {'✅' if ok else '❌'} |")
+print(f"\n판례 사건번호 · 차량번호 구분: {pii_ok}/{len(PII_CASES)}")

@@ -24,7 +24,7 @@ import core                                                  # 1-1. 공통 표 (
 from common.schemas import CaseWork, CaseResult, validate    # 1-2. 공통 검사 (A 파일, 읽기만)
 from steps.guard import PII_PATTERNS                         # 1-3. 개인정보 패턴 (A 파일, 읽기만)
 
-VALIDATE_VERSION = "v0.1"
+VALIDATE_VERSION = "v0.1-1"       # v0.1-1 (11/23): 판례 사건번호(2022도9187)를 차량번호로 오인하던 것 고침 (1-6-1)
 
 # 1-4. 공통 검사 문장의 머리 → (code, severity, cause_node)
 #      code = 설계 표 번호.  severity = 막음 / 알림 / 실행오류 / 막음·안전
@@ -44,7 +44,13 @@ OTHER = ("기타", "알림", None)                                # 1-5. 짝이 
 # 1-6. 동호수 패턴 (guard 의 것보다 넓게: "1203호" 처럼 동 없이 호만 있어도 잡는다)
 #      앞에 숫자나 "제"가 있으면 빼서 "법률 제12345호" · "제1호" 같은 법령 번호는 잡지 않는다.
 UNIT_PATTERN = r"(?<![\d제])(?:\d{1,4}\s?동\s?)?\d{3,4}\s?호"
-PII_CHECKS = [(label, pat) for label, pat in PII_PATTERNS if label != "[동호수]"]   # 전화번호 · 차량번호
+
+# 1-6-1. 차량번호 패턴 (validate 전용, 11/23 판례 사건번호 오인)
+#        guard 의 차량번호 패턴은 "2022도9187" 같은 판례 사건번호 안의 "022도9187"도 잡았다.
+#        앞뒤에 숫자가 붙어 있으면(더 긴 숫자의 일부면) 잡지 않는다. "12가3456" · "123가 4567"은 그대로 잡는다.
+CAR_PATTERN = r"(?<!\d)\d{2,3}\s?[가-힣]\s?\d{4}(?!\d)"
+PII_CHECKS = [(label, pat) for label, pat in PII_PATTERNS if label == "[전화번호]"]   # 전화번호는 guard 것 그대로
+PII_CHECKS.append(("[차량번호]", CAR_PATTERN))
 PII_CHECKS.append(("[동호수]", UNIT_PATTERN))
 
 SYNTHETIC_TEXT = "테스트용 가상 규정"                         # compose.py 가 붙이는 표시 (가이드 4.7-4)

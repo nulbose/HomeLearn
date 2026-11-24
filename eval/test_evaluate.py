@@ -56,7 +56,7 @@ NICE = ["형법-311"]
 r = result(evidence_cards=[card("C1", "형법-283-1"), card("C2", "형법-262"), card("C3", "형법-311"),
                            card("C4", "민법-217-1"), card("C5", "형법-366", relevance="보류")])
 check("재현율: must 3묶음 중 2묶음 (any_of · 보류 카드 안 침)", 2 / 3, E.chunk_recall(r, MUST))
-check("정밀도: 쓰인 카드 4장 중 must∪nice 3장", 3 / 4, E.chunk_precision(r, MUST, NICE))
+check("정밀도: 쓰인 카드 4장 중 정답 목록 안 3장", 3 / 4, E.chunk_precision(r, MUST, NICE))
 check("엉뚱한 카드", ["민법-217-1"], E.stray_cards(r, MUST, NICE))
 check("놓친 묶음", [["형법-366"]], E.missed_groups(r, MUST))
 check("must 가 비면 재현율 —", None, E.chunk_recall(r, []))
@@ -176,6 +176,143 @@ old = E.evaluate(E.RUNS_DIR, until="20261113-235959", split="all")
 check("실제 runs 5개 채점", ["PARK-01", "PARK-02", "PARK-03", "PARK-04", "PARK-05"], [r["case_id"] for r in old["rows"]])
 REAL_MD = E.report_md(old)
 check("실제 runs 보고서 글 만들어짐", True, "## 사례별" in REAL_MD)
+
+
+# %% 10-1. v0.2 (11/23) — 구성 · 반복 · 구성 비교 · 비용 줄 (지시서 3장 표 1~8, 가짜 runs 기록, 토큰 0)
+def fake_run2(folder: Path, name: str, res: dict, condition=None, tokens=100, seconds=1.0, extra=None, steps=None):
+    """10-1-1. v0.2 시험용 가짜 실행. condition=None 이면 run.json 에 condition 칸 자체를 안 씀 (옛 기록 흉내)."""
+    d = folder / name; d.mkdir(parents=True)
+    (d / "result.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    run = {"case_id": res["case_id"], "member": "test", "schema_version": "0.4", "common_version": None,
+           "models": {"llm": "test-model"},
+           "total": {"llm_calls": 2, "tokens": tokens, "seconds": seconds, **(extra or {})}, "steps": steps or []}
+    if condition is not None:
+        run["condition"] = condition
+    (d / "run.json").write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+
+BOTH = [card("C1", "형법-283-1"), card("C2", "형법-366")]          # PARK-01 must 2묶음 다 → 재현율 1.0
+HALF = [card("C1", "형법-283-1")]                                   # 1묶음만 → 0.5
+SUM = lambda ev, name: ev["summary"][name]
+WORST = lambda ev, name: ev["summary_worst"].get(name)
+
+with tempfile.TemporaryDirectory() as tmp:
+    t = Path(tmp)
+    # 1. condition 없는 옛 기록 → "A" 로 읽고 같은 점수
+    one = t / "one"
+    fake_run2(one, "20261123-100000_PARK-01", result(case_id="PARK-01", evidence_cards=BOTH))
+    check("v0.2-1 condition 없는 옛 기록은 'A'로 읽음", ["A"], [r["condition"] for r in E.read_runs(one)])
+    plain, as_a = E.evaluate(one, split="train"), E.evaluate(one, split="train", condition="A")
+    check("v0.2-1 --condition A 와 거르지 않은 것의 점수가 같음", True, plain["summary"] == as_a["summary"])
+
+    # 2. 같은 사례 claude 1개 + qwen 1개 → --condition qwen 이면 qwen 실행만
+    two = t / "two"
+    fake_run2(two, "20261123-100000_PARK-01", result(case_id="PARK-01", evidence_cards=HALF), condition="qwen")
+    fake_run2(two, "20261123-110000_PARK-01", result(case_id="PARK-01", evidence_cards=BOTH), condition="claude")
+    q = E.evaluate(two, split="train", condition="qwen")
+    check("v0.2-2 --condition qwen → qwen 실행만 (더 최신인 claude 는 안 고름)", ["20261123-100000_PARK-01"],
+          [r["run_id"] for r in q["rows"]])
+    check("v0.2-2 qwen 재현율 0.5", 0.5, q["rows"][0]["chunk_recall"])
+
+    # 3. 같은 사례 3회 (재현율 1.0 · 0.5 · 1.0) → --repeat 3 → 평균 0.833 · 가장 나쁨 0.5
+    # 6. 같은 실행들의 토큰 100 · 300 · 200 → 낮을수록 좋은 지표라 '가장 나쁜 값'은 최댓값 300
+    rep = t / "rep"
+    for i, (cards, tok, sec) in enumerate([(BOTH, 100, 1.0), (HALF, 300, 5.0), (BOTH, 200, 2.0)]):
+        fake_run2(rep, f"20261123-10000{i}_PARK-01", result(case_id="PARK-01", evidence_cards=cards),
+                  condition="claude", tokens=tok, seconds=sec)
+    r3 = E.evaluate(rep, split="train", condition="claude", repeat=3)
+    check("v0.2-3 사례 줄: 재현율 평균 0.833", 2.5 / 3, r3["rows"][0]["chunk_recall"])
+    check("v0.2-3 사례 줄: 재현율 가장 나쁨 0.5", 0.5, r3["rows"][0]["worst"]["chunk_recall"])
+    check("v0.2-3 요약: 재현율 평균 0.833", 2.5 / 3, SUM(r3, "조문 재현율 (D)"))
+    check("v0.2-3 요약: 재현율 가장 나쁨 0.5", 0.5, WORST(r3, "조문 재현율 (D)"))
+    check("v0.2-3 요약 칸 모양 '평균 (가장 나쁨 …)'", "83.3% (가장 나쁨 50.0%)",
+          E.cell(SUM(r3, "조문 재현율 (D)"), WORST(r3, "조문 재현율 (D)")))
+    check("v0.2-6 토큰 평균 200", 200.0, SUM(r3, "사례당 토큰 (평균)"))
+    check("v0.2-6 토큰 '가장 나쁜 값' = 최댓값 300", 300, WORST(r3, "사례당 토큰 (평균)"))
+    check("v0.2-6 시간 최대 5초", 5.0, r3["rows"][0]["seconds_max"])
+    check("v0.2-6 시간 평균의 '가장 나쁜 값' = 최댓값 5초", 5.0, WORST(r3, "사례당 시간 초 (평균)"))
+
+    # 4. 실행이 2회뿐인 사례 → "2/3회", 오류 없음
+    fake_run2(rep, "20261123-100000_PARK-03", result("행동평가", case_id="PARK-03"), condition="claude")
+    fake_run2(rep, "20261123-100001_PARK-03", result("행동평가", case_id="PARK-03"), condition="claude")
+    r4 = E.evaluate(rep, split="train", condition="claude", repeat=3)
+    check("v0.2-4 모자란 사례 목록", ["PARK-03: 2/3회"], r4["short"])
+    check("v0.2-4 보고서에 '2/3회'", True, "2/3회" in E.report_md(r4))
+
+    # 5. 세 구성 중 한 구성에만 없는 사례 → 비교표에서 빠지고 목록에 적힘
+    # 6. ▲▼ 방향: qwen 은 토큰이 적고(▲) 재현율이 낮음(▼)
+    cc_dir = t / "cc"
+    for c, cards, tok in [("claude", BOTH, 300), ("mixed", BOTH, 200), ("qwen", HALF, 100)]:
+        fake_run2(cc_dir, f"20261123-10000{len(c)}_PARK-01", result(case_id="PARK-01", evidence_cards=cards),
+                  condition=c, tokens=tok)
+    for c in ("claude", "qwen"):                                    # PARK-03 은 mixed 에 없음
+        fake_run2(cc_dir, f"20261123-11000{len(c)}_PARK-03", result("행동평가", case_id="PARK-03"), condition=c)
+    cc = E.compare_conditions(["claude", "mixed", "qwen"], cc_dir, split="train")
+    check("v0.2-5 비교한 사례 = 세 구성 모두 있는 PARK-01 만", ["PARK-01"], cc["common"])
+    check("v0.2-5 빠진 사례 목록 (있는 구성 함께)", [("PARK-03", ["claude", "qwen"])], cc["missing"])
+    check("v0.2-5 보고서에 빠진 사례 적힘", True, "PARK-03: 실행 있는 구성 ['claude', 'qwen']" in E.compare_conditions_md(cc))
+    line = lambda name: next(l for l in cc["table"].splitlines() if l.startswith(f"| {name} |"))
+    check("v0.2-6 토큰이 적은 qwen 은 ▲ (낮을수록 좋음)", True, "qwen ▲" in line("사례당 토큰 (평균)"))
+    check("v0.2-6 재현율이 낮은 qwen 은 ▼", True, "qwen ▼" in line("조문 재현율 (D)"))
+    check("v0.2-6 같은 값(mixed 재현율)은 차이 칸에 안 나옴", False, "mixed" in line("조문 재현율 (D)"))
+    try:                                                            # 구성은 2~3개만 받음
+        E.compare_conditions(["claude"], cc_dir); raised = False
+    except ValueError:
+        raised = True
+    check("v0.2-5 구성 1개만 주면 알기 쉬운 오류", True, raised)
+
+    # 7. 단계 하나가 "실패"인 실행 → 단계 실패 사례 수 1 (미구현은 안 셈)
+    fail = t / "fail"
+    fake_run2(fail, "20261123-100000_PARK-01", result(case_id="PARK-01", step_status={"step_write": "성공", "step_events": "실패"}))
+    fake_run2(fail, "20261123-100000_PARK-03", result("행동평가", case_id="PARK-03", step_status={"step_write": "성공", "step_ask": "미구현"}))
+    check("v0.2-7 단계 실패 사례 수 1", 1, SUM(E.evaluate(fail, split="train"), "단계 실패 사례 수"))
+
+    # 8. input_tokens · output_tokens · retries · 단계별 model 이 있는 실행 / 없는 실행
+    rich, poor = t / "rich", t / "poor"
+    fake_run2(rich, "20261123-100000_PARK-01", result(case_id="PARK-01"), condition="qwen",
+              extra={"input_tokens": 70, "output_tokens": 30, "retries": 2},
+              steps=[{"step": "step_triage", "status": "성공", "model": "qwen2.5-7b"},
+                     {"step": "step_write", "status": "성공", "model": "claude-sonnet-5-5"}])
+    fake_run2(poor, "20261123-100000_PARK-01", result(case_id="PARK-01"), condition="qwen")
+    er, ep = E.evaluate(rich, split="train"), E.evaluate(poor, split="train")
+    check("v0.2-8 있으면: 입력 토큰 70 · 출력 30 · 다시 묻기 2",
+          (70, 30, 2), (SUM(er, "사례당 입력 토큰 (평균)"), SUM(er, "사례당 출력 토큰 (평균)"), SUM(er, "사례당 다시 묻기 횟수 (평균)")))
+    check("v0.2-8 있으면: 단계 → 모델 표", True, "| step_triage | qwen2.5-7b |" in "\n".join(E.step_model_lines(er)))
+    check("v0.2-8 없으면: 세 줄 모두 —", ["—", "—", "—"],
+          [E.fmt(SUM(ep, n)) for n in ("사례당 입력 토큰 (평균)", "사례당 출력 토큰 (평균)", "사례당 다시 묻기 횟수 (평균)")])
+    check("v0.2-8 없으면: models.llm 한 줄만", True, "단계별 모델 기록 없음 — models.llm: test-model" in E.report_md(ep))
+
+    # 보고서: 평가 조건 칸 · 파일 이름에 구성 이름
+    md, _ = E.save_report(r3, t / "reports")
+    check("v0.2 보고서 맨 위 평가 조건 칸", True, all(s in md.read_text(encoding="utf-8") for s in
+          ("## 평가 조건", "| 구성 (condition) | claude |", "| 반복 횟수 | 사례마다 최근 3회 |", "test-model", "v0.2")))
+    check("v0.2 보고서 파일 이름에 구성", True, md.name.endswith("_claude_report.md"))
+    check("v0.2 비교 보고서 파일 이름", True, E.save_compare(cc, t / "reports").name.endswith("_compare_claude_mixed_qwen.md"))
+    REPORT_SAMPLE = E.report_md(r4)                                 # 보고용 예시 (가짜 기록)
+    COMPARE_SAMPLE = E.compare_conditions_md(cc)
+
+
+# %% 10-2. 숫자 모양 (11/23 보람 결정) — 보고서 md · 터미널만 쉼표, csv 는 숫자 그대로
+check("표기: 토큰 합 = 정수 + 쉼표", "213,459", E.show(213459.4, "tokens", "sum"))
+check("표기: 토큰 평균 (가장 나쁨)", "21,346 (가장 나쁨 25,012)", E.cell(21345.9, 25012.2, key="tokens", how="mean"))
+check("표기: 0.5 는 올림 (21,345.5 → 21,346)", "21,346", E.show(21345.5, "tokens", "mean"))
+check("표기: 호출 수 평균 = 소수 한 자리", "5.3", E.show(5.3, "llm_calls", "mean"))
+check("표기: 호출 수 합 = 정수", "1,053", E.show(1053, "llm_calls", "sum"))
+check("표기: 시간 평균 33.45 → 33.5", "33.5", E.show(33.45, "seconds", "mean"))
+check("표기: 시간 합 · 최대", ("334.5", "65.9", "1,234.5"),
+      (E.show(334.5, "seconds", "sum"), E.show(65.9, "seconds_max", "max"), E.show(1234.5, "seconds", "sum")))
+check("표기: 금지 단정 수 0", "0", E.show(0, "forbidden_8", "sum"))
+check("표기: 비율 · CER 는 그대로", ("87.5%", "0.123"), (E.show(0.875, "chunk_recall", "mean"), E.show(0.1234, "cer", "mean")))
+check("표기: 없음은 —", "—", E.show(None, "tokens", "mean"))
+check("표기: 차이도 쉼표 (토큰)", "▲ -1,200", E.diff_text(3000, 1800, "tokens", "mean"))
+with tempfile.TemporaryDirectory() as tmp:
+    fake_run2(Path(tmp) / "r", "20261123-100000_PARK-01", result(case_id="PARK-01"), tokens=21345, seconds=33.45)
+    ev_n = E.evaluate(Path(tmp) / "r", split="train")
+    md, cs = E.save_report(ev_n, Path(tmp) / "reports")
+    md_text = md.read_text(encoding="utf-8")
+    check("표기: 보고서 md 는 쉼표 · 소수 한 자리", True, "| 토큰 (합) | 21,345 |" in md_text and "| 사례당 시간 초 (평균) | 33.5 |" in md_text)
+    import csv as _csv
+    row_csv = next(_csv.DictReader(cs.open(encoding="utf-8-sig")))
+    check("표기: csv 는 숫자 그대로 (쉼표 없음)", ("21345", "33.45"), (row_csv["tokens"], row_csv["seconds"]))
 
 
 # %% 11. 결과 표
