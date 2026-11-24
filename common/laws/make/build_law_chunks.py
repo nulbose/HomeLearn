@@ -1,16 +1,16 @@
 """법령 PDF → law_chunks.jsonl (코딩 가이드 v0.4 6.5절, 한 줄 9칸).
 
 사용 (common/laws 폴더에서):
-    python3 build_law_chunks.py
-    python3 check_law_chunks.py          # 완료 기준 검사
-    python3 build_law_chunks.py --pdf-dir 다른/폴더 --report-dir 다른/폴더   # 위치를 바꿀 때 (Colab 등)
+    python3 make/build_law_chunks.py
+    python3 check/check_law_chunks.py    # 완료 기준 검사
+    python3 make/build_law_chunks.py --pdf-dir 다른/폴더 --report-dir 다른/폴더   # 위치를 바꿀 때 (Colab 등)
 
-- PDF는 이 폴더의 rawdata/ 에 둡니다 (없으면 ~/Downloads 에서도 찾음).
+- PDF는 common/laws/rawdata/ 에 둡니다 (없으면 ~/Downloads 에서도 찾음).
   국가법령정보센터에서 받은 PDF 이름 그대로 두면 됩니다. 예: 형법(법률)(제22007호)(20261002).pdf
 - PDF가 없는 법령은 건너뛰고, 마지막에 "PDF 없음" 목록을 보여 줍니다.
 - 조 제목이 예상과 다르면(⚠ 항목 번호가 틀린 경우) 넣지 않고 "확인 필요" 목록에 남깁니다.
-- 결과: 이 폴더의 law_chunks.jsonl (core.load_tables 가 바로 읽음)
-  보고서: build_report.txt, law_chunks_history.json(개정 표시) — 기본은 이 폴더
+- 결과: common/laws/law_chunks.jsonl (core.load_tables 가 바로 읽음) · 그 옆에 law_chunks_history.json(개정 표시)
+  보고서: make/build_report.txt
 """
 
 # %% 1. 준비 ---------------------------------------------------------------
@@ -22,16 +22,19 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import quote
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (이 파일이 있는 곳, 셀 실행이면 지금 폴더)
-sys.path.insert(0, str(ROOT))                              # 같은 폴더의 parse_law_pdf.py
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/make, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 from parse_law_pdf import parse_law_pdfs
 
 # 위치는 여기 한 곳에서만 정함 (명령줄 --pdf-dir · --report-dir 로 바꿀 수 있음)
 PDF_DIRS = [ROOT / "rawdata", Path.home() / "Downloads"]   # PDF 찾는 곳 (앞에서부터)
-REPORT_DIR = ROOT                                          # build_report.txt · law_chunks_history.json 쓰는 곳
+REPORT_DIR = HERE                                          # build_report.txt 쓰는 곳 (law_chunks_history.json 은 결과 jsonl 옆)
 OUT_DEFAULT = ROOT / "law_chunks.jsonl"                    # 결과 조문 파일
-FIXES_FILE = ROOT / "spacing_fixes.tsv"                    # PDF 줄바꿈 띄어쓰기 예외표 (사람이 검토해서 적음)
-ANNEX_FILE = ROOT / "annex_tables.json"                    # 별표 표의 칸 값 (PDF 원문 그대로 옮김)
+FIXES_FILE = HERE / "spacing_fixes.tsv"                    # PDF 줄바꿈 띄어쓰기 예외표 (사람이 검토해서 적음)
+ANNEX_FILE = HERE / "annex_tables.json"                    # 별표 표의 칸 값 (PDF 원문 그대로 옮김)
 CASE_CHUNKS = ROOT / "rawdata" / "판례" / "case_chunks_draft.jsonl"   # 고른 판례 조각 (법령 줄 뒤에 덧붙임, 261123 보람 결정으로 합침)
 
 # %% 2. 모을 조문 목록 (작업 지시 문서 2절) ------------------------------------
@@ -198,7 +201,7 @@ def to_chunks(art, src):
 
 # %% 5. 띄어쓰기 예외표 적용 ---------------------------------------------------
 UNNEEDED_FIXES = []                                        # 이미 맞아서 필요 없어진 예외 (빌드 때 채움 → spacing_fixes_status.json)
-FIX_STATUS_FILE = ROOT / "spacing_fixes_status.json"
+FIX_STATUS_FILE = HERE / "spacing_fixes_status.json"
 
 
 def load_fixes():
@@ -429,7 +432,7 @@ def build(out_path, report_dir=None):
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     report_dir.mkdir(parents=True, exist_ok=True)
-    (report_dir / "law_chunks_history.json").write_text(json.dumps(history, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_path.parent / "law_chunks_history.json").write_text(json.dumps(history, ensure_ascii=False, indent=1), encoding="utf-8")
     lines = [f"law_chunks.jsonl: {len(rows)}줄"]
     for k, v in report.items():
         lines += ["", f"[{k}] {len(v)}건"] + [f"  - {x}" for x in v]
@@ -443,7 +446,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(OUT_DEFAULT), help="결과 law_chunks.jsonl 위치")
     ap.add_argument("--pdf-dir", action="append", help="PDF 찾을 폴더 (여러 번 줄 수 있음). 주면 기본 위치 대신 씀")
-    ap.add_argument("--report-dir", default=str(REPORT_DIR), help="build_report.txt · law_chunks_history.json 쓸 폴더")
+    ap.add_argument("--report-dir", default=str(REPORT_DIR), help="build_report.txt 쓸 폴더 (law_chunks_history.json 은 --out 옆)")
     args = ap.parse_args([] if INTERACTIVE else None)    # 셀 실행이면 명령줄 인자 없이
     if args.pdf_dir:
         PDF_DIRS[:] = [Path(d) for d in args.pdf_dir]

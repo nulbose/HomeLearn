@@ -148,6 +148,18 @@ for c in work.result.evidence_cards:
     if c.authority == "판례":
         per_event[c.event_id] = per_event.get(c.event_id, 0) + 1
 table_ok = all(n <= 1 for n in per_event.values())
+
+# ⑥ 사건 두 개짜리 사례: 소음 사건 + '공통' 분류(DISPUTE_SPEECH) 협박 사건
+#    협박 사건이 사례 분야 '소음'을 빌려 층간소음 판례·조문을 받지 않는지, 협박 조문이 남는지 (v0.3)
+mixed = CaseWork(case=CaseInput(case_id="M"), result=CaseResult(case_id="M", member="boram", route="사건검토", events=[
+    Event(event_id="M-E1", category="NOISE_FLOOR", summary="윗집에서 밤마다 쿵쿵 소리가 나서 관리사무소에 알림"),
+    Event(event_id="M-E2", category="DISPUTE_SPEECH", summary="윗집 사람이 문을 두드리며 또 신고하면 가만두지 않겠다고 하고 나는 녹음함"),
+]))
+e2 = [c for c in step_evidence(mixed).result.evidence_cards if c.event_id == "M-E2"]
+mixed_ok = "형법-283-1" in laws(e2) and not any(p.startswith(NOISE_PREC) for p in precs(e2))
+prec_ok.append(mixed_ok)
+print(f"| ⑥ 공통 분류 협박이 소음 분야를 안 빌림 | {' · '.join(laws(e2)) or '(없음)'} | "
+      f"{' · '.join(precs(e2)) or '(없음)'} | {'O' if mixed_ok else 'X'} |")
 print(f"\n판례 시험: {sum(prec_ok)}/{len(prec_ok)} · 시험표 15개 사건 판례 1장 이하: {table_ok}")
 
 # %%

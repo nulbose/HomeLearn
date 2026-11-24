@@ -1,9 +1,9 @@
 """law_chunks.jsonl 완료 기준 검사 (D 법령 수집 작업 지시 6절).
 
 사용 (common/laws 폴더에서):
-    python3 check_law_chunks.py
-    python3 check_law_chunks.py --file 다른.jsonl --pdf-dir 다른/폴더   # 위치를 바꿀 때 (Colab 등)
-    python3 check_law_chunks.py --with-draft    # 판례 초안(rawdata/판례/case_chunks_draft.jsonl)을 이어 붙인 합친 모양 검사
+    python3 check/check_law_chunks.py
+    python3 check/check_law_chunks.py --file 다른.jsonl --pdf-dir 다른/폴더   # 위치를 바꿀 때 (Colab 등)
+    python3 check/check_law_chunks.py --with-draft    # 판례 초안(rawdata/판례/case_chunks_draft.jsonl)을 이어 붙인 합친 모양 검사
 
 검사:
   ① 모든 줄이 json.loads로 읽히고 칸이 정확히 9개
@@ -26,8 +26,11 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (이 파일이 있는 곳, 셀 실행이면 지금 폴더)
-sys.path.insert(0, str(ROOT))
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/check, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 from build_law_chunks import (SOURCES, find_pdf, find_source_pdf, source_of, HISTORY_RE, PDF_DIRS, OUT_DEFAULT,
                               load_fixes, fix_forms, load_annex, annex_lines, table_text, annex_ids, pick_segments,
                               pick_text)
@@ -101,8 +104,11 @@ def check(path, extra=None):
     problems, rows = [], []
     lines = path.read_text(encoding="utf-8").splitlines()
     if extra is not None:
-        lines += Path(extra).read_text(encoding="utf-8").splitlines()
-        print(f"(합친 모양 미리 검사: {path.name} + {Path(extra).name})")
+        have = set(lines)
+        add = [l for l in Path(extra).read_text(encoding="utf-8").splitlines() if l.strip()]
+        new = [l for l in add if l not in have]                  # 이미 합쳐진 줄(글자까지 같음)은 두 번 넣지 않음
+        lines += new
+        print(f"(합친 모양 미리 검사: {path.name} + {Path(extra).name} — 새 줄 {len(new)} · 이미 합쳐진 줄 {len(add) - len(new)})")
     for i, line in enumerate(lines, 1):
         if not line.strip():
             continue
@@ -223,7 +229,7 @@ def check(path, extra=None):
         else:
             ok += 1
     print(f"⑦ 띄어쓰기 예외 적용: {ok}/{len(fixes)}개")
-    status_file = ROOT / "spacing_fixes_status.json"        # 빌드가 남긴 "이미 맞아서 필요 없어진 예외" (알림, 통과는 그대로)
+    status_file = ROOT / "make" / "spacing_fixes_status.json"        # 빌드가 남긴 "이미 맞아서 필요 없어진 예외" (알림, 통과는 그대로)
     unneeded = json.loads(status_file.read_text(encoding="utf-8")).get("unneeded", []) if status_file.exists() else []
     print(f"⑦ 알림 — 이미 맞음, 예외 불필요: {len(unneeded)}개" + "".join(f"\n    - {u}" for u in unneeded))
 
@@ -241,7 +247,7 @@ def check(path, extra=None):
 if __name__ == "__main__":
     INTERACTIVE = "__file__" not in globals() or "ipykernel" in sys.modules   # VS Code 셀(대화형 창)로 돌리는 중인지
     ap = argparse.ArgumentParser()
-    ap.add_argument("--file", default=str(OUT_DEFAULT), help="검사할 law_chunks.jsonl (기본: 이 폴더)")
+    ap.add_argument("--file", default=str(OUT_DEFAULT), help="검사할 law_chunks.jsonl (기본: common/laws)")
     ap.add_argument("--pdf-dir", action="append", help="대조할 PDF 폴더 (여러 번 줄 수 있음). 주면 기본 위치 대신 씀")
     ap.add_argument("--with-draft", nargs="?", const=str(ROOT / "rawdata" / "판례" / "case_chunks_draft.jsonl"),
                     help="판례 초안을 이어 붙인 합친 모양을 검사 (파일은 안 바꿈). 값 없이 쓰면 rawdata/판례/case_chunks_draft.jsonl")

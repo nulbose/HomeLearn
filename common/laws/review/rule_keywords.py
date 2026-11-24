@@ -3,7 +3,7 @@
 넣을 조를 고르기 전에 "어디에 그 말이 나오는지" 목록만 만듭니다 (jsonl 은 건드리지 않음).
 
 사용 (common/laws 폴더에서):
-    python3 rule_keywords.py
+    python3 review/rule_keywords.py
 결과: rule_keywords.txt — 한 줄에 하나: 낱말 | 조(제목) 항 호 | 앞 40글자 | 이미 넣었는지
 """
 
@@ -13,8 +13,11 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # common/laws 폴더 (셀 실행이면 지금 폴더)
-sys.path.insert(0, str(ROOT))
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()   # 이 묶음 폴더 (common/laws/review, 셀 실행이면 지금 폴더)
+ROOT = HERE.parent                                         # common/laws 폴더 (law_chunks.jsonl · index/ · rawdata/ 가 있는 곳)
+for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 from build_law_chunks import SOURCES, find_source_pdf, OUT_DEFAULT, REPORT_DIR, MARKS
 from parse_rule_pdf import parse_rule_pdf
 
@@ -61,7 +64,7 @@ def main():
     for kw in KEYWORDS:
         n = sum(1 for r in rows if r.startswith(kw + " |"))
         head.append(f"# {kw}: {n}곳")
-    out = Path(REPORT_DIR) / "rule_keywords.txt"
+    out = HERE / "rule_keywords.txt"
     out.write_text("\n".join(head + rows) + "\n", encoding="utf-8")
     print("\n".join(head)); print(f"→ {out}")
 
