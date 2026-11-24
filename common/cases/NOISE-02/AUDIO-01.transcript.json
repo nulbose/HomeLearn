@@ -1,0 +1,332 @@
+{
+  "cache_version": "1",
+  "producer": "elevenlabs_scribe_api",
+  "created_at": "2026-11-17T07:49:52.257913+00:00",
+  "audio_sha256": "48633465412fff14dbb197ac921d4e1e02d5fa6e73aa1daed68e2a6bdfc8d357",
+  "settings": {
+    "provider": "elevenlabs",
+    "api_url": "https://api.elevenlabs.io/v1/speech-to-text",
+    "model_id": "scribe_v2",
+    "language_code": "kor",
+    "diarize": true,
+    "timestamps_granularity": "word",
+    "tag_audio_events": false,
+    "utterance_gap_seconds": 1.0,
+    "pipeline_version": "utterance_group_v1"
+  },
+  "result": {
+    "source_id": "AUDIO-01",
+    "filename": "noise-02.mp3",
+    "model": "scribe_v2",
+    "transcript": "위층 소음 때문에 다시 전화했어요. 위층에서는 의자에 패드를 붙이고 주의하겠다고 전달했습니다. 지금도 소리가 나나요? 지금은 안 나요. 그래도 직접 사과는 해야 하는 거 아닌가요? 다시 소리가 나면 발생 시간을 알려주세요. 오늘 벌써 여덟 번째 전화예요. 사과받기 전에는 끝낼 수 없어요. 위층에 직접 방문해서 사과를 받아주세요.",
+    "words": [
+      {
+        "text": "위층",
+        "start": 0.22,
+        "end": 0.48,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "소음",
+        "start": 0.58,
+        "end": 0.74,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "때문에",
+        "start": 0.84,
+        "end": 1.26,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "다시",
+        "start": 1.34,
+        "end": 1.58,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "전화했어요.",
+        "start": 1.68,
+        "end": 2.3,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "위층에서는",
+        "start": 2.96,
+        "end": 3.82,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "의자에",
+        "start": 3.9,
+        "end": 4.34,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "패드를",
+        "start": 4.48,
+        "end": 4.82,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "붙이고",
+        "start": 4.98,
+        "end": 5.46,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "주의하겠다고",
+        "start": 5.58,
+        "end": 6.24,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "전달했습니다.",
+        "start": 6.38,
+        "end": 7.04,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "지금도",
+        "start": 7.86,
+        "end": 8.32,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "소리가",
+        "start": 8.42,
+        "end": 8.64,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "나나요?",
+        "start": 8.78,
+        "end": 9.04,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "지금은",
+        "start": 9.64,
+        "end": 9.94,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "안",
+        "start": 10.04,
+        "end": 10.16,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "나요.",
+        "start": 10.26,
+        "end": 10.62,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "그래도",
+        "start": 11.26,
+        "end": 11.74,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "직접",
+        "start": 11.86,
+        "end": 12.08,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "사과는",
+        "start": 12.24,
+        "end": 12.56,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "해야",
+        "start": 12.66,
+        "end": 12.8,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "하는",
+        "start": 12.8,
+        "end": 12.92,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "거",
+        "start": 12.96,
+        "end": 13.02,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "아닌가요?",
+        "start": 13.08,
+        "end": 13.48,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "다시",
+        "start": 13.94,
+        "end": 14.2,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "소리가",
+        "start": 14.3,
+        "end": 14.52,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "나면",
+        "start": 14.64,
+        "end": 15.12,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "발생",
+        "start": 15.28,
+        "end": 15.5,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "시간을",
+        "start": 15.6,
+        "end": 15.9,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "알려주세요.",
+        "start": 16.0,
+        "end": 16.54,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "오늘",
+        "start": 17.0,
+        "end": 17.22,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "벌써",
+        "start": 17.36,
+        "end": 17.58,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "여덟",
+        "start": 17.7,
+        "end": 17.94,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "번째",
+        "start": 18.06,
+        "end": 18.22,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "전화예요.",
+        "start": 18.4,
+        "end": 18.88,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "사과받기",
+        "start": 19.6,
+        "end": 20.0,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "전에는",
+        "start": 20.14,
+        "end": 20.38,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "끝낼",
+        "start": 20.5,
+        "end": 20.64,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "수",
+        "start": 20.72,
+        "end": 20.78,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "없어요.",
+        "start": 20.98,
+        "end": 21.26,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "위층에",
+        "start": 21.86,
+        "end": 22.2,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "직접",
+        "start": 22.34,
+        "end": 22.56,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "방문해서",
+        "start": 22.7,
+        "end": 23.26,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "사과를",
+        "start": 23.4,
+        "end": 23.66,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "받아주세요.",
+        "start": 23.8,
+        "end": 24.28,
+        "speaker_id": "speaker_0"
+      }
+    ],
+    "utterances": [
+      {
+        "speaker": "speaker_0",
+        "start": 0.22,
+        "end": 2.3,
+        "text": "위층 소음 때문에 다시 전화했어요."
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 2.96,
+        "end": 9.04,
+        "text": "위층에서는 의자에 패드를 붙이고 주의하겠다고 전달했습니다. 지금도 소리가 나나요?"
+      },
+      {
+        "speaker": "speaker_0",
+        "start": 9.64,
+        "end": 13.48,
+        "text": "지금은 안 나요. 그래도 직접 사과는 해야 하는 거 아닌가요?"
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 13.94,
+        "end": 16.54,
+        "text": "다시 소리가 나면 발생 시간을 알려주세요."
+      },
+      {
+        "speaker": "speaker_0",
+        "start": 17.0,
+        "end": 24.28,
+        "text": "오늘 벌써 여덟 번째 전화예요. 사과받기 전에는 끝낼 수 없어요. 위층에 직접 방문해서 사과를 받아주세요."
+      }
+    ],
+    "usage": {
+      "model": "scribe_v2",
+      "seconds": 1.5,
+      "utterance_gap_seconds": 1.0
+    }
+  }
+}

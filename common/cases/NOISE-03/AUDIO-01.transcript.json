@@ -1,0 +1,296 @@
+{
+  "cache_version": "1",
+  "producer": "elevenlabs_scribe_api",
+  "created_at": "2026-11-17T07:49:59.875621+00:00",
+  "audio_sha256": "2d46e780906816d9dc7fd166ee52b6fc8a470ca0b3f39412104dbc0a74487aca",
+  "settings": {
+    "provider": "elevenlabs",
+    "api_url": "https://api.elevenlabs.io/v1/speech-to-text",
+    "model_id": "scribe_v2",
+    "language_code": "kor",
+    "diarize": true,
+    "timestamps_granularity": "word",
+    "tag_audio_events": false,
+    "utterance_gap_seconds": 1.0,
+    "pipeline_version": "utterance_group_v1"
+  },
+  "result": {
+    "source_id": "AUDIO-01",
+    "filename": "noise-03.mp3",
+    "model": "scribe_v2",
+    "transcript": "최근 일주일 동안 밤 11시 이후에 뛰는 듯한 소리가 들려서 연락드렸어요. 어느 집에서 나는 소리인지 확인하셨나요? 아니요. 확실하지 않아서 직접 찾아가지는 않았어요. 들린 날짜와 시간을 적어왔어요. 기록을 전달해 주시겠어요? 네, 발생 위치를 확인하고 늦은 시간에는 주의해 달라는 안내를 부탁드려요.",
+    "words": [
+      {
+        "text": "최근",
+        "start": 0.28,
+        "end": 0.48,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "일주일",
+        "start": 0.6,
+        "end": 0.88,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "동안",
+        "start": 1.04,
+        "end": 1.38,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "밤",
+        "start": 1.82,
+        "end": 1.88,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "11시",
+        "start": 1.92,
+        "end": 2.38,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "이후에",
+        "start": 2.46,
+        "end": 2.74,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "뛰는",
+        "start": 2.86,
+        "end": 3.1,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "듯한",
+        "start": 3.16,
+        "end": 3.36,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "소리가",
+        "start": 3.48,
+        "end": 3.7,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "들려서",
+        "start": 3.78,
+        "end": 4.24,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "연락드렸어요.",
+        "start": 4.38,
+        "end": 5.1,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "어느",
+        "start": 5.7,
+        "end": 5.9,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "집에서",
+        "start": 6.04,
+        "end": 6.34,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "나는",
+        "start": 6.44,
+        "end": 6.64,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "소리인지",
+        "start": 6.74,
+        "end": 7.42,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "확인하셨나요?",
+        "start": 7.58,
+        "end": 8.26,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "아니요.",
+        "start": 8.8,
+        "end": 9.08,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "확실하지",
+        "start": 9.7,
+        "end": 10.06,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "않아서",
+        "start": 10.16,
+        "end": 10.62,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "직접",
+        "start": 10.74,
+        "end": 10.96,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "찾아가지는",
+        "start": 11.02,
+        "end": 11.64,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "않았어요.",
+        "start": 11.76,
+        "end": 12.2,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "들린",
+        "start": 12.94,
+        "end": 13.16,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "날짜와",
+        "start": 13.34,
+        "end": 13.78,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "시간을",
+        "start": 13.9,
+        "end": 14.24,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "적어왔어요.",
+        "start": 14.36,
+        "end": 14.92,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "기록을",
+        "start": 15.44,
+        "end": 15.9,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "전달해",
+        "start": 16.059,
+        "end": 16.32,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "주시겠어요?",
+        "start": 16.379,
+        "end": 16.96,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "네,",
+        "start": 17.48,
+        "end": 17.56,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "발생",
+        "start": 18.2,
+        "end": 18.44,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "위치를",
+        "start": 18.52,
+        "end": 18.82,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "확인하고",
+        "start": 18.98,
+        "end": 19.68,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "늦은",
+        "start": 19.82,
+        "end": 19.98,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "시간에는",
+        "start": 20.06,
+        "end": 20.54,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "주의해",
+        "start": 20.68,
+        "end": 20.96,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "달라는",
+        "start": 21.08,
+        "end": 21.4,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "안내를",
+        "start": 21.56,
+        "end": 21.88,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "부탁드려요.",
+        "start": 21.96,
+        "end": 22.54,
+        "speaker_id": "speaker_0"
+      }
+    ],
+    "utterances": [
+      {
+        "speaker": "speaker_0",
+        "start": 0.28,
+        "end": 5.1,
+        "text": "최근 일주일 동안 밤 11시 이후에 뛰는 듯한 소리가 들려서 연락드렸어요."
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 5.7,
+        "end": 8.26,
+        "text": "어느 집에서 나는 소리인지 확인하셨나요?"
+      },
+      {
+        "speaker": "speaker_0",
+        "start": 8.8,
+        "end": 14.92,
+        "text": "아니요. 확실하지 않아서 직접 찾아가지는 않았어요. 들린 날짜와 시간을 적어왔어요."
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 15.44,
+        "end": 16.96,
+        "text": "기록을 전달해 주시겠어요?"
+      },
+      {
+        "speaker": "speaker_0",
+        "start": 17.48,
+        "end": 22.54,
+        "text": "네, 발생 위치를 확인하고 늦은 시간에는 주의해 달라는 안내를 부탁드려요."
+      }
+    ],
+    "usage": {
+      "model": "scribe_v2",
+      "seconds": 0.93,
+      "utterance_gap_seconds": 1.0
+    }
+  }
+}

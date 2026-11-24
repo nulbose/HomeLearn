@@ -1,0 +1,212 @@
+{
+  "cache_version": "1",
+  "producer": "elevenlabs_scribe_api",
+  "created_at": "2026-11-17T07:49:44.203267+00:00",
+  "audio_sha256": "d7644c834051e83444bfd22137aee8e0fa038cf8161b92c285685c297edd267f",
+  "settings": {
+    "provider": "elevenlabs",
+    "api_url": "https://api.elevenlabs.io/v1/speech-to-text",
+    "model_id": "scribe_v2",
+    "language_code": "kor",
+    "diarize": true,
+    "timestamps_granularity": "word",
+    "tag_audio_events": false,
+    "utterance_gap_seconds": 1.0,
+    "pipeline_version": "utterance_group_v1"
+  },
+  "result": {
+    "source_id": "AUDIO-01",
+    "filename": "noise-01.mp3",
+    "model": "scribe_v2",
+    "transcript": "관리사무소에 신고한 집이 여기야? 문 열어봐. 문은 열지 않을게요. 문 두드리지 마세요. 한 번만 더 신고하면 가만두지 않겠어. 지금 하시는 말과 문 두드리는 소리를 녹음하고 있어요.",
+    "words": [
+      {
+        "text": "관리사무소에",
+        "start": 0.28,
+        "end": 0.84,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "신고한",
+        "start": 0.94,
+        "end": 1.22,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "집이",
+        "start": 1.32,
+        "end": 1.44,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "여기야?",
+        "start": 1.54,
+        "end": 1.8,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "문",
+        "start": 2.4,
+        "end": 2.44,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "열어봐.",
+        "start": 2.54,
+        "end": 2.76,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "문은",
+        "start": 3.44,
+        "end": 3.58,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "열지",
+        "start": 3.72,
+        "end": 3.88,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "않을게요.",
+        "start": 4.0,
+        "end": 4.4,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "문",
+        "start": 5.02,
+        "end": 5.06,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "두드리지",
+        "start": 5.14,
+        "end": 5.46,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "마세요.",
+        "start": 5.56,
+        "end": 5.9,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "한",
+        "start": 6.54,
+        "end": 6.64,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "번만",
+        "start": 6.76,
+        "end": 6.98,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "더",
+        "start": 7.02,
+        "end": 7.14,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "신고하면",
+        "start": 7.28,
+        "end": 7.78,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "가만두지",
+        "start": 7.9,
+        "end": 8.26,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "않겠어.",
+        "start": 8.36,
+        "end": 8.76,
+        "speaker_id": "speaker_0"
+      },
+      {
+        "text": "지금",
+        "start": 9.4,
+        "end": 9.58,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "하시는",
+        "start": 9.66,
+        "end": 9.92,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "말과",
+        "start": 10.06,
+        "end": 10.58,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "문",
+        "start": 10.74,
+        "end": 10.8,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "두드리는",
+        "start": 10.88,
+        "end": 11.24,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "소리를",
+        "start": 11.32,
+        "end": 11.6,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "녹음하고",
+        "start": 11.74,
+        "end": 12.02,
+        "speaker_id": "speaker_1"
+      },
+      {
+        "text": "있어요.",
+        "start": 12.1,
+        "end": 12.38,
+        "speaker_id": "speaker_1"
+      }
+    ],
+    "utterances": [
+      {
+        "speaker": "speaker_0",
+        "start": 0.28,
+        "end": 2.76,
+        "text": "관리사무소에 신고한 집이 여기야? 문 열어봐."
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 3.44,
+        "end": 5.9,
+        "text": "문은 열지 않을게요. 문 두드리지 마세요."
+      },
+      {
+        "speaker": "speaker_0",
+        "start": 6.54,
+        "end": 8.76,
+        "text": "한 번만 더 신고하면 가만두지 않겠어."
+      },
+      {
+        "speaker": "speaker_1",
+        "start": 9.4,
+        "end": 12.38,
+        "text": "지금 하시는 말과 문 두드리는 소리를 녹음하고 있어요."
+      }
+    ],
+    "usage": {
+      "model": "scribe_v2",
+      "seconds": 1.04,
+      "utterance_gap_seconds": 1.0
+    }
+  }
+}
