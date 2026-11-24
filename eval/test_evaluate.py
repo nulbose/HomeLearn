@@ -286,6 +286,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check("v0.2 보고서 맨 위 평가 조건 칸", True, all(s in md.read_text(encoding="utf-8") for s in
           ("## 평가 조건", "| 구성 (condition) | claude |", "| 반복 횟수 | 사례마다 최근 3회 |", "test-model", "v0.2")))
     check("v0.2 보고서 파일 이름에 구성", True, md.name.endswith("_claude_report.md"))
+    # 실행마다 한 줄 csv (11/24 시은 님 요청)
+    import csv as _csv2
+    run_lines = list(_csv2.DictReader(r3["runs_csv"].open(encoding="utf-8-sig")))
+    n_runs_all = sum(len(x) for x in r3["run_rows"])
+    check("실행별 csv: 실행 수만큼 줄 · 파일 이름 _claude_runs.csv", (n_runs_all, True),
+          (len(run_lines), r3["runs_csv"].name.endswith("_claude_runs.csv")))
+    check("실행별 csv: rep(1 = 최신) · model_analysis 칸 있음", True,
+          bool(run_lines) and run_lines[0]["rep"] == "1" and "model_analysis" in run_lines[0])
     check("v0.2 비교 보고서 파일 이름", True, E.save_compare(cc, t / "reports").name.endswith("_compare_claude_mixed_qwen.md"))
     REPORT_SAMPLE = E.report_md(r4)                                 # 보고용 예시 (가짜 기록)
     COMPARE_SAMPLE = E.compare_conditions_md(cc)
