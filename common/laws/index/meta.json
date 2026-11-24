@@ -2,11 +2,11 @@
  "model": "BAAI/bge-m3",
  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
  "dim": 1024,
- "count": 172,
+ "count": 181,
  "normalized": true,
  "doc_template": "{title} {section}\\n{text}",
  "max_seq_length": 512,
- "created_at": "2026-11-17T10:37:06+09:00",
+ "created_at": "2026-11-23T21:34:12+09:00",
  "device": "mps",
  "versions": {
   "sentence_transformers": "6.3.0",
@@ -15,7 +15,7 @@
   "numpy": "2.5.4",
   "python": "3.14.0"
  },
- "law_chunks_sha256": "fec1c7cd24283f4ebb9cb3c36a3d3a6cd7678785860c5e8734e94cade29470f5",
+ "law_chunks_sha256": "55912682abaef4f2d8fe61d2c494604a804cd569c7a32f6b5bc982cb0defea54",
  "rows": [
   {
    "chunk_id": "형법-260-1",
@@ -876,6 +876,51 @@
    "chunk_id": "건강증진법시행령-별표5-표-바-2",
    "text_sha256": "8f03b0eaf312d6a2254cf595f77bf3ce868e3a135493b5da5cccce6d96f28ba1",
    "doc_sha256": "38c2ff2312adeb099992b3822300c8272ff063f6aec48410c0efbcc9ecb302a5"
+  },
+  {
+   "chunk_id": "판례-대법원-2007도606-1",
+   "text_sha256": "c8dab22b4d63d09261e42579664fe06fc89c98e44fabccf7d8f647f1f9003b7d",
+   "doc_sha256": "f9f68da87c847d8d3b0e304541a88bf68ad6ecde54f997b95a0014d4e3877cc3"
+  },
+  {
+   "chunk_id": "판례-대법원-2007도606-3",
+   "text_sha256": "434717d1fb31151274e563c2293e152e6fe6338472442d035c66d0bea1e9ca62",
+   "doc_sha256": "27da530a27ea66fdad30254062513820d0617215c8d8a10b65b8e4703da5c2b1"
+  },
+  {
+   "chunk_id": "판례-대법원-2022도9187-1",
+   "text_sha256": "996ae10a9e87485969e4ff21f9958609d7c0b0e286ec8a5f5051fe6119c01269",
+   "doc_sha256": "89ba8de3ebebb8bb2174f27ae174cf6a6084aa5472f96db710281ceacd3e5fc2"
+  },
+  {
+   "chunk_id": "판례-대법원-2020도5813-1",
+   "text_sha256": "d262ffd89a6fa075863a6bdd222e8f5ae22b4d6a060f6d5279bc3919d74b2caf",
+   "doc_sha256": "eac55fa25f59cb60a57022a8527d0870db09c8339070d2ebcc7d93c5b5ea799b"
+  },
+  {
+   "chunk_id": "판례-대법원-2020도5813-2",
+   "text_sha256": "08f1950e86c099d610c8d8a43c3ac3cc83849fc7a0bfb5955514041727ed1c76",
+   "doc_sha256": "5b2f09635e90a020b87014c4938b23c96fc52b336463597f44b97babecf1d5bf"
+  },
+  {
+   "chunk_id": "판례-대법원-2020도8336-1",
+   "text_sha256": "6b679858bcc989d4bc9d892da296afc2eb2e3aeb9636f9e8647919516054a4f0",
+   "doc_sha256": "8bde43676da4001680b3820f574c52838a4c683217705f2d307ca2da758122e2"
+  },
+  {
+   "chunk_id": "판례-서울북부지법-2022가합21884-1",
+   "text_sha256": "9622f29a0ee1b506e90ec6945b373256f806decd622381191c8d71b18de90258",
+   "doc_sha256": "5734c7866e58ea80870caad63ccfd779be1c04279f1376e8f10b12145d99edfb"
+  },
+  {
+   "chunk_id": "판례-대법원-2008다57975-1",
+   "text_sha256": "a01a4a789e061d1e15d48b6d65290024f85de67371e0aefe6f78099ea7c51b72",
+   "doc_sha256": "f1785dee03a500b2177759d973a6ea63e7607c5d1fa095018488c125d9023a5b"
+  },
+  {
+   "chunk_id": "판례-대법원-2016도12563-1",
+   "text_sha256": "9d8c471c16d30c5dfc06067be3bb67fd85cc3869307255951ba9294810c8d7ac",
+   "doc_sha256": "49c2936d8c260fbc86e9c796cf69f34aba74c126e3e3a61f1dae14792b370e8c"
   }
  ]
 }

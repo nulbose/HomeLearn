@@ -3,6 +3,7 @@
 사용 (common/laws 폴더에서):
     python3 check_law_chunks.py
     python3 check_law_chunks.py --file 다른.jsonl --pdf-dir 다른/폴더   # 위치를 바꿀 때 (Colab 등)
+    python3 check_law_chunks.py --with-draft    # 판례 초안(rawdata/판례/case_chunks_draft.jsonl)을 이어 붙인 합친 모양 검사
 
 검사:
   ① 모든 줄이 json.loads로 읽히고 칸이 정확히 9개
@@ -10,6 +11,7 @@
   ③ 코딩 가이드 load_tables()와 같은 방법으로 읽힘
   ④ authority 허용 값 · base_date(YYYY-MM-DD) · source_url 있음 · synthetic 참/거짓
   ⑤ text가 PDF 원문에 그대로 있음 (모든 줄 검사, 줄바꿈·띄어쓰기 차이만 무시)
+     판례 줄(authority "판례")은 chunk_id 모양 · 판례 창고에 있는지 · API 원본 응답 판결요지에 그대로 있는지 · 선고일
   ⑥ 무작위 5줄을 화면에 보여 줌 (사람이 국가법령정보센터와 한 번 더 대조)
   ⑦ spacing_fixes.tsv 의 띄어쓰기 예외가 모두 적용됐는지 (고친 모양이 정확히 1번, 고치기 전 모양은 0번)
   ⑧ 별표 표 줄: annex_tables.json 칸 값이 별표 PDF 표 글자와 순서까지 똑같은지, jsonl 표 줄이 그 칸 값으로 만든 글과 같은지
@@ -62,10 +64,46 @@ def pdf_letters(pdf, rule=False):
     return re.sub(r"\s+", "", text)
 
 
+# %% 3-1. 판례 줄 원문 대조 (판례는 PDF가 아니라 API 원본 응답 rawdata/판례/raw/prec_*.xml 과 대조) ------
+CASE_ID_RE = re.compile(r"판례-[^-\s]+-[^\s]+-\d+")        # 판례-법원-사건번호-요지번호
+
+
+def check_cases(case_rows, problems):
+    """판례 줄: chunk_id 모양 · 창고에 있는 판례인지 · text 가 원본 응답의 판결요지 안에 그대로 있는지. 맞은 줄 수를 돌려줌"""
+    from fetch_cases import load_bank, parse_body, RAW_DIR
+    bank = list(load_bank().values())
+    ok = 0
+    for r in case_rows:
+        cid = r["chunk_id"]
+        if not CASE_ID_RE.fullmatch(cid):
+            problems.append(f"{cid}: 판례 chunk_id 모양이 '판례-법원-사건번호-요지번호' 가 아님")
+            continue
+        hit = next((b for b in bank
+                    if cid.startswith("판례-" + b["법원"] + "-" + re.sub(r"\s+", "", b["사건번호"]) + "-")), None)
+        raw = RAW_DIR / f"prec_{hit['판례일련번호']}.xml" if hit else None
+        if raw is None or not raw.exists():
+            problems.append(f"{cid}: 대조할 판례 원본 응답을 못 찾음 (case_bank.jsonl · raw/)")
+            continue
+        summary = parse_body(raw.read_text(encoding="utf-8"))["판결요지"]
+        if re.sub(r"\s+", "", r["text"]) not in re.sub(r"\s+", "", summary):
+            problems.append(f"{cid}: text가 판례 원본 판결요지에 없음")
+            continue
+        if r["base_date"] != hit["선고일"]:
+            problems.append(f"{cid}: base_date {r['base_date']} ≠ 선고일 {hit['선고일']}")
+            continue
+        ok += 1
+    return ok
+
+
 # %% 4. 검사 ----------------------------------------------------------------
-def check(path):
+def check(path, extra=None):
+    """path 를 검사. extra(판례 초안 등)를 주면 path 뒤에 이어 붙인 '합친 모양'을 검사 (파일은 안 바꿈)"""
     problems, rows = [], []
-    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if extra is not None:
+        lines += Path(extra).read_text(encoding="utf-8").splitlines()
+        print(f"(합친 모양 미리 검사: {path.name} + {Path(extra).name})")
+    for i, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
@@ -85,6 +123,8 @@ def check(path):
     print(f"② chunk_id 중복 {len(dup)}건")
 
     loaded = load_like_guide(path)
+    if extra is not None:
+        loaded.update(load_like_guide(Path(extra)))
     if len(loaded) != len(rows):
         problems.append(f"load_tables 방식으로 읽은 수 {len(loaded)} ≠ 줄 수 {len(rows)}")
     print(f"③ load_tables 방식으로 {len(loaded)}개 읽힘")
@@ -106,8 +146,10 @@ def check(path):
     annexes = {annex_ids(t): t for t in load_annex()}
     by_id_all = {r["chunk_id"]: r for r in rows}
     letters, missing, checked = {}, 0, 0
+    case_rows = [r for r in rows if r.get("authority") == "판례"]
+    case_ok = check_cases(case_rows, problems) if case_rows else 0
     for r in rows:
-        if r.get("synthetic"):
+        if r.get("synthetic") or r.get("authority") == "판례":   # 판례 줄은 위 check_cases 에서 원본 응답과 대조
             continue
         annex = next((t for p, t in annexes.items() if r["chunk_id"].startswith(p)), None)
         if annex and (r["chunk_id"].endswith("-별표-표") or annex.get("type") == "pick"):
@@ -127,6 +169,8 @@ def check(path):
             missing += 1
             problems.append(f"{r['chunk_id']}: text가 PDF 원문에 없음")
     print(f"⑤ PDF 원문 대조: {checked - missing}/{checked}줄 일치 (별표 표 줄은 ⑧)")
+    if case_rows:
+        print(f"⑤ 판례 원문 대조: {case_ok}/{len(case_rows)}줄 일치 (API 원본 응답의 판결요지와)")
 
     # ⑧ 별표 표: ① annex_tables.json 칸 값이 PDF 표 글자와 순서까지 똑같은지 ② jsonl 표 줄이 그 칸 값으로 만든 글과 같은지
     flat_of = lambda s: re.sub(r"\s+", "", s)
@@ -199,9 +243,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default=str(OUT_DEFAULT), help="검사할 law_chunks.jsonl (기본: 이 폴더)")
     ap.add_argument("--pdf-dir", action="append", help="대조할 PDF 폴더 (여러 번 줄 수 있음). 주면 기본 위치 대신 씀")
+    ap.add_argument("--with-draft", nargs="?", const=str(ROOT / "rawdata" / "판례" / "case_chunks_draft.jsonl"),
+                    help="판례 초안을 이어 붙인 합친 모양을 검사 (파일은 안 바꿈). 값 없이 쓰면 rawdata/판례/case_chunks_draft.jsonl")
     args = ap.parse_args([] if INTERACTIVE else None)    # 셀 실행이면 명령줄 인자 없이
     if args.pdf_dir:
         PDF_DIRS[:] = [Path(d) for d in args.pdf_dir]          # build_law_chunks 의 목록을 그대로 바꿔서 find_pdf 가 씀
-    passed = check(Path(args.file))
+    passed = check(Path(args.file), args.with_draft)
     if not INTERACTIVE:                                     # 셀 실행에서는 끝내기(sys.exit) 안 함
         sys.exit(0 if passed else 1)
