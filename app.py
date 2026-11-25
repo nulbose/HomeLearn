@@ -28,13 +28,15 @@ STATUS_ICON = {"성공": "✅", "실패": "❌", "미구현": "⬜", "건너뜀"
 
 
 def case_ids():
-    """고를 수 있는 사례: 시험 사례 + 이 화면에서 내가 올린 사례만."""
+    """고를 수 있는 사례: 시험 사례 + 이 화면에서 내가 올린 사례만.
+    test 사례(SMOKE-*)는 평가용이라 화면에서 뺀다."""
     base = core.ME / "common" / "cases"
     ids = []
     if base.exists():
-        ids = sorted(p.name for p in base.iterdir() if (p/"input.json").exists())
-        my_uploads = st.session_state.get("my_uploads", [])
-        return ids + my_uploads
+        ids = sorted(p.name for p in base.iterdir()
+                     if (p / "input.json").exists() and not p.name.startswith("SMOKE"))
+    my_uploads = st.session_state.get("my_uploads", [])
+    return ids + my_uploads
 
 
 def find_question(text: str) -> str:
@@ -141,6 +143,7 @@ if go:
         st.session_state["my_uploads"].append(cid)
     try:
         answer_mode = "human" if ask_me else "scripted"
+        st.session_state["run_llm"] = core.analysis_llm()   # 이 판독을 시작한 모델을 기억해 둔다
         st.session_state["work"] = run_with_progress(lambda: run.run_case(cid, answer_mode))
         st.session_state["when"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     except Exception as e:
@@ -167,6 +170,7 @@ if q:
         send = b1.form_submit_button("답하기", type="primary", width="stretch")
         skip = b2.form_submit_button("모르겠어요 · 건너뛰기", width="stretch")
     if send or skip:
+        core.set_analysis_llm(st.session_state.get("run_llm", core.analysis_llm()))   # 시작한 모델로 이어서 판독
         st.session_state["work"] = run_with_progress(lambda: run.answer_question(work, None if skip else ans),
                                                      "답을 반영해서 이어서 판독 중…")
         st.rerun()
