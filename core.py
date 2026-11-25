@@ -31,6 +31,7 @@ def member() -> str:
 DENSE = os.environ.get("HOMELEARN_DENSE", "off")
 QWEN_SERVER_URL = os.environ.get("QWEN_SERVER_URL", "")      # 코랩 추론 서버 주소 (없으면 이 컴퓨터에서 직접)
 QWEN_SERVER_TOKEN = os.environ.get("QWEN_SERVER_TOKEN", "")  # 서버가 확인하는 비밀 토큰
+_server_qwen = {}   # 코랩 서버가 마지막으로 알려 준 Qwen 정보 (모델, revision, gpu)
 
 _cfg = threading.local()
 
@@ -127,6 +128,7 @@ def _qwen_remote(messages, max_tokens):
             d = json.loads(r.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError) as e:
         raise RuntimeError(f"Qwen 서버 호출 실패: ({type(e).__name__})") from None
+    _server_qwen.update(d.get("qwen") or {})   # 서버가 알려 준 revision, gpu 저장
     return d["text"], d["n_in"], d["n_out"], d["cut"]
 
 def _qwen_generate(system, msgs, max_tokens):
@@ -291,7 +293,10 @@ def run_condition() -> dict:
             "models": {"extract": MODEL, "analysis": qwen_local.MODEL_ID if qwen else MODEL}}
 
     if qwen:
-        info["qwen"] = {**qwen_local.SETTINGS, "revision": qwen_local.revision()}
+        if QWEN_SERVER_URL:   # 코랩 서버가 만든 경우: 서버가 알려 준 정보
+            info["qwen"] = {**_server_qwen, "via": "server"}
+        else:                 # 이 컴퓨터에서 직접 만든 경우
+            info["qwen"] = {**qwen_local.SETTINGS, "revision": qwen_local.revision(), "via": "local"}
     return info
 
 def code_info() -> dict:
