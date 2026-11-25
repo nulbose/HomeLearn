@@ -14,25 +14,26 @@ def load():
     if _qwen is None:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-        tokenizer = AutoTokenizer.from_pretrained(MODEL.ID)
-        quent_config = BitsAndBytesConfig(load_in_4bit=SETTINGS["load_in_4bit"], 
-                                          bnb_4bit_quant_type=SETTINGS["quant_type"], 
+        tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+        quant_config = BitsAndBytesConfig(load_in_4bit=SETTINGS["load_in_4bit"],
+                                          bnb_4bit_quant_type=SETTINGS["quant_type"],
                                           bnb_4bit_compute_dtype=getattr(torch, SETTINGS["compute_dtype"]))
-        model = AutoModelForCausalLM.from_pretrained(MODEL_ID, quantization_config=quent_config, device_map="auto")
+        model = AutoModelForCausalLM.from_pretrained(MODEL_ID, quantization_config=quant_config, device_map="auto")
 
         model.eval()
         _qwen = (tokenizer, model)
-        return _qwen
+    return _qwen
 
 
 def generate(messages, max_tokens):
-    """messages 답 글, 입력 토큰 수, 새 토큰 수, 잘렸는지를 돌려준다."""
+    """messages = [{"role": ..., "content": 글}, ...]. 답 글, 입력 토큰 수, 새 토큰 수, 잘렸는지를 돌려준다."""
     import torch
     tokenizer, model = load()
-    prompt = tokemizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    imputs = tokenizer(prompt, return_tensors="pt").to(model.device)
-    with torch.interference_mode():
-        outputs = model.generate(**imputs, max_new_tokens=max_tokens, do_sample=SETTINGS["do_sample"], pad_token_id=tokenizer.eos_token_id)
+    prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+    with torch.inference_mode():
+        outputs = model.generate(**inputs, max_new_tokens=max_tokens, do_sample=SETTINGS["do_sample"],
+                                 pad_token_id=tokenizer.eos_token_id)
 
     n_in = inputs["input_ids"].shape[1]
     new_ids = outputs[0][n_in:]
@@ -40,5 +41,5 @@ def generate(messages, max_tokens):
     return text, n_in, len(new_ids), len(new_ids) >= max_tokens
 
 def revision():
-    """실제로 내려받은 qwen 파일의 버전"""
-    return getattr(_qwen[1].config, "commit_hash", None) if _qwen else None
+    """실제로 내려받은 Qwen 파일의 버전(Hugging Face 커밋). 아직 안 올렸으면 None."""
+    return getattr(_qwen[1].config, "_commit_hash", None) if _qwen else None
