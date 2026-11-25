@@ -319,7 +319,7 @@ def save_run(work: CaseWork) -> Path:
     (run_dir / "result.json").write_text(work.result.model_dump_json(indent=2), encoding="utf-8")
     version_file = ME / "common" / "VERSION.txt"
     run = {
-        "run_id": run_dir.name, "case_id": work.result.case_id, "member": MEMBER,
+        "run_id": run_dir.name, "case_id": work.result.case_id, "member": work.result.member,        
         "schema_version": SCHEMA_VERSION,
         "common_version": version_file.read_text().strip() if version_file.exists() else None,
         "notebook": NOTEBOOK, "status": work.result.status, "route": work.result.route,
@@ -327,6 +327,7 @@ def save_run(work: CaseWork) -> Path:
         **run_condition(),
         "code": code_info(),
         "rag": {"dense": dense_mode()},
+        "fallback": work.notes.get("임시버전", []),
         "cache": work.notes.get("cache", {}),
         "steps": work.log,
         "total": {"llm_calls": sum(s["llm_calls"] for s in work.log),

@@ -106,6 +106,14 @@ def run_with_progress(job, label="판독 중…"):
 with st.sidebar:
     st.markdown(ui.brand(THEME), unsafe_allow_html=True)
     core.set_member(st.text_input("실행한 사람", value=core.MEMBER if core.MEMBER != "team" else "guest"))
+    qwen_ok = bool(core.QWEN_SERVER_URL)
+    models = ["claude", "qwen"] if qwen_ok else ["claude"]
+    default = core.ANALYSIS_LLM if core.ANALYSIS_LLM in models else "claude"
+    core.set_analysis_llm(st.radio("분석 모델", models, index=models.index(default), 
+                                   format_func={"claude": "Claude", "qwen": "Qwen"}.get,
+                                   horizontal=True))
+    if not qwen_ok:
+        st.warning("Qwen 서버 주소가 설정되지 않아 Qwen 모델을 쓸 수 없어요. 환경 변수 QWEN_SERVER_URL 에 서버 주소를 넣고 다시 실행하세요.") 
     mode = st.radio("입력 방법", ["시험 사례 고르기", "직접 입력"])
     if mode == "시험 사례 고르기":
         ids = case_ids()
