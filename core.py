@@ -29,6 +29,8 @@ def member() -> str:
     return getattr(_who, "name", None) or MEMBER
 
 DENSE = os.environ.get("HOMELEARN_DENSE", "off")
+QWEN_SERVER_URL = os.environ.get("QWEN_SERVER_URL", "")      # 코랩 추론 서버 주소 (없으면 이 컴퓨터에서 직접)
+QWEN_SERVER_TOKEN = os.environ.get("QWEN_SERVER_TOKEN", "")  # 서버가 확인하는 비밀 토큰
 
 _cfg = threading.local()
 
@@ -112,6 +114,21 @@ def _client_once():
         _client = anthropic.Anthropic(api_key=_get_key("ANTHROPIC_API_KEY"), max_retries=2, timeout=60)
     return _client
 
+def _qwen_remote(messages, max_tokens):
+    """코랩 추론 서버에 글 모양 메시지를 보내고, qwen_local.generate 와 같은 모양으로 돌려준다."""
+    import urllib.request, urllib.error
+    req = urllib.request.Request(QWEN_SERVER_URL.rstrip("/") + "/generate",
+                                      data=json.dumps({"messages": messages, "max_tokens": max_tokens}).encode("utf-8"),
+                                      headers={"Content-Type": "application/json", "X-Token": QWEN_SERVER_TOKEN},
+                                      method="POST")
+                                 
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            d = json.loads(r.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise RuntimeError(f"Qwen 서버 호출 실패: ({type(e).__name__})") from None
+    return d["text"], d["n_in"], d["n_out"], d["cut"]
+
 def _qwen_generate(system, msgs, max_tokens):
     """Claude의 내용을 글로 바꿔서 Qwen에 보낸다. 답 글, 입력 토큰 수, 새 토큰 수, 잘렸는지를 돌려준다."""
     messages = [{"role": "system", "content": system}] if system else []
@@ -120,6 +137,8 @@ def _qwen_generate(system, msgs, max_tokens):
         if isinstance(content, list):
             content = "".join(b.get("text", "") for b in content if b.get("type") == "text")
         messages.append({"role": m["role"], "content": content})
+    if QWEN_SERVER_URL:
+        return _qwen_remote(messages, max_tokens)
     return qwen_local.generate(messages, max_tokens)
 
 def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: int = 2000,
