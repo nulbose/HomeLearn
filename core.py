@@ -5,12 +5,14 @@ API 키는 처음 Claude 를 부를 때 읽는다. 그래서 키가 없어도 �
 단계 파일에서 쓰는 법:
     from core import call_llm, load_prompt, load_gold, LAW_CHUNKS, ELEMENTS, CATEGORIES
 """
-import os, json, time, threading
+import os, json, time, threading, subprocess
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
 from common.schemas import *          # CaseWork, CaseResult 같은 공통 데이터 모양을 전부 가져온다
 assert SCHEMA_VERSION == "0.5"
+
+import qwen_local
 
 # 경로와 실행한 사람
 ME = Path(__file__).resolve().parent              # 저장소 폴더
@@ -26,6 +28,21 @@ def member() -> str:
     """현재 스레드에서 실행한 사람 이름을 돌려준다. 없으면 core.MEMBER"""
     return getattr(_who, "name", None) or MEMBER
 
+DENSE = os.environ.get("HOMELEARN_DENSE", "off")
+
+_cfg = threading.local()
+
+def set_analysis_llm(name: str):
+    _cfg.llm = name
+
+def analysis_llm() -> str:
+    return getattr(_cfg, "llm", None) or ANALYSIS_LLM
+
+def set_dense(mode: str):
+    _cfg.dense = mode
+
+def dense_mode() -> str:
+    return getattr(_cfg, "dense", None) or DENSE
 for sub in ["common/cases", "common/gold", "common/laws", "common/tables", "my_cases", "prompts", "runs"]:
     (ME / sub).mkdir(parents=True, exist_ok=True)
 
@@ -68,7 +85,8 @@ MODELS_USED = _ModelsUsed()
 
 # 분석 모델 선택 (Claude · Qwen 비교용). 자료 읽기는 언제나 Claude, 분석 4단계만 바꾼다
 ANALYSIS_LLM = os.environ.get("HOMELEARN_ANALYSIS_LLM", "claude")   # "claude" 또는 "qwen"
-QWEN_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"       
+QWEN_MODEL_ID = qwen_local.MODEL_ID
+
 
 # Claude 호출
 _client = None
@@ -94,42 +112,15 @@ def _client_once():
         _client = anthropic.Anthropic(api_key=_get_key("ANTHROPIC_API_KEY"), max_retries=2, timeout=60)
     return _client
 
-_qwen = None
-
-def _qwen_once():
-    """6강 Ex00: 처음 부를 때 한 번만 Qwen 을 4bit 로 GPU 에 올린다."""
-    global _qwen
-    if _qwen is None:
-        import torch
-        from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
-        tokenizer = AutoTokenizer.from_pretrained(QWEN_MODEL_ID)
-        quant_config = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                          bnb_4bit_compute_dtype=torch.float16)
-        model = AutoModelForCausalLM.from_pretrained(QWEN_MODEL_ID, device_map="auto",
-                                                     quantization_config=quant_config)
-        model.eval()
-        _qwen = (tokenizer, model)
-    return _qwen
-
 def _qwen_generate(system, msgs, max_tokens):
-    """6강 Ex01 generate_answer 순서. 답 글, 입력 토큰 수, 새 토큰 수, 잘렸는지를 돌려준다."""
-    import torch
-    tokenizer, model = _qwen_once()
+    """Claude의 내용을 글로 바꿔서 Qwen에 보낸다. 답 글, 입력 토큰 수, 새 토큰 수, 잘렸는지를 돌려준다."""
     messages = [{"role": "system", "content": system}] if system else []
     for m in msgs:
         content = m["content"]
-        if isinstance(content, list):     # Claude 모양 목록을 글 하나로
+        if isinstance(content, list):
             content = "".join(b.get("text", "") for b in content if b.get("type") == "text")
         messages.append({"role": m["role"], "content": content})
-    prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
-    with torch.inference_mode():
-        output = model.generate(**inputs, max_new_tokens=max_tokens,
-                                do_sample=False, pad_token_id=tokenizer.eos_token_id)
-    n_in = inputs["input_ids"].shape[1]
-    new_ids = output[0][n_in:]
-    text = tokenizer.decode(new_ids, skip_special_tokens=True).strip()
-    return text, n_in, len(new_ids), len(new_ids) >= max_tokens
+    return qwen_local.generate(messages, max_tokens)
 
 def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: int = 2000,
                           images: list = None, schema=None, effort: str = None, use: str = None):
@@ -144,7 +135,7 @@ def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: i
     실제 요청에는 THINK_ROOM 을 더해 보낸다. 요금은 실제로 쓴 만큼만 나간다.
     effort 를 안 주면 EFFORT 를 쓰고, "" 를 주면 아예 보내지 않는다. effort 를 모르는 다른 모델용이다.
     """
-    qwen = use == "analysis" and ANALYSIS_LLM == "qwen"
+    qwen = use == "analysis" and analysis_llm() == "qwen"
     if qwen and images:
         raise ValueError("call_llm: Qwen 분석 모델에는 사진을 넣을 수 없습니다")
     effort = EFFORT if effort is None else effort
@@ -276,9 +267,26 @@ def safe_step(step, work: CaseWork) -> CaseWork:
 
 def run_condition() -> dict:
     """저장하는 순간의 모델 조합. 채점기·대시보드는 condition 으로 Claude 결과와 Qwen 결과를 나눈다."""
-    qwen = ANALYSIS_LLM == "qwen"
-    return {"condition": "qwen" if qwen else "claude",
-            "models": {"extract": MODEL, "analysis": QWEN_MODEL_ID if qwen else MODEL}}
+    qwen = analysis_llm() == "qwen"
+    info = {"condition": "qwen" if qwen else "claude",
+            "models": {"extract": MODEL, "analysis": qwen_local.MODEL_ID if qwen else MODEL}}
+
+    if qwen:
+        info["qwen"] = {**qwen_local.SETTINGS, "revision": qwen_local.revision()}
+    return info
+
+def code_info() -> dict:
+    """실행한 코드의 커밋 SHA와, 커밋하지 않은 변경이 있는지(dirty)."""
+    def git(*args):
+        try:
+            r = subprocess.run(["git", *args], cwd=ME, capture_output=True, text=True, timeout=5)
+            return r.stdout.strip() if r.returncode == 0 else None
+        except Exception:
+            return None
+
+    sha = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain", "--untracked-files=no")
+    return {"commit": sha, "dirty": None if status is None else bool(status)}
 
 def save_run(work: CaseWork) -> Path:
     """runs/날짜-시각_사례ID/ 폴더에 result.json 과 run.json 을 저장하고 그 폴더를 돌려준다.
@@ -298,6 +306,9 @@ def save_run(work: CaseWork) -> Path:
         "notebook": NOTEBOOK, "status": work.result.status, "route": work.result.route,
         **RUN_INFO,
         **run_condition(),
+        "code": code_info(),
+        "rag": {"dense": dense_mode()},
+        "cache": work.notes.get("cache", {}),
         "steps": work.log,
         "total": {"llm_calls": sum(s["llm_calls"] for s in work.log),
                   "tokens": sum(s["tokens"] for s in work.log),
@@ -305,7 +316,6 @@ def save_run(work: CaseWork) -> Path:
                   "output_tokens": sum(s.get("output_tokens", 0) for s in work.log),
                   "retries": sum(s.get("retries", 0) for s in work.log),
                   "seconds": round(sum(s["seconds"] for s in work.log), 1)},
-                  "member": work.result.member,
     }
     (run_dir / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
     return run_dir
