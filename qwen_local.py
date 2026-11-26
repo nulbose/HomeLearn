@@ -43,3 +43,10 @@ def generate(messages, max_tokens):
 def revision():
     """실제로 내려받은 Qwen 파일의 버전(Hugging Face 커밋). 아직 안 올렸으면 None."""
     return getattr(_qwen[1].config, "_commit_hash", None) if _qwen else None
+
+def gpu():
+    """Qwen 이 올라간 GPU 이름. 아직 안 올렸거나 GPU 가 없으면 None."""
+    if _qwen is None:
+        return None
+    import torch
+    return torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
