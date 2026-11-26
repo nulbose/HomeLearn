@@ -1,9 +1,14 @@
-"""고른 판례 → 근거 카드 조각 초안 (law_chunks.jsonl 과 같은 9칸) — v0.2
+"""고른 판례 → 근거 카드 조각 초안 (9칸 + case_part) — v0.3 (11/26)
 
-하는 일: 판례 창고(rawdata/판례/case_bank.jsonl)에서 보람 님이 고른 판례만 꺼내
+하는 일: 판례 창고 두 개(rawdata/판례/case_bank.jsonl · case_bank_apt.jsonl)에서 보람 님이 고른 판례만 꺼내
         판결요지를 [1] [2] … 마다 한 줄로 나눠 rawdata/판례/case_chunks_draft.jsonl 에 씁니다.
-        판결요지는 한 글자도 고치지 않습니다 (요약·고쳐 쓰기 금지). 판시사항·전문은 넣지 않습니다.
-        ⚠ law_chunks.jsonl 에는 넣지 않습니다. 합치는 것은 dev 기준선(11/24) 뒤, 총괄에 "합침"을 알린 다음입니다.
+        판결요지는 한 글자도 고치지 않습니다 (요약·고쳐 쓰기 금지). 전문은 넣지 않습니다.
+        v0.3 (11/26, 보람 결정 · 결정 15 일괄):
+          - 고른 목록 두 개(picked_cases.txt → picked_cases_apt.txt)를 이어서 읽음
+          - 판결요지가 빈 판례는 원본 응답(raw/prec_*.xml)의 판시사항으로 만듦 (역시 원문 그대로, [n] 마다 한 줄)
+          - case_part 칸 = 어느 칸에서 가져왔는지 ("판결요지" | "판시사항"), section 도 "판시사항 [1]" 처럼 적힘
+          - 같은 판결이 일련번호 둘로 있으면 목록 줄의 '일련번호:N' 으로 하나만 고름
+        build_law_chunks.py 가 이 초안을 법령 줄 뒤에 덧붙입니다 (나머지 새 칸은 거기서 붙임).
 
 고르는 법: rawdata/판례/picked_cases.txt 에 한 줄에 하나씩 "법원 사건번호 [요지번호]" 를 적습니다.
     예) 대법원 2007도606 1,3     → [1] · [3] 만 넣음 (다른 번호는 뺌)
@@ -38,10 +43,14 @@ ROOT = HERE.parent                                         # common/laws 폴더 
 for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "check")]:   # 묶음 폴더끼리 서로 불러 쓰게
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
-from fetch_cases import BANK, CASE_DIR, PICKED, load_bank, read_picked, norm_no
+from fetch_cases import (BANK, BANK_APT, CASE_DIR, PICKED, PICKED_APT, RAW_DIR, load_bank, read_picked, norm_no,
+                         parse_body)
 
 DRAFT = CASE_DIR / "case_chunks_draft.jsonl"       # 1-1. 만든 조각 초안
-FIELDS = ["chunk_id", "doc_id", "authority", "title", "section", "text", "base_date", "source_url", "synthetic"]
+BANKS = [BANK, BANK_APT]                           # 1-1-1. 두 창고를 같이 읽음 (11/26: 공동주택 15건은 대부분 apt 창고에)
+PICKS = [PICKED, PICKED_APT]                       # 1-1-2. 두 고른 목록을 이어서 읽음 (기존 7건 → 공동주택 15건 순서)
+FIELDS = ["chunk_id", "doc_id", "authority", "title", "section", "text", "base_date", "source_url", "synthetic",
+          "case_part"]                             # case_part (11/26) = text 를 가져온 칸: "판결요지" | "판시사항"
 MARK_RE = re.compile(r"\[(\d+)\]")                 # 1-2. 판결요지 안의 [1] [2] 표시
 # 1-3. 다수의견이 아닌 의견의 시작 표시: [반대의견] · [대법관 김○○의 반대의견] · [대법관 ○, ○의 별개의견] · [다수의견에 대한 보충의견] …
 OPINION_RE = re.compile(r"\[[^\[\]]*(반대|별개|보충)\s*의견[^\[\]]*\]")
@@ -76,10 +85,11 @@ def doc_id_of(r):
     return f"{r['법원']} {int(y)}. {int(m)}. {int(d)}. 선고 {r['사건번호']} {r.get('판결유형') or '판결'}"
 
 
-def case_rows(r, picks=None, notes=None):
-    """picks: 넣을 요지 번호 목록 (None = 전부). notes: 알림을 모을 목록"""
+def case_rows(r, picks=None, notes=None, part="판결요지"):
+    """picks: 넣을 요지 번호 목록 (None = 전부). notes: 알림을 모을 목록
+    part: 어느 칸으로 만드는지 — "판결요지"(기본) | "판시사항"(판결요지가 빈 판례, 보람 결정 11/26). r[part] 를 나눔"""
     notes = [] if notes is None else notes
-    parts = split_summary(r["판결요지"])
+    parts = split_summary(r[part])
     have = [n for n, _ in parts]
     if picks and have == [0] and picks == [1]:                       # 요지가 하나뿐이라 [1] 표시가 없는 판례 → 그 하나
         picks = None
@@ -102,28 +112,53 @@ def case_rows(r, picks=None, notes=None):
             "doc_id": doc_id_of(r),
             "authority": "판례",
             "title": r["사건명"],
-            "section": f"판결요지 [{n}]" if n else "판결요지",
+            "section": f"{part} [{n}]" if n else part,
             "text": text,
             "base_date": r["선고일"],
             "source_url": r["링크"],
             "synthetic": False,
+            "case_part": part,
         })
     return out
 
 
 # %% 4. 고른 목록대로 초안 쓰기 ------------------------------------------------
-def make(picked_path=PICKED, bank_path=BANK, out=DRAFT):
-    bank = list(load_bank(bank_path).values())
+def load_banks(paths=BANKS):
+    """창고 여러 개 → 판례 목록 (같은 일련번호는 한 번만, 앞 창고 우선)"""
+    merged = {}
+    for path in paths:
+        for k, r in load_bank(path).items():
+            merged.setdefault(k, r)
+    return list(merged.values())
+
+
+def make(picked_path=PICKS, bank_path=BANKS, out=DRAFT):
+    """picked_path · bank_path 는 파일 하나 또는 목록 (11/26: 두 고른 목록 · 두 창고)"""
+    as_list = lambda x: list(x) if isinstance(x, (list, tuple)) else [x]
+    bank = load_banks(as_list(bank_path))
     rows, problems, notes = [], [], []
-    for p in read_picked(picked_path):
+    for p in [q for path in as_list(picked_path) for q in read_picked(path)]:
         hits = [r for r in bank if norm_no(r["사건번호"]) == p["no"]]
         hits = [r for r in hits if r["법원"] == p["court"]] or hits      # 법원 이름 표기가 달라도(…지방법원/…지법) 번호로 찾음
+        if p.get("seq"):                                                 # 같은 판결이 일련번호 둘로 있을 때 고른 하나만 (1-4)
+            hits = [r for r in hits if str(r["판례일련번호"]) == p["seq"]]
+        if len({r["판례일련번호"] for r in hits}) > 1:
+            notes.append(f"{p['court']} {p['no']}: 창고에 일련번호가 여럿 {[r['판례일련번호'] for r in hits]} → "
+                         f"첫째 {hits[0]['판례일련번호']} 를 씀 (고르려면 '일련번호:N')")
         if not hits:
             problems.append(f"{p['court']} {p['no']}: 창고에 없음 (fetch_cases.py 를 먼저 돌려 주세요)")
-        elif not hits[0]["판결요지 있음"]:
-            problems.append(f"{p['court']} {p['no']}: 판결요지가 없는 판례라 넣지 않음")
-        else:
-            rows += case_rows(hits[0], p["picks"], notes)
+            continue
+        r = dict(hits[0])
+        if r["판결요지 있음"]:
+            rows += case_rows(r, p["picks"], notes)
+            continue
+        raw = RAW_DIR / f"prec_{r['판례일련번호']}.xml"                   # 판결요지가 빈 판례 → 원본 응답의 판시사항 (11/26)
+        r["판시사항"] = parse_body(raw.read_text(encoding="utf-8"))["판시사항"] if raw.exists() else ""
+        if not r["판시사항"]:
+            problems.append(f"{p['court']} {p['no']}: 판결요지 · 판시사항이 모두 없어 넣지 않음")
+            continue
+        notes.append(f"{p['court']} {p['no']}: 판결요지가 비어 판시사항으로 만듦")
+        rows += case_rows(r, p["picks"], notes, part="판시사항")
     Path(out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     print(f"조각 {len(rows)}줄 → {out}")
     for n in notes:

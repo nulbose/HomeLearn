@@ -1,0 +1,1875 @@
+{
+ "_설명": "law_chunks.jsonl 새 칸의 원본 (11/26 결정 15 일괄, build_law_chunks.py 가 읽음). rows = chunk_id 또는 판례 앞부분(판례-법원-사건번호)마다 fields · fields_draft · requirement_note. cases = 판례 앞부분마다 case_outcome. text(원문)는 여기서 안 바꿈",
+ "_출처": {
+  "fields": "261126 1019 조문 분야 점검 결과 (181줄 확인).xlsx '최종 분야' (보람 181줄 확인 11/26) + 새 줄 초안(fields_draft=true, 법령 수집 세션 11/26)",
+  "requirement_note": "점검 결과 xlsx '요건' 칸 4줄 · 총괄 지시 11/26(형법 319) · 합본 5장(형법 185 · 층간소음 규칙)",
+  "case_outcome": "API 원본 응답의 주문 · 판시사항 · 이유를 법령 수집 세션이 읽고 적음 (11/26) — 원문 아님, 요약"
+ },
+ "field_values": [
+  "공통",
+  "소음",
+  "주차",
+  "복도·계단",
+  "엘리베이터",
+  "흡연",
+  "기타"
+ ],
+ "rows": {
+  "형법-260-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 1번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-260-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 2번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-260-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 3번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-283-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 4번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-283-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 5번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-283-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 6번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-307-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 7번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-307-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 8번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-311": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 9번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-366": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 10번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-314-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 11번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-314-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 12번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-185": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 13번",
+   "requirement_note": "검토할 요건: 불특정 다수가 자유롭게 다니는 공공성 있는 길(육로)인지 · 통행이 불가능하거나 현저히 곤란해졌는지 (이중주차로 차 한 대만 막힌 경우는 대체로 해당하지 않을 수 있어 따로 검토)",
+   "note_source": "합본 5장 형법 185 요건 (보람 11/25)"
+  },
+  "형법-257-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 14번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-257-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 15번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-257-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 16번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-262": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 17번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-319-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 18번",
+   "requirement_note": "검토할 요건: 거주자가 아닌 사람(외부인)이 공용부분 · 세대에 들어갔는지. 같은 단지 주민의 공용부분 이용은 해당 여부를 따로 검토",
+   "note_source": "총괄 지시 11/26 (합본 5장 · 보람 11/26)"
+  },
+  "형법-319-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 19번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-329": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 20번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-217-1": {
+   "fields": [
+    "소음",
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 21번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-217-2": {
+   "fields": [
+    "소음",
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 22번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-750": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 23번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-214": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 24번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-751-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 25번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-751-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 26번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-18-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 27번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-18-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 28번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-18-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 29번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-18-4": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 30번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-1": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 31번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-2": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 32번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-3": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 33번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-4": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 34번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-5": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 35번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-6": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 36번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-7": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 37번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-8": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 38번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-9": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 39번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-10": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 40번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20-11": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 41번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20의2-1": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 42번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20의2-2": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 43번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20의2-3": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 44번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20의2-4": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 45번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법-20의2-5": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 46번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "층간소음규칙-2": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 47번",
+   "requirement_note": "검토할 요건: 욕실 · 화장실 · 다용도실 등의 급수 · 배수 소음인지 (해당하면 이 규칙의 층간소음 범위에서 빠짐) · 직접충격 소음(뛰기 · 걷기)인지 공기전달 소음(TV · 음향기기)인지 (종류마다 기준이 다름)",
+   "note_source": "합본 5장 층간소음 규칙 ① ② (보람 11/25)"
+  },
+  "층간소음규칙-3": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 48번",
+   "requirement_note": "검토할 요건: 이 조는 기준 이하가 되도록 '노력하여야 한다'는 노력 의무라, 기준을 넘은 것만으로 처벌 · 과태료 근거가 되는지는 따로 검토 (분쟁조정 · 관리주체 조치 · 민사 수인한도 판단의 참고)",
+   "note_source": "합본 5장 층간소음 규칙 ③ (보람 11/25)"
+  },
+  "건강증진법-9-5": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 49번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "건강증진법-9-8": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 50번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "건강증진법-34-3": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 51번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 52번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-1": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 53번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-2": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 54번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-3": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 55번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-4": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 56번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-5": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 57번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-6": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 58번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-7": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 59번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-8": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 60번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-9": {
+   "fields": [
+    "복도·계단",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 61번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-10": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 62번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-11": {
+   "fields": [
+    "복도·계단",
+    "흡연",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 63번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-12": {
+   "fields": [
+    "복도·계단",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 64번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-13": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 65번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-14": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 66번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-15": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 67번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-16": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 68번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-17": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 69번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-18": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 70번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-19": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 71번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-20": {
+   "fields": [
+    "복도·계단",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 72번",
+   "requirement_note": "검토할 요건: 여러 사람이 모이거나 다니는 곳에서 한 일인지 (세대 안에서 한 일은 해당 여부를 따로 검토)",
+   "note_source": "점검 결과 xlsx 72번 요건 칸"
+  },
+  "경범죄법-3-1-21": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 73번",
+   "requirement_note": "검토할 요건: 이웃을 시끄럽게 했는지, 그 소리가 지나치게 컸는지",
+   "note_source": "점검 결과 xlsx 73번 요건 칸"
+  },
+  "경범죄법-3-1-22": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 74번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-23": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 75번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-24": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 76번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-25": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 77번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-26": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 78번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-27": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 79번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-28": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 80번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-29": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 81번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-30": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 82번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-31": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 83번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-32": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 84번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-33": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 85번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-34": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 86번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-35": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 87번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-36": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 88번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-37": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 89번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-38": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 90번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-39": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 91번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-40": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 92번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-1-41": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 93번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-2": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 94번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "경범죄법-3-3": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 95번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방기본법-21의2-1": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 96번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방기본법-21의2-2": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 97번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방기본법-21의2-3": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 98번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방기본법-56-3": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 99번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방기본법시행령-7의14": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 100번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방시설법-16-1": {
+   "fields": [
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 101번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방시설법-16-2": {
+   "fields": [
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 102번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방시설법-61-1": {
+   "fields": [
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 103번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "소방시설법-61-1-3": {
+   "fields": [
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 104번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법시행령-19-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 105번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "공주법시행령-19-2-2": {
+   "fields": [
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 106번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "정통망법-70-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 107번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "정통망법-70-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 108번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "정통망법-70-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 109번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "정통망법-70-4": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 110번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "스토킹처벌법-2-0": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 111번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "스토킹처벌법-2-0-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 112번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "스토킹처벌법-2-0-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 113번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "스토킹처벌법-18-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 114번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "스토킹처벌법-18-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 115번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "동물보호법-16-2": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 116번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "동물보호법-16-2-1": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 117번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "동물보호법-16-2-3": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 118번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "동물보호법-101-4": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 119번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "동물보호법-101-4-4": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 120번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "동물보호법-101-4-6": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 121번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "동물보호법시행규칙-11": {
+   "fields": [
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 122번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-5-1": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 123번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-5-2": {
+   "fields": [
+    "주차",
+    "복도·계단",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 124번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 125번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1": {
+   "fields": [
+    "주차",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 126번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-2": {
+   "fields": [
+    "복도·계단",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 127번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-3": {
+   "fields": [
+    "소음",
+    "엘리베이터",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 128번",
+   "requirement_note": "검토할 요건: 반려동물과 함께 사는 경우 · 장애인 보조견은 이 호에서 빠지는지 따로 검토",
+   "note_source": "점검 결과 xlsx 128번 요건 칸"
+  },
+  "규약-서울준칙-83-0-4": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 129번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-5": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 130번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-6": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 131번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-7": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 132번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-8": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 133번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-89의2": {
+   "fields": [
+    "기타"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 134번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-92": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 135번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-93": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 136번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-94-1": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 137번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-94-2": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 138번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-94-3": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 139번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-98-1": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 140번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-98-2": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 141번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-98-3": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 142번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-98-4": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 143번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-99-1": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 144번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-99-2": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 145번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-99-3": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 146번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-99-4": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 147번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-99-5": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 148번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-100-1": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 149번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-100-2": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 150번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-100-3": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 151번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-101-1": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 152번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-101-2": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 153번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-101-3": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 154번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-101-4": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 155번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-101-5": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 156번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-101-6": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 157번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-101-7": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 158번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-23-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 159번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-23-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 160번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-23-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 161번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-102-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 162번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-102-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 163번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-102-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 164번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-102-4": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 165번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "층간소음규칙-별표-표": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 166번",
+   "requirement_note": "검토할 요건: 수치가 공정시험기준(비고 제3호)으로 잰 값인지 (휴대폰 녹음만으로는 기준 초과를 판단하기 어려움) · 직접충격 소음인지 공기전달 소음인지",
+   "note_source": "합본 5장 층간소음 규칙 ② ④ (보람 11/25)"
+  },
+  "층간소음규칙-별표-비고-1": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 167번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "층간소음규칙-별표-비고-2": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 168번",
+   "requirement_note": "검토할 요건: 2005년 6월 30일 이전에 사업승인을 받은 공동주택 등인지 (해당하면 2025년부터 직접충격 기준에 2dB(A)을 더함). 건축 시기를 모르면 기본 기준으로 보고 이 단서를 함께 안내",
+   "note_source": "합본 5장 층간소음 규칙 ⑤ (보람 11/25)"
+  },
+  "층간소음규칙-별표-비고-3": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 169번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "층간소음규칙-별표-비고-4": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 170번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "층간소음규칙-별표-비고-5": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 171번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "건강증진법시행령-별표5-표-바-2": {
+   "fields": [
+    "흡연"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 172번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2007도606-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 173번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2007도606-3": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 174번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2022도9187-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 175번",
+   "requirement_note": "검토할 요건: 알린 해악이 일반적으로 공포심을 일으킬 만한 정도인지 · 권리를 행사하는 과정의 말이라면 사회상규를 넘었는지",
+   "note_source": "점검 결과 xlsx 175번 요건 칸"
+  },
+  "판례-대법원-2020도5813-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 176번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2020도5813-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 177번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2020도8336-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 178번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-서울북부지법-2022가합21884-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 179번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2008다57975-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "점검 결과 xlsx 180번",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-20": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "형법-310": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-263": {
+   "fields": [
+    "주차",
+    "복도·계단",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 '주차' → 복도·계단 · 엘리베이터 추가)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-759-1": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 '엘리베이터, 복도·계단' → 공통)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "민법-759-2": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 '엘리베이터, 복도·계단' → 공통)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "집합건물법-2-0-6": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-서울북부지법-2025고합241": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2019도13764": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-서울북부지법-2021가합24985": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2014도3270": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2009도13376": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2001도6903": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2023도10313": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2020마7677": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2016도19417": {
+   "fields": [
+    "소음"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2021도15507": {
+   "fields": [
+    "복도·계단",
+    "엘리베이터"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2014도13083": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 '엘리베이터' → 공통)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2024도14555": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2025도3012": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-부산지법-2007가단82390": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 '복도·계단' → 공통)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "판례-대법원-2023도5440": {
+   "fields": [
+    "공통"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
+   "requirement_note": "",
+   "note_source": ""
+  }
+ },
+ "cases": {
+  "판례-대법원-2007도606": "상고 기각 → 협박 유죄 확정. 채무를 갚으라며 경찰관 지위를 내세워 위협한 피고인에게 불리 (권리 행사 명목이라도 협박이 될 수 있음)",
+  "판례-대법원-2022도9187": "원심(협박 유죄) 파기 · 환송 → 피고인에게 유리. 이해가 맞선 사이의 압박 · 경고가 곧바로 협박은 아님",
+  "판례-대법원-2020도5813": "상고 기각 → 명예훼손 유죄 확정. 이웃 앞에서 큰 소리로 전과자라고 말한 피고인에게 불리 (전파가능성으로 공연성 인정)",
+  "판례-대법원-2020도8336": "원심(명예훼손 · 모욕 유죄) 파기 · 환송 → 피고인에게 유리. 한 사람과의 통화 발언은 전파가능성을 엄격히 따져야 함",
+  "판례-서울북부지법-2022가합21884": "원고(아래층) 일부 승소 · 확정 → 소음 피해자에게 유리. 위층이 원고마다 위자료 250만 원 배상, 소음 금지 청구는 기각",
+  "판례-대법원-2008다57975": "원심 파기 · 환송 (배상액 감경을 안 한 잘못) → 피고(국가)에게 일부 유리. 수인한도 판단 기준을 밝힌 판결 (사격장 소음)",
+  "판례-서울북부지법-2025고합241": "무죄 (국민참여재판) → 주차표지판을 뗀 빌라 반장(피고인)에게 유리. 반상회 결의에 따라 공용 주차장의 개인 표지판을 뗀 것은 정당행위(형법 20조)",
+  "판례-대법원-2019도13764": "상고 기각 → 재물손괴 유죄 확정. 남의 차 앞뒤를 구조물로 막아 17~18시간 못 쓰게 한 피고인에게 불리 (차를 운행 못 하게 한 것도 효용을 해친 것)",
+  "판례-서울북부지법-2021가합24985": "원고(상가 쪽) 청구 기각 · 확정 → 출입을 통제한 아파트 입주자대표회의에게 유리. 상가 미등록 차량의 후문 출입 통제가 수인한도를 넘지 않음",
+  "판례-대법원-2014도3270": "원심(업무방해 유죄) 파기 · 환송 → 쇠사슬로 차를 묶어 둔 피고인에게 유리. 개인 차량 운전은 업무방해죄의 '업무'가 아님 (다른 죄는 따로 검토)",
+  "판례-대법원-2009도13376": "상고 기각 → 일반교통방해 무죄 확정 → 길을 막은 땅 주인(피고인)에게 유리. 특정인만 쓰던 진입도로는 '육로'로 보기 어려움",
+  "판례-대법원-2001도6903": "상고 기각 → 일반교통방해 · 업무방해 유죄 확정. 여러 사람이 다니던 길에 바위를 놓은 땅 주인(피고인)에게 불리 (땅 주인이어도 육로 방해 성립)",
+  "판례-대법원-2023도10313": "상고 기각 → 스토킹범죄 유죄 확정. 층간소음을 이유로 벽 · 천장을 반복해 두드린 아래층(피고인)에게 불리 (위층 피해자에게 유리)",
+  "판례-대법원-2020마7677": "재항고 기각 → 접근금지 가처분 · 간접강제 유지. 층간소음 항의로 수십 차례 전화 · 문자를 보낸 아래층에게 불리 (항의받은 위층에게 유리)",
+  "판례-대법원-2016도19417": "원심(특수공무집행방해 무죄) 파기 · 환송 → 이웃에게 소란을 피우고 출동 경찰관을 칼로 위협한 피고인에게 불리. 이웃을 시끄럽게 하는 소란은 경범죄이고 경찰은 제지할 수 있음",
+  "판례-대법원-2021도15507": "상고 기각 → 주거침입 유죄 확정. 옛 연인의 아파트 공동현관 비밀번호로 들어간 외부인(피고인)에게 불리 (공동주택 공용부분도 주거)",
+  "판례-대법원-2014도13083": "원심(문서손괴 유죄) 파기 · 환송 → 엘리베이터 게시문을 뗀 입주자(피고인)에게 유리. 문서 주인의 뜻과 달리 붙어 있던 게시물을 뗀 것만으로는 문서손괴가 아님",
+  "판례-대법원-2024도14555": "원심(명예훼손 · 모욕 유죄) 파기 · 환송 → 입주자대표회의 회장을 비판하는 글을 게시한 입주민(피고인)에게 유리. 공익 목적의 진실한 사실은 형법 310조로 위법성이 조각될 여지 · 경미한 표현은 모욕이 아님",
+  "판례-대법원-2025도3012": "원심(모욕 유죄) 파기 · 환송 → 회의실에서 거친 말을 한 피고인에게 유리. 반말에 대한 불쾌감을 거칠게 표현한 정도는 모욕이 아님",
+  "판례-부산지법-2007가단82390": "원고 일부 승소 · 확정 → 복도에서 개에 놀라 넘어진 피해자에게 유리. 애완견 점유자가 약 912만 원 배상 (목줄 등 주의의무 위반)",
+  "판례-대법원-2023도5440": "원심(폭행 유죄) 파기 · 환송 → 책상을 엎은 피고인에게 유리. 몸에 닿지 않은 유형력은 신체에 대한 위험 등을 따져야 폭행이고, 파편이 튄 사정만으로 폭행 · 고의를 단정 못 함"
+ }
+}

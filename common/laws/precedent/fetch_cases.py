@@ -62,6 +62,8 @@ CASE_DIR = ROOT / "rawdata" / "판례"          # 1-1. 판례 자료 폴더 (⚠
 RAW_DIR = CASE_DIR / "raw"                     # 1-2. API 원본 응답 (인증값은 지우고 저장)
 BANK = CASE_DIR / "case_bank.jsonl"            # 1-3. 꺼낸 결과 (판례 한 개 = 한 줄)
 PICKED = CASE_DIR / "picked_cases.txt"         # 1-4. 보람 님이 고른 판례 (사건번호로 직접 찾음 · make_case_chunks.py 도 씀)
+BANK_APT = CASE_DIR / "case_bank_apt.jsonl"    # 1-4-1. 공동주택 후보 창고 (11/26, fetch_apt_cases.py 가 채움)
+PICKED_APT = CASE_DIR / "picked_cases_apt.txt" # 1-4-2. 공동주택 판례 고른 목록 (11/26 보람 확정 15건)
 
 # 1-5. API 주소: 가이드는 http 지만, 11/23 총괄이 https 응답 200을 확인해서 https 로 씀 (인증값이 암호화돼서 감)
 #      https 가 안 되면 여기서 http 로 바꾸지 말고, 보람 님이 정한 뒤 바꿔요.
@@ -161,10 +163,12 @@ def clean_summary(s):
 
 
 def parse_body(xml_text):
-    """본문 응답 → {사건명, 사건번호, 선고일자, 법원명, 판결유형, 선고, 판결요지}"""
+    """본문 응답 → {사건명, 사건번호, 선고일자, 법원명, 판결유형, 선고, 판결요지, 판시사항}
+    판시사항(11/26 추가): 판결요지가 비어 있는 판례는 판시사항으로 조각을 만들어서 (보람 결정 11/26)"""
     root = ET.fromstring(xml_text)
     out = {k: _text(root, k) for k in ("사건명", "사건번호", "선고일자", "법원명", "판결유형", "선고")}
     out["판결요지"] = clean_summary(_text(root, "판결요지"))
+    out["판시사항"] = clean_summary(_text(root, "판시사항"))
     return out
 
 
@@ -248,9 +252,10 @@ def norm_no(s):
 
 
 def read_picked(path=None):
-    """picked_cases.txt → [{"court", "no", "picks"}, ...]
-    한 줄 모양: "법원 사건번호 [요지번호]"   예) 대법원 2007도606 1,3   · 대법원 2022도9187
+    """picked_cases.txt → [{"court", "no", "picks", "seq"}, ...]
+    한 줄 모양: "법원 사건번호 [요지번호] [일련번호:N]"   예) 대법원 2007도606 1,3   · 대법원 2022도9187
       요지번호를 안 적으면 판결요지 전체, 적으면 그 번호의 [n] 만 넣음 (make_case_chunks.py)
+      일련번호:N (11/26) = 같은 판결이 API에 일련번호 둘로 있을 때 쓸 것 하나를 고름 (예: 2021가합24985 일련번호:614671)
       '#' 뒤는 메모, 빈 줄은 무시"""
     path = Path(path or PICKED)
     out = []
@@ -260,8 +265,10 @@ def read_picked(path=None):
         parts = line.split("#")[0].split()
         if len(parts) < 2:
             continue
-        picks = [int(x) for x in parts[2].split(",")] if len(parts) > 2 else None
-        out.append({"court": parts[0], "no": norm_no(parts[1]), "picks": picks})
+        seq = next((p.split(":", 1)[1] for p in parts[2:] if p.startswith("일련번호:")), None)
+        rest = [p for p in parts[2:] if not p.startswith("일련번호:")]
+        picks = [int(x) for x in rest[0].split(",")] if rest else None
+        out.append({"court": parts[0], "no": norm_no(parts[1]), "picks": picks, "seq": seq})
     return out
 
 

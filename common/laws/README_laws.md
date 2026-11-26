@@ -1,6 +1,9 @@
 # 법령 · 판례 근거 자료 (PREP-01 ~ 04)
 
 - 작성: 2026-11-24 · D 보람 (법령 수집 및 색인 세션) · **11/24 폴더 정리**: 스크립트를 묶음 폴더 5개로 옮김
+- **11/26 v2 (결정 15 일괄, 보람 "시작해")**: 181줄 → **216줄 · 15칸**. 조문 5개 추가 · 판례 2016도12563 뺌 · 공동주택 판례 15건 넣음 ·
+  새 칸 6개(`fields` · `fields_draft` · `requirement_note` · `case_part` · `case_outcome` · `search_text`) · 색인과 Chroma 를 `search_text` 로 다시 만듦.
+  앞 9칸은 그대로라 근거 찾기(`steps/evidence.py`)는 안 고침 (새 칸을 쓰는 것은 D 다음 단계). 옛 판은 `*_v181_261126` 으로 보관
   (①의 폴더 이름이 `build/`가 아니라 `make/`인 까닭: 팀 저장소 `.gitignore`의 파이썬 기본 줄 `build/`에 걸려 GitHub에 안 올라가서)
 - 이 폴더는 근거 카드에 쓸 **법령 · 관리규약 · 판례 조각**을 만들고 검사해요. 의미 검색용 색인도 여기서 만들어요.
 - **근거 찾기(`steps/evidence.py`)는 `law_chunks.jsonl` 하나만 읽어요** (`core.LAW_CHUNKS`로). 나머지 파일은 이 파일을 만들거나 검사하는 데만 써요.
@@ -23,11 +26,13 @@ common/laws/
 
 | 파일 · 폴더 | 내용 |
 |---|---|
-| `law_chunks.jsonl` | **근거 카드 조각 181줄** = 법령 129 · 계약·규약 43(서울시 관리규약 준칙) · 판례 9. 한 줄 9칸(`chunk_id` · `doc_id` · `authority` · `title` · `section` · `text` · `base_date` · `source_url` · `synthetic`) |
+| `law_chunks.jsonl` | **근거 카드 조각 216줄** (11/26) = 법령 135 · 계약·규약 43(서울시 관리규약 준칙) · 판례 38. 한 줄 15칸 = 9칸(`chunk_id` · `doc_id` · `authority` · `title` · `section` · `text` · `base_date` · `source_url` · `synthetic`) + 새 칸 6개 (아래 표) |
+| `law_chunks_v181_261126.jsonl` · `law_chunks_history_v181_261126.json` · `index_v181_261126/` | 11/26 반영 **전** 판 (181줄 · 9칸 · 옛 색인) — 전후 비교 · 청킹 비교용. 고치지 않음 |
+| `make/chunk_meta.json` | 새 칸의 원본: 분야 꼬리표(점검 결과 xlsx 181줄 + 새 줄 초안) · 요건 메모 10줄 · 판례 결론 21건. `build_law_chunks.py` 가 읽음 (꼬리표 없는 줄이 있으면 멈춤) |
 | `law_chunks_history.json` | 조문마다 개정 표시(`<개정 …>` 등). text에서는 빼고 여기에 둠 (`law_chunks.jsonl` 옆에 만들어짐) |
-| `index/` | 임베딩 색인: `embeddings.npy`(181 × 1024) · `meta.json`(모델 · 판 · sha256) |
-| `rawdata/` | 원본 PDF 25개 (법령 · 시행령 · 시행규칙 · 서울시 준칙 · 별표) |
-| `rawdata/판례/` | `picked_cases.txt`(고른 판례 7건) · `case_chunks_draft.jsonl`(판례 조각 9줄) · `case_bank.jsonl`(판례 창고) · `raw/`(API 원본 응답) · `chroma_compare_*.md`(비교 표) |
+| `index/` | 임베딩 색인: `embeddings.npy`(216 × 1024, 11/26 `search_text` 로) · `meta.json`(모델 · 판 · sha256 · 잘린 줄) |
+| `rawdata/` | 원본 PDF 26개 (법령 · 시행령 · 시행규칙 · 서울시 준칙 · 별표). **11/26 추가**: 집합건물법(법률 제19282호, 시행 2023-09-29, 19쪽, 11/26 12:26 받음, sha256 앞 16자리 `1d9d0c222d3e3dcc`) — 아직 SOURCES · law_chunks 에 안 넣음 (결정 15 일괄 때 2조 6호) |
+| `rawdata/판례/` | `picked_cases.txt`(고른 판례 6건, 11/26 2016도12563 뺌) · `picked_cases_apt.txt`(공동주택 15건, 11/26 보람 확정) · `case_chunks_draft.jsonl`(판례 조각 38줄, 옛 9줄은 `case_chunks_draft_v181_261126.jsonl`) · `case_bank.jsonl`(판례 창고) · `case_bank_apt.jsonl`(11/26 공동주택 후보 창고 315건) · `raw/`(API 원본 응답) · `chroma_compare_*.md`(비교 표) |
 | `make/annex_tables.json` | 별표(표) 칸 값. PDF 원문 그대로 옮김 |
 | `make/spacing_fixes.tsv` | PDF 줄바꿈 띄어쓰기 예외 29개 (사람이 검토해서 적음) |
 | `make/build_report.txt` (맥에만) | 만들 때 보고서: 넣은 것 · 범위 밖으로 뺀 것 · 확인 필요 · 따로 할 것 |
@@ -37,6 +42,18 @@ common/laws/
 | `261115 2126 법령 수집 실행.ipynb` (맥에만) | ① · ④ 묶음을 위에서부터 돌려 보는 노트북 |
 
 벡터 DB(Chroma)는 iCloud 밖 `~/jinsang_vector/chroma/`에 있어요. 이 폴더 · 저장소에는 두지 않아요.
+컬렉션: `laws`(11/23 비교용 181개) · `case_bank`(11/23, 90개) · **`laws_v2_261126`(11/26, 216개 = 지금 색인 벡터 그대로)**.
+
+**새 칸 6개 (11/26)**
+
+| 칸 | 내용 |
+|---|---|
+| `fields` | 분야 꼬리표 목록 (공통 · 소음 · 주차 · 복도·계단 · 엘리베이터 · 흡연 · 기타). 180줄 = 점검 결과 xlsx '최종 분야'(보람 확인), 새 36줄 = 초안을 보람이 11/26 확인 |
+| `fields_draft` | true = 사람이 아직 확인 안 한 초안 꼬리표. 11/26 보람이 새 36줄을 모두 확인해서 지금 0줄 (6줄 고침, 30줄 초안 그대로) |
+| `requirement_note` | "검토할 요건: …" 메모 (원문 아님, 단정 안 함). 10줄: 점검 결과 요건 4 · 형법 319 · 형법 185 · 층간소음 규칙 4 |
+| `case_part` | 판례 text 를 가져온 칸 `판결요지` \| `판시사항` (판결요지가 빈 판례 5건 = 12줄). 판례 아니면 "" |
+| `case_outcome` | 판례 결론과 누구에게 유리한지 (원문 주문 · 이유를 읽고 적은 요약). 판례 아니면 "" |
+| `search_text` | 검색용 글 = 법 이름 + 조 제목 + (호면 그 위 머리말) + 원문 / 판례 = doc_id + 원문. **`text` 는 카드 표시용 그대로** |
 
 ## 2. 스크립트 네 묶음
 
@@ -57,13 +74,15 @@ common/laws/
 | 파일 | 하는 일 |
 |---|---|
 | `precedent/fetch_cases.py` | 국가법령정보센터 Open API로 판례 찾기 → 판결요지만 `rawdata/판례/case_bank.jsonl`에. 고른 판례는 사건번호로 직접 찾음 (**보람 님이 실행**, 인증값 필요) |
-| `precedent/make_case_chunks.py` | `picked_cases.txt`에 적은 판례 → `case_chunks_draft.jsonl` (판결요지 [n]마다 한 줄, 원문 그대로, 전원합의체는 다수의견만) |
+| `precedent/fetch_apt_cases.py` | 공동주택 후보 더 모으기: `fetch_cases`를 그대로 쓰되 검색어 22개 · 웹에서 본 사건번호 40개로, 창고는 `case_bank_apt.jsonl`에 따로 (**보람 님이 실행**) |
+| `precedent/make_case_chunks.py` | `picked_cases.txt` + `picked_cases_apt.txt`에 적은 판례 → `case_chunks_draft.jsonl` (판결요지 [n]마다 한 줄, 원문 그대로, 전원합의체는 다수의견만). 11/26: 창고 두 개를 같이 읽음 · 판결요지가 비면 판시사항 · `일련번호:N` 으로 하나만 고름 |
 
 ### ③ 의미 검색 — 지금 꺼짐 (`steps/evidence.py`의 `USE_DENSE = False`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `dense/build_index.py` | `law_chunks.jsonl` → `index/` (BAAI/bge-m3 벡터) |
+| `dense/build_index.py` | `law_chunks.jsonl` → `index/` (BAAI/bge-m3 벡터, 11/26부터 `search_text` 칸을 넣음 · 512토큰 넘어 잘린 줄을 meta 에 적음) |
+| `dense/add_chroma_version.py` | `index/` 벡터를 그대로 Chroma 새 컬렉션(기본 `laws_v2_261126`)에 넣음. 옛 컬렉션은 그대로 · 색인과 같은지 확인 |
 | `dense_search.py` (맨 위) | `search_dense(질의, k)` → 비슷한 조문. 색인이 낡으면 경고하고 None. 근거 찾기가 켤 때만 부름 |
 | `dense/compare_dense.py` | 시험 사건으로 BM25 · 벡터 · 섞기(RRF) 비교 (보고용) |
 | `dense/build_chroma.py` | 벡터 DB(Chroma) 확인용: 컬렉션 `laws` · `case_bank` 만들고 주차 · 소음 시험 사건 6개로 비교 |
@@ -72,7 +91,7 @@ common/laws/
 
 | 파일 | 하는 일 |
 |---|---|
-| `check/check_law_chunks.py` | `law_chunks.jsonl` 검사 ①~⑧: 9칸 · 중복 · 칸 값 · **PDF 원문 대조** · 띄어쓰기 예외 · 별표 표. 판례 줄은 API 원본 응답과 대조. `--with-draft`는 판례 초안을 합친 모양을 미리 검사 (이미 합쳐진 줄은 한 번만 셈) |
+| `check/check_law_chunks.py` | `law_chunks.jsonl` 검사 ①~⑨ (⑨ = 11/26 새 칸): 9칸 · 중복 · 칸 값 · **PDF 원문 대조** · 띄어쓰기 예외 · 별표 표. 판례 줄은 API 원본 응답과 대조. `--with-draft`는 판례 초안을 합친 모양을 미리 검사 (이미 합쳐진 줄은 한 번만 셈) |
 | `check/check_index.py` | `index/`가 지금 `law_chunks.jsonl`과 맞는지 (줄 수 · 순서 · sha256 · 벡터 길이). numpy만 있으면 됨 |
 
 ### 필요한 프로그램
@@ -125,7 +144,10 @@ common/laws/
 ../../.venv/bin/python check/check_law_chunks.py
 ~/.venvs/jinsang_index/bin/python dense/build_index.py
 ~/.venvs/jinsang_index/bin/python check/check_index.py
+~/.venvs/jinsang_index/bin/python dense/add_chroma_version.py --name laws_v3_YYMMDD   # Chroma 에 판을 남길 때
 ```
+
+분야 꼬리표 · 요건 메모 · 판례 결론을 고칠 때는 `make/chunk_meta.json` 을 고친 뒤 위 순서로 다시 돌려요 (새 줄을 넣으면 그 줄의 꼬리표도 꼭 넣기).
 
 **공식 파일을 건드리지 않고 시험만 할 때**: `make/build_law_chunks.py --out 다른/폴더/law_chunks.jsonl --report-dir 다른/폴더` (history도 그 옆에 생김). `my_prep.py`가 이렇게 `_practice/`로 돌려요.
 

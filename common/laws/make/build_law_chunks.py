@@ -1,4 +1,8 @@
-"""법령 PDF → law_chunks.jsonl (코딩 가이드 v0.4 6.5절, 한 줄 9칸).
+"""법령 PDF → law_chunks.jsonl (코딩 가이드 v0.4 6.5절 9칸 + 261126 새 칸 6개 = 15칸).
+
+261126 v2 (결정 15 일괄): 조문 5개 추가(형법 20 · 310, 민법 263 · 759, 집합건물법 2조 6호), 판례 2016도12563 뺌 · 15건 넣음,
+    새 칸 fields · fields_draft · requirement_note · case_part · case_outcome · search_text (make/chunk_meta.json 에서).
+    앞 9칸은 그대로라 core.load_tables · steps/evidence.py 는 고칠 것 없음. 옛 판: law_chunks_v181_261126.jsonl
 
 사용 (common/laws 폴더에서):
     python3 make/build_law_chunks.py
@@ -36,6 +40,19 @@ OUT_DEFAULT = ROOT / "law_chunks.jsonl"                    # 결과 조문 파�
 FIXES_FILE = HERE / "spacing_fixes.tsv"                    # PDF 줄바꿈 띄어쓰기 예외표 (사람이 검토해서 적음)
 ANNEX_FILE = HERE / "annex_tables.json"                    # 별표 표의 칸 값 (PDF 원문 그대로 옮김)
 CASE_CHUNKS = ROOT / "rawdata" / "판례" / "case_chunks_draft.jsonl"   # 고른 판례 조각 (법령 줄 뒤에 덧붙임, 261123 보람 결정으로 합침)
+META_FILE = HERE / "chunk_meta.json"                       # 새 칸 원본: 분야 꼬리표 · 요건 메모 · 판례 결론 (261126 결정 15)
+
+# 한 줄 칸 (261126 v2: 9칸 + 새 칸 6개). 앞 9칸은 그대로라 core.load_tables · 근거 찾기는 고칠 것 없음
+BASE_FIELDS = ["chunk_id", "doc_id", "authority", "title", "section", "text", "base_date", "source_url", "synthetic"]
+NEW_FIELDS = [
+    "fields",            # 분야 꼬리표 목록 (점검 결과 xlsx '최종 분야', 새 줄은 초안)
+    "fields_draft",      # true = 사람이 아직 확인 안 한 초안 꼬리표
+    "requirement_note",  # 검토할 요건 메모 (원문 text 와 따로, 단정하지 않는 문구). 없으면 ""
+    "case_part",         # 판례 text 를 가져온 칸 "판결요지" | "판시사항". 판례가 아니면 ""
+    "case_outcome",      # 판례 결론과 누구에게 유리한지 (원문 아님, 요약). 판례가 아니면 ""
+    "search_text",       # 검색용 글: 법 이름 + 조 제목 + (호면 그 위 머리말) + 원문 / 판례는 doc_id + 원문. text 는 카드 표시용 그대로
+]
+ALL_FIELDS = BASE_FIELDS + NEW_FIELDS
 
 # %% 2. 모을 조문 목록 (작업 지시 문서 2절) ------------------------------------
 #    law: PDF 이름 앞부분(법령명) · short: chunk_id 약칭 · articles: (조, 의n, 제목에 들어 있어야 할 말)
@@ -45,10 +62,17 @@ SOURCES = [
      "articles": [(260, 0, "폭행"), (283, 0, "협박"), (307, 0, "명예훼손"), (311, 0, "모욕"),
                   (366, 0, "손괴"), (314, 0, "업무방해"), (185, 0, "교통방해"),
                   (257, 0, "상해"), (262, 0, "폭행치사상"), (319, 0, "주거침입"),      # 261116 추가: SMOKE-01 다침 · 문 앞까지 찾아옴
-                  (329, 0, "절도")]},                                     # 261117 추가: 복도 택배 도난 (엘리베이터·복도 보강 A-1)
+                  (329, 0, "절도"),                                       # 261117 추가: 복도 택배 도난 (엘리베이터·복도 보강 A-1)
+                  (20, 0, "정당행위"), (310, 0, "위법성의 조각")]},          # 261126 추가 (결정 15): 판례 1-1 2025고합241 · 3-8 2024도14555 의 참조조문
     {"law": "민법", "short": "민법", "authority": "법령", "priority": 2,
      "articles": [(217, 0, "매연"), (750, 0, "불법행위"),
-                  (214, 0, "방해"), (751, 0, "재산 이외의 손해")]},          # 261116 추가: 214 = 그만해 달라는 청구(217과 짝) · 751 = 위자료 (총괄 결정)
+                  (214, 0, "방해"), (751, 0, "재산 이외의 손해"),          # 261116 추가: 214 = 그만해 달라는 청구(217과 짝) · 751 = 위자료 (총괄 결정)
+                  (263, 0, "공유물의 사용"), (759, 0, "동물의 점유자")]},    # 261126 추가 (결정 15): 판례 1-4 2021가합24985 · 3-14 2007가단82390 의 참조조문
+    # 261126 추가 (결정 15): 판례 1-4 2021가합24985(상가 차량 주차장 출입 통제)의 참조조문 — 제2조 제6호(대지사용권)만
+    {"law": "집합건물의 소유 및 관리에 관한 법률", "short": "집합건물법", "authority": "법령", "priority": 3,
+     "articles": [(2, 0, "정의")],
+     "split_items": {(2, 0): [0]},                                         # 제2조는 항이 없음 → 호 단위
+     "keep_only": {(2, 0): ["집합건물법-2-0-6"]}},                         # 제6호 '대지사용권'만 (머리말은 search_text 에만 붙임)
     {"law": "공동주택관리법", "short": "공주법", "authority": "법령", "priority": 2,
      "articles": [(18, 0, "관리규약"), (20, 0, "층간소음"), (20, 2, "간접흡연")]},
     {"law": "공동주택 층간소음의 범위와 기준에 관한 규칙", "short": "층간소음규칙", "authority": "법령", "priority": 2,
@@ -189,11 +213,11 @@ def to_chunks(art, src):
         if n is None and 0 in split_paras:                         # 항 없는 조의 호 단위: 머리말 -0, 호 -0-호 (0 = 항 없음)
             head, items = split_items(part)
             rows.append(row(f"{base}-0", section, head))
-            rows += [row(f"{base}-0-{k}", f"{section} 제{k}호", text) for k, text in items]
+            rows += [dict(row(f"{base}-0-{k}", f"{section} 제{k}호", text), _head=head) for k, text in items]
         elif n in split_paras:                                     # 호 단위: 항 첫 문장 한 줄 + 호마다 한 줄
-            head, items = split_items(part)
+            head, items = split_items(part)                        # _head = 그 위 머리말 (search_text 에만 씀, 저장 전에 뺌 · 11/26)
             rows.append(row(cid, sec, head))
-            rows += [row(f"{cid}-{k}", f"{sec} 제{k}호", text) for k, text in items]
+            rows += [dict(row(f"{cid}-{k}", f"{sec} 제{k}호", text), _head=head) for k, text in items]
         else:
             rows.append(row(cid, sec, part))
     return rows, history
@@ -329,6 +353,56 @@ def annex_ids(t):
     return t["id"] if t.get("type") == "pick" else f"{t['short']}-별표-"
 
 
+# %% 6-1. 새 칸 붙이기 (261126 결정 15) ---------------------------------------------
+def load_meta(path=META_FILE):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def case_key(chunk_id):
+    """'판례-대법원-2020마7677-3' → '판례-대법원-2020마7677' (판례 하나의 앞부분)"""
+    return chunk_id.rsplit("-", 1)[0]
+
+
+def search_text_of(r, head=""):
+    """검색용 글. 법령 · 규약 · 별표 = 'doc_id title' 줄 + (호면 그 위 머리말 줄) + 원문, 판례 = doc_id 줄 + 원문"""
+    if r["authority"] == "판례":
+        return f"{r['doc_id']}\n{r['text']}"
+    return f"{r['doc_id']} {r['title']}\n" + (f"{head}\n" if head else "") + r["text"]
+
+
+def head_of(r, by_id):
+    """호 줄의 그 위 머리말: 머리말 줄이 결과에 있으면 그 글(띄어쓰기 예외까지 적용된 것), 없으면 읽을 때 남긴 _head"""
+    if "_head" not in r:
+        return ""
+    parent = by_id.get(r["chunk_id"].rsplit("-", 1)[0])
+    return parent["text"] if parent else r["_head"]
+
+
+def add_new_fields(rows, meta=None):
+    """줄마다 새 칸 6개를 붙이고 칸 순서를 ALL_FIELDS 로 맞춤. 꼬리표가 없는 줄이 있으면 멈춤 (조용히 빈칸 안 둠)"""
+    meta = meta or load_meta()
+    by_id = {r["chunk_id"]: r for r in rows}
+    out, missing = [], []
+    for r in rows:
+        is_case = r["authority"] == "판례"
+        m = meta["rows"].get(r["chunk_id"]) or (meta["rows"].get(case_key(r["chunk_id"])) if is_case else None)
+        if m is None:
+            missing.append(r["chunk_id"])
+            continue
+        new = {
+            "fields": list(m["fields"]),
+            "fields_draft": bool(m["fields_draft"]),
+            "requirement_note": m.get("requirement_note", ""),
+            "case_part": r.get("case_part", "판결요지") if is_case else "",
+            "case_outcome": meta["cases"].get(case_key(r["chunk_id"]), "") if is_case else "",
+            "search_text": search_text_of(r, head_of(r, by_id)),
+        }
+        out.append({k: (r[k] if k in BASE_FIELDS else new[k]) for k in ALL_FIELDS})
+    if missing:
+        raise ValueError(f"chunk_meta.json 에 분야 꼬리표가 없는 줄: {missing}")
+    return out
+
+
 # %% 7. 실행 ----------------------------------------------------------------
 def build(out_path, report_dir=None):
     report_dir = Path(report_dir or REPORT_DIR)
@@ -419,12 +493,18 @@ def build(out_path, report_dir=None):
             got = [r["chunk_id"] for r in cases if r["doc_id"] == doc]
             history[got[0].rsplit("-", 1)[0]] = []                     # 판례는 개정 표시가 없음
             report["넣음"].append(f"판례 {doc} → {', '.join(got)}  [판결요지, {CASE_CHUNKS.name}]")
-        report["규칙"].append(f"판례 {len(cases)}줄: 판결요지 원문 그대로, 전원합의체는 다수의견만 "
-                            f"(rawdata/판례/picked_cases.txt → make_case_chunks.py, 원문 대조는 API 원본 응답과)")
+        n_holding = sum(r.get("case_part") == "판시사항" for r in cases)
+        report["규칙"].append(f"판례 {len(cases)}줄: 판결요지 원문 그대로 (판결요지가 빈 판례는 판시사항 원문 {n_holding}줄), "
+                            f"전원합의체는 다수의견만 (rawdata/판례/picked_cases.txt · picked_cases_apt.txt → "
+                            f"make_case_chunks.py, 원문 대조는 API 원본 응답과)")
     ids = [r["chunk_id"] for r in rows]
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:
         raise ValueError(f"chunk_id 중복: {dup}")
+    rows = add_new_fields(rows)                                    # 새 칸 6개 (261126 결정 15, make/chunk_meta.json)
+    report["규칙"].append(f"새 칸 {', '.join(NEW_FIELDS)} (make/chunk_meta.json) — 분야 초안 "
+                        f"{sum(r['fields_draft'] for r in rows)}줄 · 요건 메모 {sum(bool(r['requirement_note']) for r in rows)}줄 · "
+                        f"판례 결론 {sum(bool(r['case_outcome']) for r in rows)}줄")
     report["예외 불필요 (이미 맞음 — 알림)"] = list(UNNEEDED_FIXES)
     FIX_STATUS_FILE.write_text(json.dumps({"unneeded": UNNEEDED_FIXES}, ensure_ascii=False, indent=1), encoding="utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)
