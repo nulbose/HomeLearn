@@ -232,3 +232,11 @@ st.download_button("📄 결과 문서 내려받기 (HTML → 브라우저에서
                    render_report(r).encode("utf-8"), file_name=f"{r.case_id}_결과.html", mime="text/html")
 if THEME != "office":
     ui.html(ui.sign(THEME, when, r.disclaimer))
+
+record = {"case_id": r.case_id, "analysis_llm": st.session_state.get("run_llm"), "when": when,
+          "steps": work.log, "result": json.loads(r.model_dump_json())}
+st.download_button("🗂 실행 기록 내려받기 (JSON)",
+                   json.dumps(record, ensure_ascii=False, indent=2).encode("utf-8"),
+                   file_name=f"{r.case_id}_기록.json", mime="application/json")
+with st.expander("실행 기록 원본 (JSON)"):
+    st.json(record, expanded=False)
