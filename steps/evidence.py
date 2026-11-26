@@ -29,6 +29,8 @@ v0.4 (11/26): 새 근거 자료(216줄 · 15칸, 결정 15 일괄)를 실제로 
     chromadb 가 없거나 모음이 자료와 안 맞으면 한 번 알리고 numpy 로. 기본은 계속 끔
   - 새 판례 15건을 판례 주제 표(2-13)에 연결, 빠진 2016도12563 줄은 지움.
     질문 모양(판시사항)이나 절차 내용인 요지 줄은 표에 안 넣어 카드로 안 나감 (예: 2020마7677-3)
+v0.4-1 (11/26): 벡터 검색을 못 쓸 때 조용히 넘어가지 않고 한 번 알림 (본 실행 담당 A 요청, 동작 · 점수는 그대로)
+  - 스위치는 켬인데 설치 · 색인이 빠져 낱말 검색만 도는 일을 실행 기록(rag 칸)만 봐서는 알 수 없어서
 
 VS Code 에서 쓰는 법: 이 파일을 열고 셀(# %%) 위의 "Run Cell" 을 눌러도 되고,
                      시험은 steps/test_evidence.py 를 열어 셀을 차례로 실행한다.
@@ -52,7 +54,8 @@ from common.schemas import AUTHORITY, CaseWork, EvidenceCard  # schemas.py에서
 # v0.3  : 조문·판례 자리 나누기, 판례는 주제가 맞을 때 사건마다 1장, 소방 낱말 없으면 소방기본법 빼기
 # v0.3-1: 벡터 검색 스위치를 core 값(HOMELEARN_DENSE)으로 읽음 (기본 끔, 결과 같음)
 # v0.4  : 색인 글 = search_text · Chroma 진짜 연결 · 새 판례 15건 주제 표 (11/26, 기본 끔)
-EVIDENCE_VERSION = "v0.4"
+# v0.4-1: 벡터 검색을 못 쓸 때 한 번 알림 (알림만 추가, 결과 같음)
+EVIDENCE_VERSION = "v0.4-1"
 
 # 2-2. 일상어 → 법률용어 매핑 : 사건 요약에 왼쪽 문구(일상어)가 나오면, 오른쪽 문구(법률용어)도 같이 찾음
 # 이유: 법 조문에는 "협박·모욕·손괴"처럼 적혀 있어서 "차 긁어 버린다", "욕" 같은 말로는 못 찾음
@@ -399,13 +402,27 @@ def _dense_on() -> bool:
     return _dense_mode() != "off"
 
 def _numpy_ranks(query: str, chunks: list):
-    """5-1. numpy 색인(index/embeddings.npy)으로 찾은 순위 {조문 번호: 순위(1부터)}. 못 쓰면 None."""
+    """5-1. numpy 색인(index/embeddings.npy)으로 찾은 순위 {조문 번호: 순위(1부터)}. 못 쓰면 None.
+    v0.4-1: 못 쓸 때 조용히 넘어가지 않고 한 번 알림 (스위치는 켬인데 실제로는 낱말 검색만 도는 일을 알아채게)"""
+    import warnings
     try:
-        from common.laws.dense_search import search_dense           # 1. 무거운 프로그램이라 켤 때만 불러옴
-        hits = search_dense(query, k=len(chunks))                   # 2. 모든 조문의 임베딩 검색 결과 (높은 순, 같으면 번호 순)
-    except Exception:
-        return None                                                 # 프로그램·색인 파일이 없으면 None
-    return {cid: r for r, (cid, _) in enumerate(hits, 1)} if hits else None  # 3. 1등부터 순위 매김
+        with warnings.catch_warnings(record=True) as caught:        # 1. 색인 쪽 경고 글을 받아 둠 (까닭을 알림에 넣으려고)
+            warnings.simplefilter("always")
+            from common.laws.dense_search import search_dense       # 2. 무거운 프로그램이라 켤 때만 불러옴
+            hits = search_dense(query, k=len(chunks))               # 3. 모든 조문의 임베딩 검색 결과 (높은 순, 같으면 번호 순)
+    except ImportError as e:                                        # 4. 프로그램 설치가 빠짐 (numpy · torch · sentence-transformers 등)
+        _warn_once("numpy-import", "⚠ 벡터 검색(numpy 색인)을 못 써서 낱말 검색만으로 찾아요 — "
+                   f"프로그램 설치가 빠짐: {type(e).__name__} ({e.name or e}). requirements_index.txt 를 설치해 주세요")
+        return None
+    except Exception as e:                                          # 5. 그 밖의 오류 (색인 파일 깨짐 · 모델 못 받음 등)
+        _warn_once("numpy-error", "⚠ 벡터 검색(numpy 색인)을 못 써서 낱말 검색만으로 찾아요 — "
+                   f"오류: {type(e).__name__} ({str(e)[:80]})")
+        return None
+    if not hits:                                                    # 6. 오류는 아닌데 결과가 빔 (색인 없음 · 낡음 · 임베딩 패키지 없음)
+        why = "; ".join(str(w.message) for w in caught)[:200] or "검색 결과가 비어 있음"
+        _warn_once("numpy-empty", f"⚠ 벡터 검색(numpy 색인)을 못 써서 낱말 검색만으로 찾아요 — 까닭: {why}")
+        return None
+    return {cid: r for r, (cid, _) in enumerate(hits, 1)}           # 7. 1등부터 순위 매김
 
 _CHROMA = {"col": None}                                             # 한 번 연 Chroma 모음을 넣어 두는 곳
 
@@ -436,8 +453,10 @@ def _chroma_collection(chunks: list):
         from common.laws.dense_search import index_status, _load_index
         ok, _ = index_status()
         same = ok and (col.metadata or {}).get("law_chunks_sha256") == _load_index()[0].get("law_chunks_sha256")
-    except Exception:
-        same = False
+    except Exception as e:                                          # v0.4-1: 확인하다 난 오류도 종류를 알림
+        _warn_once("chroma-check", f"Chroma 모음 {CHROMA_COLLECTION} 이 지금 자료와 맞는지 확인하지 못해 numpy 로 찾아요 "
+                   f"({type(e).__name__})")
+        return None
     if not same:
         _warn_once("chroma-sha", f"Chroma 모음 {CHROMA_COLLECTION} 이 지금 자료로 만든 것이 아니라 numpy 로 찾아요")
         return None

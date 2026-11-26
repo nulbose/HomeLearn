@@ -249,4 +249,68 @@ for name, passed in v4:
     print(f"| {name} | {'O' if passed else 'X'} |")
 print(f"\nv0.4 시험: {sum(p for _, p in v4)}/{len(v4)}")
 
+# %% 10. 벡터 검색 실패 알림 시험 (v0.4-1, 11/26) — 못 쓸 때 한 번 알리고, 낱말 검색 결과는 그대로
+# 실제 모델 · 색인을 쓰지 않고, 벡터 검색 함수(search_dense)를 가짜로 바꿔서 실패하는 척함
+import contextlib, io, warnings
+import common.laws.dense_search as DS
+v41 = []                                                             # (시험 이름, 통과)
+_real_search, _old_dense = DS.search_dense, getattr(core, "DENSE", None)
+
+def _fake_no_package(query, k=10, **kw):                             # 10-1. 설치가 없는 척
+    raise ImportError("No module named 'sentence_transformers'", name="sentence_transformers")
+
+def _fake_no_index(query, k=10, **kw):                               # 10-2. 색인이 없는 척 (dense_search 가 하는 대로 경고 + None)
+    warnings.warn("search_dense: 색인 없음 (index/) — build_index.py 를 먼저 돌리세요")
+    return None
+
+def _fake_broken(query, k=10, **kw):                                 # 10-3. 그 밖의 오류인 척
+    raise RuntimeError("색인 파일이 깨짐")
+
+def _said(fake, calls=2):
+    """가짜 검색으로 _numpy_ranks 를 calls 번 불러서 (돌려준 값들, 찍힌 알림 줄들)"""
+    DS.search_dense = fake
+    for key in ("numpy-import", "numpy-error", "numpy-empty"):
+        EV._WARNED.discard(key)                                      # 앞 시험의 '이미 알림' 표시 지움
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        got = [EV._numpy_ranks("윗집 발소리", chunks_now) for _ in range(calls)]
+    return got, [l for l in buf.getvalue().splitlines() if l.startswith("[근거 찾기]")]
+
+for name, fake, word in [("설치 없는 척", _fake_no_package, "프로그램 설치가 빠짐: ImportError (sentence_transformers)"),
+                         ("색인 없는 척", _fake_no_index, "색인 없음"),
+                         ("그 밖의 오류", _fake_broken, "오류: RuntimeError")]:
+    got, said = _said(fake)
+    v41.append((f"{name}: 두 번 불러도 알림은 한 번 · 낱말 검색만으로 찾는다고 알림",
+                got == [None, None] and len(said) == 1 and "낱말 검색만으로" in said[0] and word in said[0]))
+
+# 10-4. 사건 15개를 통째로 돌려도 알림은 한 번, 카드는 벡터 끔일 때와 같음
+core.DENSE = "off"
+cards_off = step_evidence(make_work()).result.evidence_cards
+DS.search_dense = _fake_no_package
+EV._WARNED.discard("numpy-import")
+core.DENSE = "numpy"
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    cards_fail = step_evidence(make_work()).result.evidence_cards
+n_said = sum(l.startswith("[근거 찾기] ⚠") for l in buf.getvalue().splitlines())
+v41.append(("켬인데 벡터 실패: 사건 15개에 알림 한 번", n_said == 1))
+v41.append(("켬인데 벡터 실패: 카드가 벡터 끔과 같음 (낱말 검색 결과 그대로)", cards_fail == cards_off))
+
+# 10-5. 끔이면 알림 없음 (벡터 검색을 부르지도 않음)
+EV._WARNED.discard("numpy-import")
+core.DENSE = "off"
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    step_evidence(make_work())
+v41.append(("끔이면 알림 없음", buf.getvalue() == ""))
+
+DS.search_dense, core.DENSE = _real_search, _old_dense               # 시험 전으로 되돌림
+for key in ("numpy-import", "numpy-error", "numpy-empty"):
+    EV._WARNED.discard(key)
+print("\n| v0.4-1 시험 | 통과 |")
+print("|---|---|")
+for name, passed in v41:
+    print(f"| {name} | {'O' if passed else 'X'} |")
+print(f"\nv0.4-1 시험: {sum(p for _, p in v41)}/{len(v41)}")
+
 # %%
