@@ -233,10 +233,19 @@ st.download_button("📄 결과 문서 내려받기 (HTML → 브라우저에서
 if THEME != "office":
     ui.html(ui.sign(THEME, when, r.disclaimer))
 
-record = {"case_id": r.case_id, "analysis_llm": st.session_state.get("run_llm"), "when": when,
-          "steps": work.log, "result": json.loads(r.model_dump_json())}
-st.download_button("🗂 실행 기록 내려받기 (JSON)",
-                   json.dumps(record, ensure_ascii=False, indent=2).encode("utf-8"),
-                   file_name=f"{r.case_id}_기록.json", mime="application/json")
-with st.expander("실행 기록 원본 (JSON)"):
-    st.json(record, expanded=False)
+result_text = r.model_dump_json(indent=2)              # result.json 과 같은 내용 (save_run 도 이 함수로 저장한다)
+run_text = None
+for d in sorted((core.ME / "runs").glob(f"*_{r.case_id}*"), reverse=True):   # 이 사례의 실행 폴더, 최근 것부터
+    saved = d / "result.json"
+    if saved.exists() and saved.read_text(encoding="utf-8") == result_text:  # 내용이 똑같은 폴더 = 방금 내 실행
+        run_text = (d / "run.json").read_text(encoding="utf-8")
+        break
+
+with st.expander("실행 기록 원본 (result.json · run.json)"):
+    st.markdown("**result.json**")
+    st.json(json.loads(result_text), expanded=False)
+    st.markdown("**run.json**")
+    if run_text:
+        st.json(json.loads(run_text), expanded=False)
+    else:
+        st.caption("저장된 run.json 을 찾지 못했어요. 확인 질문에서 멈춘 상태면 아직 저장 전이에요.")
