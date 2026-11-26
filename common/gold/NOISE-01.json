@@ -66,25 +66,28 @@
       "text": "관리사무소에 신고한 집이 여기야? 문 열어 봐.",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 1,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:0.28-2.76"
+      ],
+      "audio_script_line": 1
     },
     {
       "text": "문은 열지 않을게요. 문 두드리지 마세요.",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 2,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:3.44-5.9"
+      ],
+      "audio_script_line": 2
     },
     {
       "text": "한 번만 더 신고하면 가만두지 않겠어.",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 3,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:6.54-8.76"
+      ],
+      "audio_script_line": 3
     }
   ],
   "expected_qa": [

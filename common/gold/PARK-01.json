@@ -87,25 +87,28 @@
       "text": "저기요. 40분이나 기다렸어요. 사이드까지 채워놓고 전화도 안받으시면 어떡해요?",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 1,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:0.24-5.88"
+      ],
+      "audio_script_line": 1
     },
     {
       "text": "야! 한 번만 더 뭐라고하면 니 차 다 긁어버린다. 알았어?",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 4,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:15.24-18.96"
+      ],
+      "audio_script_line": 4
     },
     {
       "text": "알아서 해.",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 6,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:21.8-22.32"
+      ],
+      "audio_script_line": 6
     }
   ],
   "expected_qa": [
