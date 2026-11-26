@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 from common.schemas import CaseResult, LABEL_TO_ROUTE, SECTION_KEYS     # 1-2. 공통 규격 (읽기만)
 from steps.validate import check_result                                 # 1-3. D 검증 (결과에 저장 안 되므로 다시 계산)
 
-EVAL_VERSION = "v0.2"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv)
+EVAL_VERSION = "v0.2"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv) · 11/25: 실행별 csv 에 rag(벡터 검색 켬/끔) 칸 · 11/26: commit · fallback · quant · gpu 칸
 RUNS_DIR = ROOT / "runs"
 GOLD_DIR = ROOT / "common" / "gold"
 EXPECTED_FILE = ROOT / "eval" / "expected_chunks.json"
@@ -328,6 +328,34 @@ def step_models(run: dict) -> dict:
     """7-0-1. 단계 → 모델 (run.json steps[] 에 model 이 있을 때만, 없으면 빈 dict)."""
     return {s["step"]: s["model"] for s in run.get("steps", []) or [] if s.get("model") and s.get("step")}
 
+def rag_mode(run: dict) -> str:
+    """7-0-2. 벡터 검색을 켰는지 (11/25 · 시은 님 요청, 대시보드에서 켬/끔 나누기).
+    run.json 의 rag 칸: {"dense": "numpy"} 같은 표 또는 "numpy" 같은 글자. 비었거나 없으면 "off"
+    (11/25 전 실행은 rag 칸이 비어 있고, 그때는 실제로 벡터 검색이 꺼져 있었음)"""
+    rag = run.get("rag")
+    if isinstance(rag, dict):
+        rag = rag.get("dense") or rag.get("mode")                       # 1. 표 모양이면 dense(또는 mode) 값
+    return str(rag).strip().lower() if rag else "off"                   # 2. 없으면 끔
+
+def temp_steps(run: dict):
+    """7-0-3. 임시버전으로 돈 단계 목록 (11/26). core 가 지금은 "fallback" 칸에 저장하고,
+    옛 실행은 "임시버전" 칸에 있었음. 둘 다 없으면 None → 보고서에 "—"."""
+    if "fallback" in run:                                               # 1. 새 칸 먼저
+        return run["fallback"]
+    return run.get("임시버전")                                            # 2. 없으면 옛 칸
+
+def run_info(run: dict) -> dict:
+    """7-0-4. 실행별 csv 에 넣을 실행 정보 4칸 (11/26 · 시은 님 요청, 같은 조건끼리 골라 보기).
+    값은 모두 run.json 에 있음 (core.py save_run). 없으면 None → csv 빈칸, fallback 만 "[]"."""
+    code = run.get("code") or {}
+    qwen = run.get("qwen") or {}                                        # 1. Claude 실행이면 qwen 칸이 없음 → 빈칸
+    return {
+        "commit": code.get("commit"),                                   # 2. 어느 코드로 돌렸는지 (40자리 그대로)
+        "fallback": run.get("fallback") or [],                          # 3. 임시버전으로 돈 단계 (없으면 빈 목록 → "[]")
+        "quant": qwen.get("load_in_4bit"),                              # 4. Qwen 4비트로 줄여 올렸는지
+        "gpu": qwen.get("gpu"),                                         # 5. Qwen 을 돌린 GPU 이름
+    }
+
 def score_case(r: dict, ans: dict) -> dict:
     """7-1. 실행 하나 + 정답 하나 → 지표 한 줄 (None = 정답 없음)."""
     res, run, gold = r["result"], r["run"], ans["gold"]
@@ -340,7 +368,7 @@ def score_case(r: dict, ans: dict) -> dict:
         "status": res.get("status"), "route": res.get("route"), "route_gold": ans["route"],
         "step_fail": [s for s, v in res.get("step_status", {}).items() if v in ("실패", "미구현")],
         "step_errors": [f"{s['step']}: {s['error']}" for s in run.get("steps", []) if s.get("error") not in (None, "미구현")],
-        "temp_steps": run.get("임시버전"),                                # run.json 에 없으면 None → "—"
+        "temp_steps": temp_steps(run),                                  # fallback → 없으면 임시버전 → 없으면 None "—" (11/26)
         "route_ok": route_ok(res, ans["route"]),
         "chunk_src": ans["chunk_src"],
         "chunk_recall": chunk_recall(res, ans["must"]),
@@ -365,6 +393,8 @@ def score_case(r: dict, ans: dict) -> dict:
         "step_models": step_models(run),
         "model_analysis": (run.get("models") or {}).get("analysis"),     # 분석 4단계 모델 (11/24 · 시은 님 요청, 대시보드에서 Claude/Qwen 나누기)
         "model_extract": (run.get("models") or {}).get("extract"),       # 자료 읽기 모델
+        "rag": rag_mode(run),                                            # 벡터 검색 켬/끔 (11/25)
+        **run_info(run),                                                 # commit · fallback · quant · gpu (11/26)
         "model_llm": (run.get("models") or {}).get("analysis") or (run.get("models") or {}).get("llm"),   # 옛 기록은 models.llm
         "condition": r.get("condition") or run.get("condition") or "A", "stamp": r.get("stamp"),
         "n_runs": 1, "run_ids": [r["dir"].name], "worst": {},
@@ -643,7 +673,12 @@ CSV_KEYS = ["case_id", "split", "condition", "n_runs", "run_id", "status", "rout
 
 # 9-1-1. 실행마다 한 줄 csv (11/24 시은 님 요청: 대시보드에서 회차별 흔들림 보기) — 평균 없이 실행 그대로
 #        rep = 회차 (1 = 그 사례의 가장 최근 실행), model_analysis · model_extract = run.json models 칸
-RUN_CSV_KEYS = ["case_id", "rep", "run_id", "stamp", "split", "condition", "model_analysis", "model_extract"] + \
+#        rag = 벡터 검색 켬/끔 (11/25 시은 님 요청, run.json rag 칸 · 비었으면 off)
+#        11/26 시은 님 요청 (값은 run.json, 옛 실행처럼 없으면 빈칸):
+#        commit = 돌린 코드 커밋 40자리 (code.commit) · fallback = 임시버전으로 돈 단계 목록 (없으면 "[]")
+#        quant = Qwen 4비트 여부 (qwen.load_in_4bit) · gpu = Qwen GPU (qwen.gpu) — Claude 실행이면 둘 다 빈칸
+RUN_CSV_KEYS = ["case_id", "rep", "run_id", "stamp", "split", "condition", "model_analysis", "model_extract", "rag",
+                "commit", "fallback", "quant", "gpu"] + \
                [k for k in CSV_KEYS if k not in ("case_id", "split", "condition", "n_runs", "run_id")]
 
 def save_runs_csv(ev: dict, path: Path) -> Path:

@@ -19,6 +19,9 @@ v0.3 (11/24): 판례 9줄이 들어오면서 판례가 조문 자리를 차지�
   - 판례는 주제가 맞을 때만 붙임: 판례 주제 표(2-13)의 조건(같이 뽑힌 조문 · 사건 분야 · 여러 사람 앞 낱말)을 봄
   - 소방 낱말이 없는 사건에서는 소방기본법(소방차 전용구역) 조문을 뺌 (흡연 낱말 없으면 흡연 조문도)
   - (11/24 실제 실행을 보고 더함) 사례 분야는 OTHER 사건만 빌림 · "협박" 넓히기가 걸리면 협박 조문에 가산점
+v0.3-1 (11/25): 벡터 검색 켜고 끄기를 코드 안 상수 대신 core 값(환경 변수 HOMELEARN_DENSE)으로 읽음
+  - 강사님 지시("켜고 끌 수 있게") · 시은 님 요청(core 가 읽고 run.json rag 칸에 남김)
+  - 기본은 끔이라 결과는 v0.3 과 같음 (저장된 train 30회로 확인)
 
 VS Code 에서 쓰는 법: 이 파일을 열고 셀(# %%) 위의 "Run Cell" 을 눌러도 되고,
                      시험은 steps/test_evidence.py 를 열어 셀을 차례로 실행한다.
@@ -40,7 +43,8 @@ from common.schemas import AUTHORITY, CaseWork, EvidenceCard  # schemas.py에서
 # v0.2-2: "관리사무소·관리실"이 나오면 법에 쓰는 말 "관리주체"로도 찾음
 # v0.2-3: 사건 종류(주차·소음 등)에 맞는 조문에 점수를 더 줌
 # v0.3  : 조문·판례 자리 나누기, 판례는 주제가 맞을 때 사건마다 1장, 소방 낱말 없으면 소방기본법 빼기
-EVIDENCE_VERSION = "v0.3"
+# v0.3-1: 벡터 검색 스위치를 core 값(HOMELEARN_DENSE)으로 읽음 (기본 끔, 결과 같음)
+EVIDENCE_VERSION = "v0.3-1"
 
 # 2-2. 일상어 → 법률용어 매핑 : 사건 요약에 왼쪽 문구(일상어)가 나오면, 오른쪽 문구(법률용어)도 같이 찾음
 # 이유: 법 조문에는 "협박·모욕·손괴"처럼 적혀 있어서 "차 긁어 버린다", "욕" 같은 말로는 못 찾음
@@ -157,6 +161,9 @@ AUTHORITY_OK = get_args(AUTHORITY)  # schema v0.5 -> AUTHORITY = Literal["법령
 #        BM25 순위와 임베딩 순위를 RRF로 합쳐서 최종 순위를 정함
 #        점수 = 1/(RRF_K + BM25 순위) + 1/(RRF_K + 임베딩 순위) → 두 개 다 순위가 높을수록 점수가 큼
 # 켜도 임베딩 패키지나 색인 파일이 없으면 BM25만 씀
+# v0.3-1: 켜고 끄기는 core.DENSE(환경 변수 HOMELEARN_DENSE) 값으로 정함 → 5절 _dense_on() 참고
+#         "off"(기본) = 끔 · "numpy" = 켬 · "chroma" = Chroma 검색 함수가 아직 없어서 경고 후 numpy 로 켬
+#         아래 USE_DENSE 는 core 에 DENSE 값이 없을 때(시은 님 core 가 들어오기 전)만 쓰는 예비값
 USE_DENSE = False  # False = 끔, True = 켬
 RRF_K = 60         # RRF 계산에 쓰는 값. RRF를 만든 사람들이 쓴 값을 그대로 씀
 
@@ -309,9 +316,20 @@ def _follow_adjust(scores: list, chunks: list) -> list:
         out[i] = scores[i] * FOLLOW_PENALTY                         # 다른 항을 가리키는 항은 절반으로 깎음
     return out
 
+_WARNED = set()                                                     # 같은 경고를 한 번만 내려고 기억해 두는 곳
+
+def _dense_on() -> bool:
+    """벡터 검색을 켤지 (v0.3-1). core.DENSE 값을 읽고, 없으면 2-12의 USE_DENSE 를 씀.
+    "numpy" · "chroma" 면 켬, 그 밖("off" 등)은 끔. "chroma" 는 Chroma 검색 함수가 아직 없어서 numpy 로 돎."""
+    mode = str(getattr(core, "DENSE", None) or ("numpy" if USE_DENSE else "off")).strip().lower()   # 1. 값 읽기 (빈칸 · 대문자 정리)
+    if mode == "chroma" and "chroma" not in _WARNED:                # 2. chroma 는 한 번만 알림
+        _WARNED.add("chroma")
+        print("[근거 찾기] HOMELEARN_DENSE=chroma: Chroma 검색 함수가 아직 없어 numpy 색인으로 벡터 검색을 해요")
+    return mode in ("numpy", "chroma")                              # 3. 켬/끔
+
 def _dense_ranks(query: str, chunks: list):
     """임베딩 검색 순위 {조문 번호: 순위(1부터)}. 못 쓰면 None → BM25만 씀.
-    지금은 2-12에서 꺼 둬서 불리지 않음."""
+    켤지는 _dense_on() 이 정함 (기본 끔)."""
     try:
         from common.laws.dense_search import search_dense           # 무거운 프로그램이라 켤 때만 불러옴
         hits = search_dense(query, k=len(chunks))                   # 모든 조문의 임베딩 검색 결과
@@ -410,8 +428,8 @@ def step_evidence(work: CaseWork) -> CaseWork:
         # 점수 높은 순으로 줄 세우기 (점수가 같으면 조문 번호 순 → 늘 같은 순서)
         order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
 
-        # 임베딩 순위 섞기 (지금은 꺼짐, 2-12)
-        dense = _dense_ranks(query, chunks) if USE_DENSE else None
+        # 임베딩 순위 섞기 (core.DENSE 로 켜고 끔, 기본 끔, 2-12)
+        dense = _dense_ranks(query, chunks) if _dense_on() else None
         if dense:                                                   # BM25 순위와 임베딩 순위를 RRF로 합침
             bm_rank = {i: r for r, i in enumerate(order, 1)}
             scores = [1 / (RRF_K + bm_rank[i]) + 1 / (RRF_K + dense.get(c["chunk_id"], len(chunks)))

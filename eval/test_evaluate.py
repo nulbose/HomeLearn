@@ -179,8 +179,10 @@ check("실제 runs 보고서 글 만들어짐", True, "## 사례별" in REAL_MD)
 
 
 # %% 10-1. v0.2 (11/23) — 구성 · 반복 · 구성 비교 · 비용 줄 (지시서 3장 표 1~8, 가짜 runs 기록, 토큰 0)
-def fake_run2(folder: Path, name: str, res: dict, condition=None, tokens=100, seconds=1.0, extra=None, steps=None):
-    """10-1-1. v0.2 시험용 가짜 실행. condition=None 이면 run.json 에 condition 칸 자체를 안 씀 (옛 기록 흉내)."""
+def fake_run2(folder: Path, name: str, res: dict, condition=None, tokens=100, seconds=1.0, extra=None, steps=None,
+              more=None):
+    """10-1-1. v0.2 시험용 가짜 실행. condition=None 이면 run.json 에 condition 칸 자체를 안 씀 (옛 기록 흉내).
+    more = run.json 맨 위에 더 넣을 칸 (11/26: code · fallback · qwen)."""
     d = folder / name; d.mkdir(parents=True)
     (d / "result.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
     run = {"case_id": res["case_id"], "member": "test", "schema_version": "0.4", "common_version": None,
@@ -188,6 +190,7 @@ def fake_run2(folder: Path, name: str, res: dict, condition=None, tokens=100, se
            "total": {"llm_calls": 2, "tokens": tokens, "seconds": seconds, **(extra or {})}, "steps": steps or []}
     if condition is not None:
         run["condition"] = condition
+    run.update(more or {})
     (d / "run.json").write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
 
 BOTH = [card("C1", "형법-283-1"), card("C2", "형법-366")]          # PARK-01 must 2묶음 다 → 재현율 1.0
@@ -294,7 +297,43 @@ with tempfile.TemporaryDirectory() as tmp:
           (len(run_lines), r3["runs_csv"].name.endswith("_claude_runs.csv")))
     check("실행별 csv: rep(1 = 최신) · model_analysis 칸 있음", True,
           bool(run_lines) and run_lines[0]["rep"] == "1" and "model_analysis" in run_lines[0])
-    check("v0.2 비교 보고서 파일 이름", True, E.save_compare(cc, t / "reports").name.endswith("_compare_claude_mixed_qwen.md"))
+    # 실행별 csv 의 rag 칸 (11/25 시은 님 요청): run.json rag 칸 → 켬/끔, 비었으면 off
+    check("실행별 csv: rag 칸 있음 · 옛 기록(rag 없음)은 off", True,
+          bool(run_lines) and all(x.get("rag") == "off" for x in run_lines))
+    check("rag_mode: 표 · 글자 · 빈 표 · 없음", ["numpy", "chroma", "off", "off"],
+          [E.rag_mode({"rag": {"dense": "numpy"}}), E.rag_mode({"rag": " Chroma "}),
+           E.rag_mode({"rag": {}}), E.rag_mode({})])
+    # 실행별 csv 의 commit · fallback · quant · gpu 칸 (11/26 시은 님 요청) — 가짜 run.json 3종
+    # 1. Claude 실행: qwen 칸 없음 → quant · gpu 빈칸
+    # 2. Qwen 서버 실행: gpu 있음, load_in_4bit 없음 → quant 빈칸 · gpu 그대로, fallback 목록은 json 글자
+    # 3. 옛 실행: code · fallback 없음 → commit 빈칸 · fallback "[]"
+    info = t / "info"
+    SHA = "0123456789abcdef0123456789abcdef01234567"
+    fake_run2(info, "20261126-100000_PARK-01", result(case_id="PARK-01"), condition="claude",
+              more={"code": {"commit": SHA}, "fallback": []})
+    fake_run2(info, "20261126-100001_PARK-01", result(case_id="PARK-01"), condition="claude",
+              more={"code": {"commit": SHA}, "fallback": ["step_events", "증거 정리"],
+                    "qwen": {"gpu": "NVIDIA L4"}})
+    fake_run2(info, "20261126-100002_PARK-01", result(case_id="PARK-01"), condition="claude")
+    ei = E.evaluate(info, split="train", condition="claude", repeat=3)
+    E.save_runs_csv(ei, t / "info_runs.csv")
+    lines4 = {x["run_id"][-10:-8]: x for x in _csv2.DictReader((t / "info_runs.csv").open(encoding="utf-8-sig"))}
+    pick4 = lambda x: (x["commit"], x["fallback"], x["quant"], x["gpu"])
+    check("실행별 csv: 칸 순서 rag 뒤에 commit · fallback · quant · gpu", ["rag", "commit", "fallback", "quant", "gpu"],
+          E.RUN_CSV_KEYS[8:13])
+    check("실행별 csv 4칸: Claude 실행 (qwen 없음)", (SHA, "[]", "", ""), pick4(lines4["00"]))
+    check("실행별 csv 4칸: Qwen 서버 실행 (gpu 있음 · 4비트 없음)", (SHA, '["step_events", "증거 정리"]', "", "NVIDIA L4"),
+          pick4(lines4["01"]))
+    check("실행별 csv 4칸: 옛 실행 (code · fallback 없음)", ("", "[]", "", ""), pick4(lines4["02"]))
+    check("run_info: 4비트 있으면 quant 그대로", True, E.run_info({"qwen": {"load_in_4bit": True}})["quant"])
+    # temp_steps 는 fallback 을 먼저 읽고, 없으면 옛 키 '임시버전'
+    check("temp_steps: fallback 먼저 · 없으면 임시버전 · 둘 다 없으면 None",
+          [["step_events"], ["step_ask"], None],
+          [E.temp_steps({"fallback": ["step_events"], "임시버전": ["step_ask"]}),
+           E.temp_steps({"임시버전": ["step_ask"]}), E.temp_steps({})])
+    check("temp_steps: 채점 줄도 fallback 을 읽음", ["step_events", "증거 정리"],
+          next(r for r in ei["run_rows"][0] if r["run_id"].endswith("100001_PARK-01"))["temp_steps"])
+    check("v0.2 비교 보고서 파일 이름", True,E.save_compare(cc, t / "reports").name.endswith("_compare_claude_mixed_qwen.md"))
     REPORT_SAMPLE = E.report_md(r4)                                 # 보고용 예시 (가짜 기록)
     COMPARE_SAMPLE = E.compare_conditions_md(cc)
 
