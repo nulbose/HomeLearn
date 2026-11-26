@@ -158,6 +158,8 @@ def extract_image(image_path, source_id, *, force_refresh=False):
                     "output_tokens": 0,
                     "seconds": 0.0,
                     "cache_path": str(cache_path),
+                    "source_sha256": image_hash,
+                    "config_sha256": config_hash,
                 },
             }
 
@@ -178,6 +180,8 @@ def extract_image(image_path, source_id, *, force_refresh=False):
         "api_called": True,
         "cache_miss_reason": miss_reason,
         "cache_path": str(cache_path),
+        "source_sha256": image_hash,
+        "config_sha256": config_hash,
     })
     return result
 
@@ -349,6 +353,7 @@ def transcribe_audio(audio_path, source_id, *, force_refresh=False):
                 "seconds": 0.0,
                 "original_transcription_seconds": original_seconds,
                 "cache_path": str(cache_path),
+                "source_sha256": audio_hash,
                 **_publish_audio_cache(cache_path, path),
             })
             return result
@@ -374,6 +379,7 @@ def transcribe_audio(audio_path, source_id, *, force_refresh=False):
         "api_called": True,
         "cache_miss_reason": miss_reason,
         "cache_path": str(cache_path),
+        "source_sha256": audio_hash,
         **_publish_audio_cache(cache_path, path),
     })
     return result
@@ -1223,11 +1229,30 @@ def register_parties(work: CaseWork) -> CaseWork:
 
 # --- B_PARTY_REGISTRATION_V1_END ---
 
+def _record_cache_usage(work, result, *, version, format_version):
+    """처리를 마친 자료만 기록합니다. hit=False는 캐시 대신 API를 썼다는 뜻입니다."""
+    usage = result["usage"]
+    entry = {
+        "hit": usage["cache_hit"],
+        "version": version,
+        "format_version": format_version,
+        "sha256": usage["source_sha256"],
+        "model": usage["model"],
+        "api_called": usage["api_called"],
+    }
+    if not entry["hit"]:
+        entry["miss_reason"] = usage["cache_miss_reason"]
+    if "config_sha256" in usage:
+        entry["config_sha256"] = usage["config_sha256"]
+    work.notes["cache"][result["source_id"]] = entry
+
+
 def step_extract(work: CaseWork) -> CaseWork:
     """
     사용자 자료를 추출해 기존 work에 반영합니다.
     이 함수를 실제 실행하면 첨부 자료에 따라 API 비용이 발생합니다.
     """
+    work.notes["cache"] = {}
     case = work.case.model_dump()
 
     # 지원하지 않는 자료를 조용히 누락하지 않도록 먼저 확인합니다.
@@ -1256,10 +1281,16 @@ def step_extract(work: CaseWork) -> CaseWork:
 
     for source_id, filename in sorted(case["files"].items()):
         if source_id.startswith("IMG-"):
-            image_results.append(extract_image(filename, source_id))
+            result = extract_image(filename, source_id)
+            _record_cache_usage(work, result, version=IMAGE_PROMPT_VERSION,
+                                format_version=IMAGE_CACHE_VERSION)
+            image_results.append(result)
 
         elif source_id.startswith("AUDIO-"):
-            audio_results.append(transcribe_audio(filename, source_id))
+            result = transcribe_audio(filename, source_id)
+            _record_cache_usage(work, result, version=AUDIO_PIPELINE_VERSION,
+                                format_version=AUDIO_CACHE_VERSION)
+            audio_results.append(result)
 
     # API 결과를 취합하고 공통 데이터 형식으로 변환합니다.
     bundle = collect_extraction_results(

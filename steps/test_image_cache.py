@@ -138,6 +138,103 @@ class ImageCacheTest(unittest.TestCase):
             b.extract_image(self.image, "IMG-01")
         self.assertFalse(self.cache.exists())
 
+    def make_work(self, files=None):
+        from common.schemas import CaseInput, CaseResult, CaseWork
+        text = self.image.parent / "TEXT-01.txt"
+        text.write_text("주차장 사진입니다.", encoding="utf-8")
+        return CaseWork(case=CaseInput(case_id="CACHE-01", files={
+            "TEXT-01": str(text), "IMG-01": str(self.image), **(files or {}),
+        }), result=CaseResult(case_id="CACHE-01", member="test"))
+
+    def add_audio(self):
+        audio = self.image.parent / "voice.mp3"
+        audio.write_bytes(b"mock audio bytes")
+        response = {
+            "source_id": "AUDIO-01", "filename": audio.name, "model": b.AUDIO_MODEL,
+            "transcript": "차량이 보입니다.",
+            "words": [{"text": "차량이 보입니다.", "start": 0.0, "end": 1.0,
+                       "speaker_id": "speaker_0"}],
+            "utterances": [{"text": "차량이 보입니다.", "start": 0.0, "end": 1.0,
+                            "speaker": "speaker_0"}],
+            "usage": {"model": b.AUDIO_MODEL, "seconds": 2.0},
+        }
+        api = patch.object(b, "_transcribe_audio_uncached", return_value=response).start()
+        return audio, api
+
+    def test_mixed_sources_record_misses_then_hits_and_save_run(self):
+        import core
+        audio, audio_api = self.add_audio()
+        with patch.object(b, "register_parties", side_effect=lambda w: w):
+            first = b.step_extract(self.make_work({"AUDIO-01": str(audio)}))
+            second = b.step_extract(self.make_work({"AUDIO-01": str(audio)}))
+        self.client.assert_called_once()
+        audio_api.assert_called_once()
+        self.assertEqual(set(second.notes["cache"]), {"IMG-01", "AUDIO-01"})
+        for sid, path, version, fmt in (
+            ("IMG-01", self.image, b.IMAGE_PROMPT_VERSION, b.IMAGE_CACHE_VERSION),
+            ("AUDIO-01", audio, b.AUDIO_PIPELINE_VERSION, b.AUDIO_CACHE_VERSION),
+        ):
+            with self.subTest(source=sid):
+                miss, hit = first.notes["cache"][sid], second.notes["cache"][sid]
+                self.assertIs(miss["hit"], False)
+                self.assertIs(miss["api_called"], True)
+                self.assertEqual(miss["miss_reason"], "not_found")
+                self.assertIs(hit["hit"], True)
+                self.assertIs(hit["api_called"], False)
+                self.assertNotIn("miss_reason", hit)
+                self.assertEqual(hit["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+                self.assertEqual(hit["version"], version)
+                self.assertEqual(hit["format_version"], fmt)
+        with patch.object(core, "ME", self.image.parent):
+            folder = core.save_run(second)
+        saved = json.loads((folder / "run.json").read_text())
+        self.assertEqual(saved["cache"], second.notes["cache"])
+
+    def test_invalid_and_forced_caches_record_reason_and_current_hash(self):
+        audio, _ = self.add_audio()
+        with patch.object(b, "register_parties", side_effect=lambda w: w):
+            b.step_extract(self.make_work({"AUDIO-01": str(audio)}))
+            self.image.write_bytes(b"changed image")
+            audio.write_bytes(b"changed audio")
+            changed = b.step_extract(self.make_work({"AUDIO-01": str(audio)}))
+        for sid, path in (("IMG-01", self.image), ("AUDIO-01", audio)):
+            entry = changed.notes["cache"][sid]
+            self.assertFalse(entry["hit"])
+            self.assertEqual(entry["miss_reason"], "invalid_or_mismatch")
+            self.assertEqual(entry["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        work = self.make_work()
+        work.notes["cache"] = {}
+        for path, sid, func, version, fmt in (
+            (self.image, "IMG-01", b.extract_image, b.IMAGE_PROMPT_VERSION, b.IMAGE_CACHE_VERSION),
+            (audio, "AUDIO-01", b.transcribe_audio, b.AUDIO_PIPELINE_VERSION, b.AUDIO_CACHE_VERSION),
+        ):
+            result = func(path, sid, force_refresh=True)
+            b._record_cache_usage(work, result, version=version, format_version=fmt)
+            self.assertEqual(work.notes["cache"][sid]["miss_reason"], "force_refresh")
+
+    def test_cache_records_survive_later_extraction_or_party_failure(self):
+        import core
+        work = self.make_work({"IMG-02": str(self.image)})
+        with patch.object(b, "register_parties", side_effect=RuntimeError("party failure")):
+            with self.assertRaisesRegex(RuntimeError, "party failure"):
+                b.step_extract(work)
+        self.assertEqual(set(work.notes["cache"]), {"IMG-01", "IMG-02"})
+        with patch.object(core, "ME", self.image.parent):
+            folder = core.save_run(work)
+        self.assertEqual(json.loads((folder / "run.json").read_text())["cache"], work.notes["cache"])
+        self.cache.unlink()
+        work.notes["unrelated"] = "keep"
+        real_extract = b.extract_image
+        def fail_second(path, sid):
+            if sid == "IMG-02":
+                raise RuntimeError("second image failure")
+            return real_extract(path, sid)
+        with patch.object(b, "extract_image", side_effect=fail_second):
+            with self.assertRaisesRegex(RuntimeError, "second image failure"):
+                b.step_extract(work)
+        self.assertEqual(set(work.notes["cache"]), {"IMG-01"})
+        self.assertEqual(work.notes["unrelated"], "keep")
+
     def test_step_extract_passes_cached_image_to_materials(self):
         self.seed()
         text = self.image.parent / "TEXT-01.txt"
