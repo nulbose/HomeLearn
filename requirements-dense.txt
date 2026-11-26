@@ -1,0 +1,4 @@
+# 근거 찾기 벡터 검색 (HOMELEARN_DENSE=numpy · chroma) 에만 필요. 색인을 만든 판과 같게 맞춤
+# (common/laws/index/meta.json · common/laws/requirements_index.txt)
+sentence-transformers==6.3.0
+chromadb==1.5.9
