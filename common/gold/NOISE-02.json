@@ -62,25 +62,28 @@
       "text": "위층에서는 의자에 패드를 붙이고 주의하겠다고 전달했습니다. 지금도 소리가 나나요?",
       "kind": "관찰",
       "speaker": "P3",
-      "spans": [],
-      "audio_script_line": 2,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:2.96-9.04"
+      ],
+      "audio_script_line": 2
     },
     {
       "text": "지금은 안 나요. 그래도 직접 사과는 해야 하는 거 아닌가요?",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 3,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:9.64-13.48"
+      ],
+      "audio_script_line": 3
     },
     {
       "text": "오늘 벌써 여덟 번째 전화예요. 사과받기 전에는 끝낼 수 없어요. 위층에 직접 방문해서 사과를 받아 주세요.",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 5,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:17.0-24.28"
+      ],
+      "audio_script_line": 5
     }
   ],
   "expected_qa": [],

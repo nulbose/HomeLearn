@@ -59,25 +59,28 @@
       "text": "어느 집에서 나는 소리인지 확인하셨나요?",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 2,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:5.7-8.26"
+      ],
+      "audio_script_line": 2
     },
     {
       "text": "아니요. 확실하지 않아서 직접 찾아가지는 않았어요. 들린 날짜와 시간을 적어 왔어요.",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 3,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:8.8-14.92"
+      ],
+      "audio_script_line": 3
     },
     {
       "text": "네. 발생 위치를 확인하고 늦은 시간에는 주의해 달라는 안내를 부탁드려요.",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 5,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:17.48-22.54"
+      ],
+      "audio_script_line": 5
     }
   ],
   "expected_qa": [

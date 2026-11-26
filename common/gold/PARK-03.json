@@ -46,25 +46,28 @@
       "text": "안녕하세요. 차 주인 분이신가요? 제가 차를 사용해야 하는데 차주분 차가 이중주차 되어 있어서 연락드려요.",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 1,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:0.12-7.6"
+      ],
+      "audio_script_line": 1
     },
     {
       "text": "혹시 중립기어로 안되어 있나요?",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 2,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:8.16-10.22"
+      ],
+      "audio_script_line": 2
     },
     {
       "text": "네. 가능합니다. 지금 바로 내려갈게요.",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 4,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:17.46-20.0"
+      ],
+      "audio_script_line": 4
     }
   ],
   "expected_qa": [],

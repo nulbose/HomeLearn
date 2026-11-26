@@ -54,17 +54,19 @@
       "text": "야! 차를 그 따위로 대놓고 가냐? 전화는 왜 안받아?",
       "kind": "관찰",
       "speaker": "P2",
-      "spans": [],
-      "audio_script_line": 1,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:0.18-3.76"
+      ],
+      "audio_script_line": 1
     },
     {
       "text": "사이드브레이크 안 걸었는데 무슨 상관이냐?",
       "kind": "주장",
       "speaker": "P1",
-      "spans": [],
-      "audio_script_line": 2,
-      "todo": "받아쓰기 저장 파일이 생기면 AUDIO-01:시작-끝 초를 spans 에 채우기"
+      "spans": [
+        "AUDIO-01:4.42-6.88"
+      ],
+      "audio_script_line": 2
     }
   ],
   "expected_qa": [
