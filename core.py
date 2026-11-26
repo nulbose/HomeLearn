@@ -296,7 +296,7 @@ def run_condition() -> dict:
         if QWEN_SERVER_URL:   # 코랩 서버가 만든 경우: 서버가 알려 준 정보
             info["qwen"] = {**_server_qwen, "via": "server"}
         else:                 # 이 컴퓨터에서 직접 만든 경우
-            info["qwen"] = {**qwen_local.SETTINGS, "revision": qwen_local.revision(), "via": "local"}
+                        info["qwen"] = {**qwen_local.SETTINGS, "revision": qwen_local.revision(), "gpu": qwen_local.gpu(), "via": "local"}
     return info
 
 def code_info() -> dict:
