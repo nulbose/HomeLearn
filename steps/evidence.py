@@ -22,6 +22,13 @@ v0.3 (11/24): 판례 9줄이 들어오면서 판례가 조문 자리를 차지�
 v0.3-1 (11/25): 벡터 검색 켜고 끄기를 코드 안 상수 대신 core 값(환경 변수 HOMELEARN_DENSE)으로 읽음
   - 강사님 지시("켜고 끌 수 있게") · 시은 님 요청(core 가 읽고 run.json rag 칸에 남김)
   - 기본은 끔이라 결과는 v0.3 과 같음 (저장된 train 30회로 확인)
+v0.4 (11/26): 새 근거 자료(216줄 · 15칸, 결정 15 일괄)를 실제로 씀 — 보람 "코드 동결은 오늘 작업한 것까지"
+  - 낱말 검색(BM25)과 벡터 검색이 search_text 칸(법 이름 + 조 제목 + 항 머리말 + 원문)으로 찾음.
+    search_text 가 없는 옛 자료(181줄)면 예전처럼 "doc_id + 제목 + 조 번호 + 원문". 카드에 보이는 글은 계속 text
+  - 스위치가 chroma 면 진짜 Chroma(~/jinsang_vector/chroma 의 laws_v2_261126 모음)에서 찾음.
+    chromadb 가 없거나 모음이 자료와 안 맞으면 한 번 알리고 numpy 로. 기본은 계속 끔
+  - 새 판례 15건을 판례 주제 표(2-13)에 연결, 빠진 2016도12563 줄은 지움.
+    질문 모양(판시사항)이나 절차 내용인 요지 줄은 표에 안 넣어 카드로 안 나감 (예: 2020마7677-3)
 
 VS Code 에서 쓰는 법: 이 파일을 열고 셀(# %%) 위의 "Run Cell" 을 눌러도 되고,
                      시험은 steps/test_evidence.py 를 열어 셀을 차례로 실행한다.
@@ -44,7 +51,8 @@ from common.schemas import AUTHORITY, CaseWork, EvidenceCard  # schemas.py에서
 # v0.2-3: 사건 종류(주차·소음 등)에 맞는 조문에 점수를 더 줌
 # v0.3  : 조문·판례 자리 나누기, 판례는 주제가 맞을 때 사건마다 1장, 소방 낱말 없으면 소방기본법 빼기
 # v0.3-1: 벡터 검색 스위치를 core 값(HOMELEARN_DENSE)으로 읽음 (기본 끔, 결과 같음)
-EVIDENCE_VERSION = "v0.3-1"
+# v0.4  : 색인 글 = search_text · Chroma 진짜 연결 · 새 판례 15건 주제 표 (11/26, 기본 끔)
+EVIDENCE_VERSION = "v0.4"
 
 # 2-2. 일상어 → 법률용어 매핑 : 사건 요약에 왼쪽 문구(일상어)가 나오면, 오른쪽 문구(법률용어)도 같이 찾음
 # 이유: 법 조문에는 "협박·모욕·손괴"처럼 적혀 있어서 "차 긁어 버린다", "욕" 같은 말로는 못 찾음
@@ -161,11 +169,25 @@ AUTHORITY_OK = get_args(AUTHORITY)  # schema v0.5 -> AUTHORITY = Literal["법령
 #        BM25 순위와 임베딩 순위를 RRF로 합쳐서 최종 순위를 정함
 #        점수 = 1/(RRF_K + BM25 순위) + 1/(RRF_K + 임베딩 순위) → 두 개 다 순위가 높을수록 점수가 큼
 # 켜도 임베딩 패키지나 색인 파일이 없으면 BM25만 씀
-# v0.3-1: 켜고 끄기는 core.DENSE(환경 변수 HOMELEARN_DENSE) 값으로 정함 → 5절 _dense_on() 참고
-#         "off"(기본) = 끔 · "numpy" = 켬 · "chroma" = Chroma 검색 함수가 아직 없어서 경고 후 numpy 로 켬
+# v0.3-1: 켜고 끄기는 core.DENSE(환경 변수 HOMELEARN_DENSE) 값으로 정함 → 5절 _dense_mode() 참고
+#         "off"(기본) = 끔 · "numpy" = 켬(index/ 의 벡터 파일로 찾음) · "chroma" = 켬(벡터 DB Chroma 에서 찾음, v0.4)
 #         아래 USE_DENSE 는 core 에 DENSE 값이 없을 때(시은 님 core 가 들어오기 전)만 쓰는 예비값
 USE_DENSE = False  # False = 끔, True = 켬
 RRF_K = 60         # RRF 계산에 쓰는 값. RRF를 만든 사람들이 쓴 값을 그대로 씀
+
+# 2-12-1. 벡터 DB(Chroma) 자리 (v0.4, 11/26) — 법령 수집 세션이 dense/add_chroma_version.py 로 넣은 모음
+# 모음 안 벡터 = index/embeddings.npy 와 같은 bge-m3 벡터 (search_text 로 만든 것) → numpy 와 같은 순위가 나와야 함
+# 질문 글은 numpy 때와 같은 모델로 벡터를 만들어 Chroma 에 물어봄
+# 이 폴더 · 모음이 없거나, 모음 개수가 자료 줄 수와 다르면 한 번 알리고 numpy 로 찾음
+CHROMA_DIR = Path.home() / "jinsang_vector" / "chroma"    # iCloud 밖 (README_laws 1장)
+CHROMA_COLLECTION = "laws_v2_261126"                       # 216줄 판 (11/26 결정 15)
+
+# 2-12-2. 색인 글 (v0.4, 11/26 보람 확정 "항 머리말은 search_text 에만")
+# True : search_text 칸으로 찾음 = 법 이름 + 조 제목 + (호면 그 위 항 머리말) + 원문 / 판례는 사건 이름 + 원문
+#        (이미 다 들어 있어서 doc_id · 제목을 또 붙이지 않음 → 같은 낱말이 두 번 세어지지 않게)
+# False: 옛 방식 = doc_id + 제목 + 조 번호 + 원문 (청킹 비교용으로만 끔)
+# search_text 칸이 없는 옛 자료(181줄)는 True 여도 옛 방식으로 돌아감
+USE_SEARCH_TEXT = True
 
 # 2-13. 판례 주제 표: 판례 카드는 이 표의 조건을 모두 통과할 때만 붙음 (표에 없는 판례는 붙지 않음)
 # 왜: 판례는 판결요지가 길어서 "위층·이웃·차" 같은 흔한 낱말로 점수가 쌓임 → 주차 사건에 층간소음 판결,
@@ -177,18 +199,54 @@ RRF_K = 60         # RRF 계산에 쓰는 값. RRF를 만든 사람들이 쓴 �
 # - "fields"  : 사건 분야(분류표 field, OTHER면 사례 분야)가 이 중 하나여야 함
 # - "words"   : 사건 요약·분류·행동에 이 낱말 중 하나가 있어야 함 (여러 사람 앞에서 한 일인지)
 # 판례를 새로 넣으면 이 표에도 한 줄 넣어야 카드로 나옴
+# v0.4 (11/26): 새 판례 15건 연결 (초안 — 보람 확인 대기). 판례 번호 대신 요지 줄 번호(…-1, …-4)를 적으면 그 줄만 카드로 나감
+#   - 질문 모양(판시사항, 예: "‘육로’의 의미")만 있는 줄과 절차 내용 줄(2020마7677-3 간접강제)은 빼고, 사실에 법리를 적용한 줄을 고름
+#   - 조건은 되도록 "함께 뽑힌 조문"(statutes)으로: 그 죄 · 그 법이 걸린 사건에만 붙게 (판례가 흔한 낱말로 엉뚱하게 붙지 않게)
+#   - 2016도12563(농로 일반교통방해)은 자료에서 빠져서 지움 → 육로 판례는 2001도6903 · 2009도13376 으로
 PUBLIC_WORDS = ["단톡", "채팅방", "카톡방", "게시판", "게시", "올리", "올려", "퍼뜨", "여러 사람", "사람들 앞", "공개"]
+POST_WORDS = ["게시", "안내문", "공고", "벽보", "전단", "붙여", "붙인", "떼"]     # 붙여 둔 글을 뗀 일인지 (2014도13083)
 PRECEDENT_TOPICS = [
+    # 1. 협박 · 명예훼손 · 모욕 (예전부터 있던 줄)
     {"prefixes": ["판례-대법원-2007도606", "판례-대법원-2022도9187"],          # 협박: 해악의 고지
      "statutes": ["형법-283"]},
     {"prefixes": ["판례-대법원-2020도5813", "판례-대법원-2020도8336"],         # 명예훼손·모욕: 공연성
      "statutes": ["형법-307", "형법-311", "정통망법-70"], "words": PUBLIC_WORDS},
+    # 2. 명예훼손 · 모욕 (11/26 새로)
+    {"prefixes": ["판례-대법원-2024도14555-1", "판례-대법원-2024도14555-3"],  # 게시판 비판 글: 진실 · 공익이면 위법 아님(310조), 가벼운 표현은 모욕 아님
+     "statutes": ["형법-307", "형법-310", "정통망법-70"], "words": PUBLIC_WORDS},   #  -2(공익성 세부 기준)는 -1 과 겹쳐 뺌
+    {"prefixes": ["판례-대법원-2025도3012"],                                  # 가벼운 욕은 원칙적으로 모욕 아님 (아파트 회의실)
+     "statutes": ["형법-311"]},
+    # 3. 층간소음 (예전 줄 + 11/26 새로)
     {"prefixes": ["판례-서울북부지법-2022가합21884"],                         # 층간소음 손해배상
      "fields": ["소음"]},
     {"prefixes": ["판례-대법원-2008다57975"],                                 # 참을 수 있는 정도(수인한도) 일반 기준
      "fields": ["소음", "흡연"]},
-    {"prefixes": ["판례-대법원-2016도12563"],                                 # 일반교통방해: 육로
+    {"prefixes": ["판례-대법원-2023도10313"],                                 # 보복 소음(벽 · 천장 두드리기)도 스토킹
+     "statutes": ["스토킹처벌법"]},
+    {"prefixes": ["판례-대법원-2020마7677-1", "판례-대법원-2020마7677-4"],    # 지나친 층간소음 항의(전화 수십 번)는 위법 → 접근금지
+     "statutes": ["민법-750", "민법-751", "스토킹처벌법"], "fields": ["소음"]},   #  -2(금지청구 요건)는 질문 모양 · -3(간접강제)은 절차라 뺌
+    {"prefixes": ["판례-대법원-2016도19417-2", "판례-대법원-2016도19417-3"],  # 집에서 크게 떠들고 음악 = 경범죄 인근소란
+     "statutes": ["경범죄법-3-1-21"]},                                       #  -1(경찰관 직무집행법 일반론)은 이웃 다툼과 멀어 뺌
+    # 4. 주차 (11/26 새로)
+    {"prefixes": ["판례-서울북부지법-2025고합241"],                           # 공용 주차장 개인 표지판을 결의로 뗀 것 = 정당행위(무죄)
+     "statutes": ["형법-366", "형법-20"], "fields": ["주차"]},
+    {"prefixes": ["판례-대법원-2019도13764-2"],                               # 남의 차를 못 빼게 막은 것도 재물손괴 (-1 은 질문 모양)
+     "statutes": ["형법-366"], "fields": ["주차"]},
+    {"prefixes": ["판례-대법원-2014도3270"],                                  # 개인 차 운전은 업무방해죄의 '업무' 아님
+     "statutes": ["형법-314"]},
+    {"prefixes": ["판례-서울북부지법-2021가합24985"],                         # 단지 차량 출입 통제가 참을 수 있는 정도를 넘지 않음
+     "statutes": ["민법-214"], "fields": ["주차"]},                           #  민법-217(매연)은 이중주차에도 걸려서 뺌
+    {"prefixes": ["판례-대법원-2001도6903", "판례-대법원-2009도13376-2"],     # 일반교통방해: 육로 (2016도12563 대신, 13376-1 은 질문 모양)
      "statutes": ["형법-185"]},
+    # 5. 공용공간 · 다툼 · 반려견 (11/26 새로)
+    {"prefixes": ["판례-대법원-2021도15507"],                                 # 아파트 공용부분(엘리베이터 · 계단 · 복도)도 주거침입 대상
+     "statutes": ["형법-319"]},
+    {"prefixes": ["판례-대법원-2014도13083"],                                 # 엘리베이터 게시문을 뗀 것만으로는 문서손괴 아님
+     "statutes": ["형법-366"], "words": POST_WORDS},
+    {"prefixes": ["판례-대법원-2023도5440"],                                  # 몸에 안 닿은 유형력은 신체 위험이 있어야 폭행
+     "statutes": ["형법-260"]},
+    {"prefixes": ["판례-부산지법-2007가단82390"],                             # 복도에 목줄 없이 나온 개 → 견주 배상
+     "statutes": ["동물보호법-16", "동물보호법시행규칙-11", "민법-759", "민법-750"]},
 ]
 
 # 2-14. 판례 점수 기준: 판례 점수가 그 사건 조문 1등 점수의 PREC_MIN_RATIO 이상이어야 붙음
@@ -226,18 +284,24 @@ def _tok(text: str) -> list[str]:
 
 # %% 4. BM25 색인 만들기 (조문이 바뀌지 않는 동안 한 번만 만든다)
 _INDEX = {"key": None, "chunks": [], "bm": None}    # _INDEX: 만든 색인을 넣어 두는 보관함 (처음엔 비어 있음)
-                                                    # key: LAW_CHUNKS 조문 번호 목록, chunks: LAW_CHUNKS 조문 글 목록, bm: BM25 색인
+                                                    # key: (조문 번호 목록, 색인 글 방식), chunks: LAW_CHUNKS 조문 글 목록, bm: BM25 색인
+def _doc_text(c: dict) -> str:
+    """4-1. 색인에 넣는 글 (v0.4). search_text 가 있고 USE_SEARCH_TEXT 면 그 칸만,
+    아니면 옛 방식 "doc_id + 제목 + 조 번호 + 원문". 카드에 보이는 글(text)은 여기와 상관없음."""
+    if USE_SEARCH_TEXT and c.get("search_text"):    # 1. 새 자료: 법 이름 · 조 제목 · 항 머리말 · 원문이 이미 다 들어 있음
+        return c["search_text"]
+    return " ".join(str(c.get(k, "")) for k in ("doc_id", "title", "section", "text"))   # 2. 옛 자료 · 비교용
+
 def _index():
-    """LAW_CHUNKS 로 BM25 색인을 만든다. 같은 LAW_CHUNKS 면 만들어 둔 것을 다시 쓴다."""
-    key = tuple(core.LAW_CHUNKS)                    # 조문 번호 목록이 같으면 같은 색인
-    if _INDEX["key"] != key:                        # 처음이거나 조문이 바뀌었으면 새로 만듦
+    """4-2. LAW_CHUNKS 로 BM25 색인을 만든다. 같은 LAW_CHUNKS · 같은 색인 글 방식이면 만들어 둔 것을 다시 쓴다."""
+    key = (tuple(core.LAW_CHUNKS), USE_SEARCH_TEXT) # 1. 조문 번호 목록과 색인 글 방식이 같으면 같은 색인
+    if _INDEX["key"] != key:                        # 2. 처음이거나 조문 · 방식이 바뀌었으면 새로 만듦
         chunks = list(core.LAW_CHUNKS.values())
         bm = None
         if chunks:
             from rank_bm25 import BM25Okapi         # BM25Okapi: BM25 색인을 만들어 주는 도구 (rank_bm25 패키지, requirements.txt에 있음)
-            docs = [_tok(" ".join(str(c.get(k, "")) for k in ("doc_id", "title", "section", "text")))
-                    for c in chunks]
-            bm = BM25Okapi(docs)                    # docs: 조문마다 법령 이름 + 제목 + 조 번호 + 원문을 이어 붙이고 _tok으로 자른 것
+            docs = [_tok(_doc_text(c)) for c in chunks]
+            bm = BM25Okapi(docs)                    # docs: 조문마다 색인 글(4-1)을 _tok으로 자른 것
         _INDEX.update(key=key, chunks=chunks, bm=bm)# _INDEX.update: 새로 만든 이름표·조문 목록·색인을 보관함에 넣음
     return _INDEX["chunks"], _INDEX["bm"]
 
@@ -318,24 +382,97 @@ def _follow_adjust(scores: list, chunks: list) -> list:
 
 _WARNED = set()                                                     # 같은 경고를 한 번만 내려고 기억해 두는 곳
 
-def _dense_on() -> bool:
-    """벡터 검색을 켤지 (v0.3-1). core.DENSE 값을 읽고, 없으면 2-12의 USE_DENSE 를 씀.
-    "numpy" · "chroma" 면 켬, 그 밖("off" 등)은 끔. "chroma" 는 Chroma 검색 함수가 아직 없어서 numpy 로 돎."""
+def _warn_once(key: str, msg: str):
+    """같은 알림은 한 번만 보여 줌 (사건마다 반복해서 찍히지 않게)."""
+    if key not in _WARNED:
+        _WARNED.add(key)
+        print(f"[근거 찾기] {msg}")
+
+def _dense_mode() -> str:
+    """벡터 검색 방식 (v0.4): "off" · "numpy" · "chroma". core.DENSE 값을 읽고, 없으면 2-12의 USE_DENSE 를 씀.
+    모르는 값은 "off" (끔)."""
     mode = str(getattr(core, "DENSE", None) or ("numpy" if USE_DENSE else "off")).strip().lower()   # 1. 값 읽기 (빈칸 · 대문자 정리)
-    if mode == "chroma" and "chroma" not in _WARNED:                # 2. chroma 는 한 번만 알림
-        _WARNED.add("chroma")
-        print("[근거 찾기] HOMELEARN_DENSE=chroma: Chroma 검색 함수가 아직 없어 numpy 색인으로 벡터 검색을 해요")
-    return mode in ("numpy", "chroma")                              # 3. 켬/끔
+    return mode if mode in ("numpy", "chroma") else "off"           # 2. 모르는 값은 끔
+
+def _dense_on() -> bool:
+    """벡터 검색을 켤지 (v0.3-1). "numpy" · "chroma" 면 켬, 그 밖("off" 등)은 끔."""
+    return _dense_mode() != "off"
+
+def _numpy_ranks(query: str, chunks: list):
+    """5-1. numpy 색인(index/embeddings.npy)으로 찾은 순위 {조문 번호: 순위(1부터)}. 못 쓰면 None."""
+    try:
+        from common.laws.dense_search import search_dense           # 1. 무거운 프로그램이라 켤 때만 불러옴
+        hits = search_dense(query, k=len(chunks))                   # 2. 모든 조문의 임베딩 검색 결과 (높은 순, 같으면 번호 순)
+    except Exception:
+        return None                                                 # 프로그램·색인 파일이 없으면 None
+    return {cid: r for r, (cid, _) in enumerate(hits, 1)} if hits else None  # 3. 1등부터 순위 매김
+
+_CHROMA = {"col": None}                                             # 한 번 연 Chroma 모음을 넣어 두는 곳
+
+def _chroma_collection(chunks: list):
+    """5-2. Chroma 모음(2-12-1)을 열어 돌려줌. 못 쓰면 한 번 알리고 None (→ numpy 로).
+    확인하는 것: chromadb 프로그램 · 폴더 · 모음 이름 · 모음 개수 = 자료 줄 수 · 모음을 만든 자료 지문 = 지금 자료 지문"""
+    if _CHROMA["col"] is None:
+        try:
+            import chromadb                                         # 1. 프로그램이 없으면 numpy 로
+            from chromadb.config import Settings
+        except ImportError:
+            _warn_once("chroma-import", "chromadb 가 설치돼 있지 않아 numpy 색인으로 벡터 검색을 해요")
+            return None
+        if not CHROMA_DIR.exists():                                 # 2. 폴더가 없으면 (빈 폴더를 새로 만들지 않게 먼저 봄)
+            _warn_once("chroma-dir", f"Chroma 폴더가 없어 numpy 색인으로 벡터 검색을 해요 ({CHROMA_DIR})")
+            return None
+        try:
+            client = chromadb.PersistentClient(path=str(CHROMA_DIR), settings=Settings(anonymized_telemetry=False))  # 사용 통계 안 보냄
+            _CHROMA["col"] = client.get_collection(CHROMA_COLLECTION)   # 3. 모음 열기
+        except Exception as e:
+            _warn_once("chroma-open", f"Chroma 모음 {CHROMA_COLLECTION} 을 못 열어 numpy 로 찾아요 ({type(e).__name__})")
+            return None
+    col = _CHROMA["col"]
+    if col.count() != len(chunks):                                  # 4. 개수가 다르면 자료와 다른 판
+        _warn_once("chroma-count", f"Chroma 모음 {CHROMA_COLLECTION} 은 {col.count()}개인데 자료는 {len(chunks)}줄이라 numpy 로 찾아요")
+        return None
+    try:                                                            # 5. 모음을 만든 자료 지문 = 지금 numpy 색인의 자료 지문인지
+        from common.laws.dense_search import index_status, _load_index
+        ok, _ = index_status()
+        same = ok and (col.metadata or {}).get("law_chunks_sha256") == _load_index()[0].get("law_chunks_sha256")
+    except Exception:
+        same = False
+    if not same:
+        _warn_once("chroma-sha", f"Chroma 모음 {CHROMA_COLLECTION} 이 지금 자료로 만든 것이 아니라 numpy 로 찾아요")
+        return None
+    return col
+
+def _chroma_ranks(query: str, chunks: list):
+    """5-3. Chroma 에서 찾은 순위 {조문 번호: 순위(1부터)}. 못 쓰면 None.
+    질문 글 벡터는 numpy 때와 같은 모델(bge-m3, 같은 판)로 만듦."""
+    col = _chroma_collection(chunks)
+    if col is None:
+        return None
+    try:
+        from common.laws.dense_search import _load_index, _get_model
+        model = _get_model(_load_index()[0])                        # 1. 색인을 만든 모델 · 판 그대로 (처음 한 번만 불러옴)
+        q = model.encode([query], normalize_embeddings=True, convert_to_numpy=True)[0]
+        hit = col.query(query_embeddings=[q.astype("float32").tolist()], n_results=col.count(),
+                        include=["distances"])                      # 2. 모든 조문을 가까운 순으로 (거리 = 1 - 코사인)
+    except Exception as e:
+        _warn_once("chroma-query", f"Chroma 검색이 안 돼서 numpy 로 찾아요 ({type(e).__name__})")
+        return None
+    ids, dist = hit["ids"][0], hit["distances"][0]
+    order = sorted(range(len(ids)), key=lambda i: (dist[i], ids[i]))  # 3. 가까운 순, 같으면 번호 순 (numpy 와 같은 규칙)
+    return {ids[i]: r for r, i in enumerate(order, 1)}
 
 def _dense_ranks(query: str, chunks: list):
     """임베딩 검색 순위 {조문 번호: 순위(1부터)}. 못 쓰면 None → BM25만 씀.
-    켤지는 _dense_on() 이 정함 (기본 끔)."""
-    try:
-        from common.laws.dense_search import search_dense           # 무거운 프로그램이라 켤 때만 불러옴
-        hits = search_dense(query, k=len(chunks))                   # 모든 조문의 임베딩 검색 결과
-    except Exception:
-        return None                                                 # 프로그램·색인 파일이 없으면 None
-    return {cid: r for r, (cid, _) in enumerate(hits, 1)} if hits else None  # 1등부터 순위 매김
+    방식은 _dense_mode() 가 정함 (기본 끔). chroma 가 안 되면 numpy 로 (v0.4)."""
+    mode = _dense_mode()
+    if mode == "off":
+        return None
+    if mode == "chroma":
+        ranks = _chroma_ranks(query, chunks)
+        if ranks:
+            return ranks
+    return _numpy_ranks(query, chunks)
 
 def _is_precedent(c) -> bool:
     """판례 줄인가 (authority 가 "판례")."""
@@ -429,7 +566,7 @@ def step_evidence(work: CaseWork) -> CaseWork:
         order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
 
         # 임베딩 순위 섞기 (core.DENSE 로 켜고 끔, 기본 끔, 2-12)
-        dense = _dense_ranks(query, chunks) if _dense_on() else None
+        dense = _dense_ranks(query, chunks)                         # 끔이면 None (v0.4: chroma 는 Chroma 에서, 안 되면 numpy)
         if dense:                                                   # BM25 순위와 임베딩 순위를 RRF로 합침
             bm_rank = {i: r for r, i in enumerate(order, 1)}
             scores = [1 / (RRF_K + bm_rank[i]) + 1 / (RRF_K + dense.get(c["chunk_id"], len(chunks)))

@@ -182,4 +182,71 @@ elif hasattr(_core, "DENSE"):
     delattr(_core, "DENSE")
 print(f"\n스위치 시험: {sum(switch_ok)}/{len(switch_ok)}")
 
+# %% 9. 새 근거 자료 연결 시험 (v0.4, 11/26) — 색인 글 · Chroma 대신 쓰기 · 판례 주제 표 (모델 · 벡터 없이)
+import steps.evidence as EV
+v4 = []                                                              # (시험 이름, 통과)
+
+# 9-1. 색인 글: search_text 가 있으면 그것만, 없거나 끄면 옛 방식 (카드 글 text 는 상관없음)
+row = {"chunk_id": "형법-283-1", "doc_id": "형법", "title": "협박", "section": "제283조 제1항", "text": "① 사람을 협박한 자는",
+       "search_text": "형법 협박, 존속협박\n① 사람을 협박한 자는"}
+old_row = {k: v for k, v in row.items() if k != "search_text"}
+v4.append(("색인 글 = search_text", EV._doc_text(row) == row["search_text"]))
+v4.append(("search_text 없는 옛 자료 = 옛 방식", EV._doc_text(old_row) == "형법 협박 제283조 제1항 ① 사람을 협박한 자는"))
+EV.USE_SEARCH_TEXT = False
+v4.append(("끄면 옛 방식 (청킹 비교용)", EV._doc_text(row) == EV._doc_text(old_row)))
+EV.USE_SEARCH_TEXT = True
+has_st = all(c.get("search_text") for c in core.LAW_CHUNKS.values())
+NEW_DATA = has_st                                                    # 새 자료(216줄 · search_text 있음)인지. 옛 자료(181줄)면 새 자료 전용 확인은 건너뜀
+v4.append((f"지금 자료 {len(core.LAW_CHUNKS)}줄: " + ("모두 search_text 있음" if NEW_DATA else "옛 자료 → 옛 방식으로 돎 (건너뜀)"),
+           has_st or not any(c.get("search_text") for c in core.LAW_CHUNKS.values())))
+
+# 9-2. Chroma 를 못 쓰면 오류 없이 None (→ numpy 로) · 같은 알림은 한 번만
+chunks_now = list(core.LAW_CHUNKS.values())
+_dir, _col = EV.CHROMA_DIR, EV._CHROMA["col"]
+EV.CHROMA_DIR, EV._CHROMA["col"] = Path("/없는/폴더/chroma"), None
+v4.append(("Chroma 폴더 · 프로그램 없음 → None", EV._chroma_ranks("윗집 발소리", chunks_now) is None))
+class _FakeCol:                                                      # 개수가 자료와 다른 가짜 모음
+    metadata = {}
+    def count(self): return 1
+EV._CHROMA["col"] = _FakeCol()
+v4.append(("모음 개수 ≠ 자료 줄 수 → None", EV._chroma_collection(chunks_now) is None))
+EV.CHROMA_DIR, EV._CHROMA["col"] = _dir, _col
+_old_dense = getattr(core, "DENSE", None)
+core.DENSE = "off"
+v4.append(("끔이면 벡터 순위 안 구함", EV._dense_ranks("윗집 발소리", chunks_now) is None))
+core.DENSE = _old_dense
+
+# 9-3. 판례 주제 표: 표의 번호가 모두 자료에 있음 · 빠진 2016도12563 없음 · 고른 요지 줄만 · 조건대로
+ids = list(core.LAW_CHUNKS)
+v4.append(("표의 판례 번호가 모두 자료에 있음" + ("" if NEW_DATA else " (옛 자료라 건너뜀)"),
+           not NEW_DATA or all(any(EV._has_prefix(i, [p]) for i in ids) for t in EV.PRECEDENT_TOPICS for p in t["prefixes"])))
+v4.append(("2016도12563 줄 지움", not any("2016도12563" in p for t in EV.PRECEDENT_TOPICS for p in t["prefixes"])))
+prec_ids = [i for i in ids if core.LAW_CHUNKS[i].get("authority") == "판례"]
+in_table = [i for i in prec_ids if any(EV._has_prefix(i, t["prefixes"]) for t in EV.PRECEDENT_TOPICS)]
+v4.append((f"판례 {len(prec_ids)}줄 중 표에 있는 줄 {len(in_table)}", len(in_table) > 0))
+ok = EV._precedent_ok
+v4.append(("보복 소음 스토킹: 스토킹 조문 있으면 붙음 · 없으면 안 붙음",
+           ok("판례-대법원-2023도10313-2", "아래층이 천장을 두드림", "소음", ["스토킹처벌법-18-1"])
+           and not ok("판례-대법원-2023도10313-2", "아래층이 천장을 두드림", "소음", ["공주법-20-1"])))
+v4.append(("2020마7677: -4 는 붙고 -3(간접강제 절차)은 안 붙음",
+           ok("판례-대법원-2020마7677-4", "항의 전화", "소음", ["민법-750-1"])
+           and not ok("판례-대법원-2020마7677-3", "항의 전화", "소음", ["민법-750-1"])))
+v4.append(("2019도13764: 주차 사건 재물손괴면 -2 만",
+           ok("판례-대법원-2019도13764-2", "차를 못 빼게 막음", "주차", ["형법-366"])
+           and not ok("판례-대법원-2019도13764-1", "차를 못 빼게 막음", "주차", ["형법-366"])
+           and not ok("판례-대법원-2019도13764-2", "현관문을 찌그러뜨림", "소음", ["형법-366"])))
+v4.append(("게시문 문서손괴: 게시 낱말 있을 때만",
+           ok("판례-대법원-2014도13083-1", "엘리베이터 안내문을 뗌", "엘리베이터", ["형법-366"])
+           and not ok("판례-대법원-2014도13083-1", "차를 긁음", "주차", ["형법-366"])))
+v4.append(("육로: 2001도6903 · 2009도13376-2 는 붙고 -1(질문 모양)은 안 붙음",
+           ok("판례-대법원-2001도6903-1", "통로를 막음", "주차", ["형법-185"])
+           and ok("판례-대법원-2009도13376-2", "통로를 막음", "주차", ["형법-185"])
+           and not ok("판례-대법원-2009도13376-1", "통로를 막음", "주차", ["형법-185"])))
+
+print("\n| v0.4 시험 | 통과 |")
+print("|---|---|")
+for name, passed in v4:
+    print(f"| {name} | {'O' if passed else 'X'} |")
+print(f"\nv0.4 시험: {sum(p for _, p in v4)}/{len(v4)}")
+
 # %%
