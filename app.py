@@ -16,13 +16,15 @@ from common.schemas import SECTION_KEYS, STEP_NAMES
 from report import render_report
 import theme as ui
 
+from steps.guard import mask_pii          # 직접 입력 글의 전화번호·차량번호·동호수를 가린다
+
 THEME = os.environ.get("HOMELEARN_THEME", "office")   # "office" 는 관리사무소 서류 모양(기본), "clean" 은 깔끔한 앱 모양
 
 st.set_page_config(page_title="진상 진단기", page_icon="🏢", layout="wide")
 ui.apply(THEME)
 
-STEP_KO = {"step_extract": "② 자료 읽기", "step_triage": "③ 경로 나누기", "step_statements": "④ 상황 정리 — 문장",
-           "step_events": "④ 상황 정리 — 사건 · 사실", "step_ask": "⑤ 확인 질문", "step_evidence": "⑥ 근거 찾기",
+STEP_KO = {"step_extract": "② 자료 읽기", "step_triage": "③ 경로 나누기", "step_statements": "④-1 상황 정리 — 문장",
+           "step_events": "④-2 상황 정리 — 사건 · 사실", "step_ask": "⑤ 확인 질문", "step_evidence": "⑥ 근거 찾기",
            "step_write": "⑦⑧ 판정 · 결과 작성"}
 STATUS_ICON = {"성공": "✅", "실패": "❌", "미구현": "⬜", "건너뜀": "➖"}
 
@@ -48,6 +50,7 @@ def find_question(text: str) -> str:
 
 def save_upload(text, images, audio) -> str:
     """직접 입력한 자료로 my_cases/UPLOAD-시각/ 사례 폴더를 만들고 사례 ID 를 돌려준다. 글 전체는 TEXT-01.txt 로 저장한다."""
+    text = mask_pii(text)                 # 저장·전송 전에 가린다. 가린 글이 원본이 되니 출처 위치도 어긋나지 않는다
     question = find_question(text)
     stamp, n = datetime.now().strftime("%Y%m%d-%H%M%S"), 1
     while True:
