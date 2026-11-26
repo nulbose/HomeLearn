@@ -241,6 +241,12 @@ for d in sorted((core.ME / "runs").glob(f"*_{r.case_id}*"), reverse=True):   # �
         run_text = (d / "run.json").read_text(encoding="utf-8")
         break
 
+c1, c2 = st.columns(2)
+c1.download_button("🗂 result.json 내려받기", result_text.encode("utf-8"),
+                   file_name=f"{r.case_id}_result.json", mime="application/json")
+if run_text:
+    c2.download_button("🗂 run.json 내려받기", run_text.encode("utf-8"),
+                       file_name=f"{r.case_id}_run.json", mime="application/json")
 with st.expander("실행 기록 원본 (result.json · run.json)"):
     st.markdown("**result.json**")
     st.json(json.loads(result_text), expanded=False)
