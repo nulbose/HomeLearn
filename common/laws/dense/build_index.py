@@ -1,6 +1,8 @@
-"""law_chunks.jsonl → 임베딩 색인 (PREP-03 임베딩 · PREP-04 색인) — v0.1
+"""law_chunks.jsonl → 임베딩 색인 (PREP-03 임베딩 · PREP-04 색인) — v0.2 (11/26)
 
-하는 일: 조문 한 줄마다 "제목 + 조 번호 + 원문"을 BAAI/bge-m3 로 벡터(1024칸)로 바꿔 저장합니다.
+하는 일: 조문 한 줄마다 search_text 칸(검색용 글)을 BAAI/bge-m3 로 벡터(1024칸)로 바꿔 저장합니다.
+        v0.2 (11/26 결정 15, 보람 확정): 넣는 글 = search_text (법 이름 + 조 제목 + 호면 그 위 머리말 + 원문 / 판례 doc_id + 원문).
+        search_text 칸이 없는 옛 파일이면 v0.1 처럼 "제목 + 조 번호 + 원문". 옛 색인(181줄)은 ../index_v181_261126/
         아무 조문도 고치지 않습니다 (law_chunks.jsonl 은 읽기만).
 결과 (common/laws/index/):
     embeddings.npy — 줄 수 × 1024, float32, 길이 1로 맞춤(정규화) → 점곱 = 코사인 유사도
@@ -44,8 +46,8 @@ def load_rows(path=JSONL):
 
 
 def doc_text(r):
-    """색인에 넣는 글 = 제목 + 조 번호 + 원문 (총괄 결정)"""
-    return f"{r['title']} {r['section']}\n{r['text']}"
+    """색인에 넣는 글 = search_text 칸 (11/26). 없으면 옛 모양 '제목 + 조 번호 + 원문' (총괄 결정 11/16)"""
+    return r.get("search_text") or f"{r['title']} {r['section']}\n{r['text']}"
 
 
 def sha256_file(path):
@@ -96,6 +98,9 @@ def build(jsonl=JSONL, out_dir=INDEX_DIR):
     device = pick_device()
     model = load_model(device=device)                                     # 4-2. 모델 (처음이면 내려받기)
     t1 = time.time()
+    tok = model.tokenizer                                                 # 4-2-1. 잘리는 줄 세기 (MAX_LEN 넘으면 뒤가 안 읽힘)
+    too_long = [(r["chunk_id"], n) for r, t in zip(rows, texts)
+                if (n := len(tok(t, add_special_tokens=True)["input_ids"])) > MAX_LEN]
     vecs = embed(model, texts)                                            # 4-3. 벡터로 바꾸기
     t2 = time.time()
 
@@ -106,7 +111,8 @@ def build(jsonl=JSONL, out_dir=INDEX_DIR):
         "dim": int(vecs.shape[1]),
         "count": len(rows),
         "normalized": True,
-        "doc_template": "{title} {section}\\n{text}",
+        "doc_template": "search_text" if all(r.get("search_text") for r in rows) else "{title} {section}\\n{text}",
+        "truncated_rows": too_long,                                     # MAX_LEN 토큰을 넘어 뒤가 잘린 줄 (chunk_id, 토큰 수)
         "max_seq_length": MAX_LEN,
         "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "device": device,
@@ -123,6 +129,7 @@ def build(jsonl=JSONL, out_dir=INDEX_DIR):
     (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     print(f"색인: {len(rows)}줄 × {vecs.shape[1]} ({vecs.dtype}) · 기기 {device} · 모델 {MODEL_NAME}@{meta['model_revision'][:8]}")
+    print(f"넣은 글: {meta['doc_template']} · {MAX_LEN} 토큰 넘어 뒤가 잘린 줄 {len(too_long)}개 {too_long}")
     print(f"시간: 모델 불러오기 {t1 - t0:.1f}초 · 벡터 만들기 {t2 - t1:.1f}초")
     print(f"→ {out_dir / 'embeddings.npy'}\n→ {out_dir / 'meta.json'}")
     return meta
