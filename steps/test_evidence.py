@@ -162,4 +162,24 @@ print(f"| ⑥ 공통 분류 협박이 소음 분야를 안 빌림 | {' · '.join
       f"{' · '.join(precs(e2)) or '(없음)'} | {'O' if mixed_ok else 'X'} |")
 print(f"\n판례 시험: {sum(prec_ok)}/{len(prec_ok)} · 시험표 15개 사건 판례 1장 이하: {table_ok}")
 
+# %% 8. 벡터 검색 스위치 시험 (v0.3-1, 11/25) — core.DENSE 값으로 켜고 끔, 기본 끔
+import core as _core
+import evidence as _ev
+_had = hasattr(_core, "DENSE"); _old = getattr(_core, "DENSE", None)
+switch_ok = []
+for value, want in [(None, False), ("off", False), (" OFF ", False), ("numpy", True), ("chroma", True), ("이상한값", False)]:
+    if value is None:
+        if hasattr(_core, "DENSE"):
+            delattr(_core, "DENSE")                                  # core 에 값이 없을 때 → USE_DENSE(False) 를 씀
+    else:
+        _core.DENSE = value
+    got = _ev._dense_on()
+    switch_ok.append(got == want)
+    print(f"| 스위치 {value!r} | 기대 {'켬' if want else '끔'} | 실제 {'켬' if got else '끔'} | {'O' if got == want else 'X'} |")
+if _had:
+    _core.DENSE = _old                                               # 시험 전 값으로 되돌림
+elif hasattr(_core, "DENSE"):
+    delattr(_core, "DENSE")
+print(f"\n스위치 시험: {sum(switch_ok)}/{len(switch_ok)}")
+
 # %%
