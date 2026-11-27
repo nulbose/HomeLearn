@@ -12,47 +12,52 @@ STEP_KO = {"step_extract": "자료 읽기", "step_triage": "경로 나누기", "
            "step_events": "사건 정리", "step_ask": "확인 질문", "step_evidence": "근거 찾기",
            "step_write": "판정 · 작성", "step_validate": "검증"}      # 실행 순서대로 적어 둠 (이 순서로 정렬)
 
-REPORT_DIR = Path(__file__).resolve().parent.parent / "eval" / "reports"   # 대시보드 · 채점기와 같은 폴더
-found = sorted(REPORT_DIR.glob("*_steps.csv"), reverse=True)              # 이름이 시각으로 시작 → 최근 파일부터
-if not found:                                                             # 파일이 없으면 만드는 방법을 안내하고 멈춤
+REPORT_DIR = Path(__file__).resolve().parent.parent / "eval" / "reports"
+found = sorted(REPORT_DIR.glob("*_steps.csv"), reverse=True)              # 최근 파일부터
+if not found:
     st.info("단계별 기록이 없어요. `python tools/steps_csv.py <runs 폴더> --write` 로 만들어 주세요.")
     st.stop()
-path = st.sidebar.selectbox("단계별 기록 파일", found, format_func=lambda p: p.name)   # 기본은 가장 최근 파일, 화면엔 파일 이름만
-df = pd.read_csv(path, encoding="utf-8-sig")                              # steps_csv.py 가 utf-8-sig 로 저장했으니 같게 읽음
+path = st.sidebar.selectbox("단계별 기록 파일", found, format_func=lambda p: p.name)
+df = pd.read_csv(path, encoding="utf-8-sig")
 
-# 1) 실행 하나 × 단계 하나로 줄이기: 같은 단계가 여러 번 돌았으면(확인 질문 뒤 사건 정리 등) 한 번이라도 실패하면 실패, 시간은 더함
-per_run = df.groupby(["condition", "run_id", "step"]).agg(
-    failed=("status", lambda s: (s == "실패").any()), seconds=("seconds", "sum")).reset_index()
-
-# 2) 모델 × 단계로 세기: 도달 = 그 단계까지 간 실행 수, 실패 = 그중 실패한 실행 수, 평균시간 = 실행당 그 단계 시간의 평균
-total = df.groupby("condition")["run_id"].nunique()                     # 모델별 전체 실행 수 (예: claude 30, qwen 30)
-table = per_run.groupby(["condition", "step"]).agg(
-    도달=("run_id", "nunique"), 실패=("failed", "sum"), 평균시간=("seconds", "mean")).reset_index()
-table["성공"] = table["도달"] - table["실패"]
-table["도달률"] = table["도달"] / table["condition"].map(total) * 100   # 전체 실행 중 몇 %가 그 단계까지 갔나
-
-# 3) 한글 이름 붙이고 실행 순서대로 정렬 (STEP_KO 에 적은 순서 = 0, 1, 2 …)
-table["단계"] = table["step"].map(STEP_KO)
-table["순서"] = table["step"].map(list(STEP_KO).index)
-table = table.sort_values(["condition", "순서"])
-
-st.caption(f"{path.name} · " + " · ".join(f"{m} {n}회 실행" for m, n in total.items()))   # 어떤 파일 · 모델별 실행 수
-st.subheader("단계마다 도달한 실행 수")
-st.bar_chart(table, x="단계", y="도달", color="condition", stack=False, sort=False,       # 모델별 막대를 나란히, 정렬하지 말고 표 순서대로
-             x_label="", y_label="실행 수")
-st.dataframe(table[["condition", "단계", "도달", "성공", "실패", "도달률", "평균시간"]]
-             .rename(columns={"condition": "모델", "평균시간": "평균 시간(초)"}).round(1),
-             hide_index=True, width="stretch",
-             column_config={"도달률": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f%%")})
-st.caption("도달 = 그 단계까지 간 실행 수 · 성공 = 오류 없이 끝난 실행 수 · 같은 단계가 여러 번 돈 실행은 한 번이라도 실패하면 실패로 셈. "
-           "범위밖 · 입력보호 · 안전안내 경로는 문장 정리 ~ 근거 찾기를 건너뛰어요. 결과가 맞았는지는 채점 대시보드에서 봐요.")
-
-# 사례마다 어느 단계까지 갔나: 사례 × 모델 한 줄, 단계마다 그 단계까지 간 횟수
-# 안 간 단계는 정답 경로로 나눔: 원래 안 가는 경로면 "필요 없음", 가야 했는데 못 갔으면 "⚠ 못 감"
 from eval.evaluate import load_expected, load_answer                                    # 채점기의 정답 읽기 (D 보람 파일, 불러 쓰기만)
 GUIDE = {"범위밖", "입력보호", "안전안내"}                                               # 분석 단계를 건너뛰는 경로
 expected = load_expected()
 gold_route = {c: load_answer(c, expected)["route"] for c in df["case_id"].unique()}      # 사례 → 정답 경로
+
+per_run = df.groupby(["condition", "run_id", "step"]).agg(
+    failed=("status", lambda s: (s == "실패").any()), seconds=("seconds", "sum")).reset_index()
+total = df.groupby("condition")["run_id"].nunique()
+
+# 도달률의 분모 = 그 단계까지 "가야 했던" 실행 수. 정답 경로가 안내 경로인 사례는 분석 단계가 필요 없어서 뺀다
+ANALYSIS = {"step_statements", "step_events", "step_ask", "step_evidence"}               # 분석 경로에서만 가는 단계
+runs = df[["run_id", "case_id", "condition"]].drop_duplicates()                           # 실행마다 한 줄
+need = pd.DataFrame([{"condition": r.condition, "run_id": r.run_id, "step": s}
+                     for r in runs.itertuples() for s in STEP_KO
+                     if not (s in ANALYSIS and gold_route.get(r.case_id) in GUIDE)])      # 실행 × 가야 하는 단계
+need = need.merge(per_run, on=["condition", "run_id", "step"], how="left")                # 실제 기록 붙이기 (안 갔으면 빈 칸)
+table = need.groupby(["condition", "step"]).agg(
+    필요=("run_id", "nunique"), 도달=("seconds", "count"),                                # count 는 빈 칸을 안 셈 = 실제로 간 실행 수
+    실패=("failed", lambda s: (s == True).sum()), 평균시간=("seconds", "mean")).reset_index()
+table["성공"] = table["도달"] - table["실패"]
+table["도달률"] = table["도달"] / table["필요"] * 100
+table["단계"] = table["step"].map(STEP_KO)
+table["순서"] = table["step"].map(list(STEP_KO).index)
+table = table.sort_values(["condition", "순서"])
+
+st.caption(f"{path.name} · " + " · ".join(f"{m} {n}회 실행" for m, n in total.items()))
+st.subheader("단계마다 가야 할 실행 중 실제로 간 비율")
+st.bar_chart(table, x="단계", y="도달률", color="condition", stack=False, sort=False, x_label="", y_label="도달률(%)")
+st.dataframe(table[["condition", "단계", "필요", "도달", "성공", "실패", "도달률", "평균시간"]]
+             .rename(columns={"condition": "모델", "평균시간": "평균 시간(초)"}).round(1),
+             hide_index=True, width="stretch",
+             column_config={"도달률": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f%%")})
+st.caption("필요 = 정답 경로로 보면 그 단계까지 가야 하는 실행 수 (정답이 범위밖 · 입력보호 · 안전안내인 사례는 문장 정리 ~ 근거 찾기가 필요 없어 뺌) · "
+           "도달 = 그중 실제로 간 실행 수 · 도달률 = 도달 ÷ 필요 · 성공 = 오류 없이 끝난 실행 수 (같은 단계가 여러 번 돌면 한 번이라도 실패하면 실패). "
+           "결과가 맞았는지는 채점 대시보드에서 봐요.")
+
+# 사례마다 어느 단계까지 갔나: 사례 × 모델 한 줄, 단계마다 그 단계까지 간 횟수
+# 안 간 단계는 정답 경로로 나눔: 원래 안 가는 경로면 "필요 없음", 가야 했는데 못 갔으면 "⚠ 못 감"
 
 st.subheader("사례마다 어느 단계까지 갔나")
 cases = per_run.merge(df[["run_id", "case_id"]].drop_duplicates(), on="run_id")        # 실행 → 사례 이름 붙이기
