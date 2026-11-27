@@ -336,11 +336,12 @@ if THEME != "office":
     ui.html(ui.sign(THEME, when, r.disclaimer))
 
 result_text = r.model_dump_json(indent=2)              # result.json 과 같은 내용 (save_run 도 이 함수로 저장한다)
-run_text = None
+run_text, run_dir = None, None                                               # run_dir: 방금 실행의 폴더 (이번 실행 요약에 씀)
 for d in sorted((core.ME / "runs").glob(f"*_{r.case_id}*"), reverse=True):   # 이 사례의 실행 폴더, 최근 것부터
+    # 방금과 같은 실행을 한 폴더 찾기
     saved = d / "result.json"
     if saved.exists() and saved.read_text(encoding="utf-8") == result_text:  # 내용이 똑같은 폴더 = 방금 내 실행
-        run_text = (d / "run.json").read_text(encoding="utf-8")
+        run_text, run_dir = (d / "run.json").read_text(encoding="utf-8"), d
         break
 
 c1, c2 = st.columns(2)
@@ -357,3 +358,36 @@ with st.expander("실행 기록 원본 (result.json · run.json)"):
         st.json(json.loads(run_text), expanded=False)
     else:
         st.caption("저장된 run.json 을 찾지 못했어요. 확인 질문에서 멈춘 상태면 아직 저장 전이에요.")
+
+# 이번 실행 요약 (시연용): 방금 실행의 단계별 기록 + 시험 사례면 정답과 비교. 파일로 저장하지 않고 화면에만
+if run_text:
+    run_rec = json.loads(run_text)                                       # run.json 글 → dict
+    st.subheader("이번 실행 요약")
+    total = run_rec.get("total", {})                                     # 실행 전체 합계 (시간 · 호출 · 토큰)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("전체 시간", f"{total.get('seconds', 0):.1f}초")
+    m2.metric("모델 호출", f"{total.get('llm_calls', 0)}회")
+    m3.metric("토큰", f"{total.get('tokens', 0):,}")
+    st.dataframe([{"단계": STEP_KO.get(s["step"], "검증" if s["step"] == "step_validate" else s["step"]),
+                   "모델": s.get("model") or "코드",                        # 모델이 없으면 코드만 쓰는 단계
+                   "상태": s["status"],                   
+                   "시간(초)": s.get("seconds"), "토큰": s.get("tokens"), "다시 묻기": s.get("retries")}
+                  for s in run_rec.get("steps", [])], hide_index=True, width="stretch")
+
+    # ② 정답과 비교: 정답표가 있는 시험 사례만. 채점기와 같은 함수로 계산 (D 보람 파일, 불러 쓰기만)
+    from eval.evaluate import load_expected, load_answer, score_case
+    try:
+        ans = load_answer(r.case_id, load_expected())                    # 이 사례의 정답 (경로 · 조문 · 요건 …)
+    except Exception:
+        ans = None                                                       # 직접 입력한 글처럼 정답이 없으면 비교하지 않음
+    if ans and ans.get("route"):
+        row = score_case({"dir": run_dir, "case_id": r.case_id,
+                          "result": json.loads(result_text), "run": run_rec}, ans)   # 채점기가 실행 하나를 읽는 모양 그대로
+        st.markdown("**정답과 비교** (이번 1회 · 참고용)")
+        SHOW = {"route_ok": "경로 판단", "chunk_recall": "근거 조문 재현율", "chunk_precision": "근거 조문 정밀도",
+                "req_acc": "요건 판단", "score_ok": "점수 · 보류", "fact_recall": "사실 재현율", "qa_coverage": "확인 질문"}
+        for col, (key, label) in zip(st.columns(len(SHOW)), SHOW.items()):
+            v = row.get(key)
+            col.metric(label, "—" if v is None else f"{float(v):.0%}")   # 정답이 없는 지표는 —
+        st.caption(f"정답 경로 {row['route_gold']} · 이번 경로 {row['route']} · "
+                   "한 번 실행한 결과라 흔들릴 수 있어요. 공식 점수는 dashboard (본 실행 3회 평균).")
