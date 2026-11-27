@@ -73,9 +73,8 @@ def pct(v):
 
 # ── 3. 거르기 · 기준 모델 · 실행 횟수 확인 ─────────────────────────
 with st.sidebar:
-    st.header("거르기")
     for col, label in FILTERS.items():
-        if col in df.columns:                                   # 열이 있을 때만 필터를 만든다
+        if col in df.columns and df[col].nunique(dropna=False) > 1:   # 열이 있고 값이 둘 이상일 때만 (하나뿐이면 고를 게 없음)            
             values = sorted(df[col].fillna("—").astype(str).unique())
             picked = st.multiselect(label, values, placeholder="전체")          # 처음엔 비워 둠 = 전체
             if picked:                                                         # 골랐을 때만 거른다
@@ -85,8 +84,7 @@ if df.empty:
     st.stop()
 
 models = sorted(df["condition"].unique(), key=lambda m: (m != "claude", m))   # claude 를 맨 앞에
-with st.sidebar:
-    base = st.selectbox("기준 모델", models, index=0, help="다른 모델을 이 모델과 비교해요 (강의 가이드: 기준 모델 대비 정량 평가)")
+base = models[0]                                           # 기준 모델 = claude 고정 (강의 가이드: 기준 모델 대비 정량 평가). 바로 위에서 claude 를 맨 앞에 둠
 others = [m for m in models if m != base]
 
 st.caption(f"실행 {len(df)}건 · 사례 {df['case_id'].nunique()}개 · 모델 {', '.join(models)} · 기준 모델 {base}")
