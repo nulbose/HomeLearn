@@ -1,0 +1,78 @@
+"""1차 비교 예비 실행: 같은 사례를 Python(run.py)과 LangGraph(graph.py)로 번갈아 돌리고,
+실행마다 한 줄씩 CSV 로 남긴다. 채점은 하지 않는다 (채점은 eval/evaluate.py).
+
+사용법 (HomeLearn 폴더에서):
+    python tools/compare_runs.py
+"""
+import csv
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ME = Path(__file__).resolve().parent.parent
+if str(ME) not in sys.path:
+    sys.path.insert(0, str(ME))
+
+import graph
+import run
+import core
+
+CASES = ["PARK-01", "HALL-01", "PARK-02", "NOISE-02", "PARK-04", "ELEV-04", "PARK-05", "ELEV-05"]
+REPS = 3
+RUNNERS = {"py_fixed": run.run_case, "graph_fixed": graph.run_case}
+OUT_DIR = ME / "runs" / "_compare"
+
+def saved_dirs(case_id: str) -> set:
+    """runs/ 에서 이 사례로 저장된 폴더 이름 모음"""
+    return {d.name for d in (ME / "runs").glob(f"*_{case_id}*")}
+
+
+def run_one(run_mode: str, runner, case_id: str, rep: int) -> dict:
+    """한 구조로 사례를 한 번 돌리고 CSV 한 줄을 만든다. 에러가 나도 멈추지 않는다."""
+    row = {"case_id": case_id, "rep": rep, "run_mode": run_mode}
+    before = saved_dirs(case_id)                                         # (가) 실행 전 폴더 모음
+    try:
+        work = runner(case_id)
+    except Exception as e:
+        row["status"] = "실패"
+        row["errors"] = f"{type(e).__name__}: {e}"
+        work = None
+    new = sorted(saved_dirs(case_id) - before)                                      # (나) 새로 생긴 폴더들
+    row["run_id"] = new[-1] if new else ""
+    if work is not None:
+        row["status"] = work.result.status
+        row["route"] = work.result.route
+        row["question_round"] = work.question_round
+        row["qa"] = len(work.result.qa)
+        row["steps"] = ">".join(s["step"].replace("step_", "") for s in work.log)
+        row["tokens"] = sum(s["tokens"] for s in work.log)
+        row["seconds"] = round(sum(s["seconds"] for s in work.log), 1)
+        row["errors"] = len(work.result.errors)
+    return row
+
+COLS = ["case_id", "rep", "run_mode", "status", "route", "question_round", "qa",
+        "steps", "tokens", "seconds", "errors", "run_id"]
+
+
+def main():
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    condition = "qwen" if core.analysis_llm() == "qwen" else "claude"
+    out = OUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_{condition}.csv"
+    total = REPS * len(CASES) * len(RUNNERS)
+    n = 0
+    with open(out, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=COLS)
+        writer.writeheader()
+        for rep in range(1, REPS + 1):                                       # (가) 가장 바깥: 반복 번호 1, 2, 3
+            for case_id in CASES:                                   # (나) 가운데: 사례
+                for run_mode, runner in RUNNERS.items():                               # (다) 가장 안쪽: 구조 이름과 실행 함수
+                    n += 1
+                    row = run_one(run_mode, runner, case_id, rep)
+                    writer.writerow(row)
+                    f.flush()
+                    print(f"[{n}/{total}] {rep}회 {case_id} {run_mode}: {row.get('status')} {row.get('route')} 질문 {row.get('question_round')}")
+    print("저장:", out)
+
+
+if __name__ == "__main__":
+    main()
