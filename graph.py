@@ -36,10 +36,12 @@ def load_node(state: GraphState, config) -> dict:
                             errors=[f"load_case: {type(e).__name__}: {e}"])
         work = CaseWork(case=CaseInput(case_id=case_id), result=result, answer_mode=answer_mode)
         work.notes["thread_id"] = config["configurable"]["thread_id"]
+        work.notes["run_mode"] = "graph_fixed"
         return {"work": work}
     work = CaseWork(case=case, result=CaseResult(case_id=case_id, member=member()),
-                    answer_mode=answer_mode)
+                    answer_mode=answer_mode)    
     work.notes["thread_id"] = config["configurable"]["thread_id"]
+    work.notes["run_mode"] = "graph_fixed"
     return {"work": work}
 
 def extract_node(state: GraphState) -> dict:

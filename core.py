@@ -219,7 +219,7 @@ def load_gold(case_id: str) -> dict:
 def load_tables():
     """법령 조각, 요건표, 분류표를 읽는다. 파일이 아직 없으면 빈 값을 주고, validate 는 그 검사를 건너뛴다."""
     common = ME / "common"
-    chunks, elements, categories = {}, {}, set()
+    chunks,  elements, categories = {}, {}, set()
     law_file = common / "laws" / "law_chunks.jsonl"
     if law_file.exists():
         for line in law_file.read_text(encoding="utf-8").splitlines():
@@ -331,7 +331,10 @@ def save_run(work: CaseWork) -> Path:
         **RUN_INFO,
         **run_condition(),
         "code": code_info(),
-        "rag": {"dense": dense_mode()},
+                "rag": {"dense": dense_mode()},
+        "prompts": work.notes.get("prompts", {}),
+        "answer_mode": work.answer_mode,
+        "run_mode": work.notes.get("run_mode"),
         "fallback": work.notes.get("임시버전", []),
         "cache": work.notes.get("cache", {}),
         "steps": work.log,

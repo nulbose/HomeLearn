@@ -75,11 +75,13 @@ def _start(case_id: str, answer_mode: str) -> CaseWork:
                             errors=[f"load_case: {type(e).__name__}: {e}"])
         work = CaseWork(case=CaseInput(case_id=case_id), result=result, answer_mode=answer_mode)
         work.notes["_stage"] = "load_fail"
+        work.notes["run_mode"] = "py_fixed"
         return work
 
     work = CaseWork(case=case, result=CaseResult(case_id=case_id, member=core.member()), answer_mode=answer_mode)
     ok = lambda name: work.result.step_status.get(name) == "성공"
     work.notes["_stage"] = "finish"
+    work.notes["run_mode"] = "py_fixed"
 
     # 자료 읽기, 경로 나누기, 문장 정리는 필수라 실패하면 여기서 멈춘다. 사건 정리는 실패해도 계속 간다
     work = safe_step(step_extract, work)
