@@ -70,9 +70,12 @@ def _status_value(value):
     """모델이 정해진 세 값 말고 다른 말("확인 필요" · "추정" · null 등)을 쓰면 형식 오류로 매번 다시 묻게 된다.
     모델 제안은 '충돌'일 때만 쓰이고(확인됨은 코드가 관찰 문장으로 정함 · _fact_status),
     그래서 충돌로 읽히는 말만 충돌로 두고, 나머지 모르는 값은 가장 보수적인 미확인으로 받는다."""
-    text = "" if value is None else str(value).strip().replace(" ", "")
+    raw = "" if value is None else str(value).strip()
+    text = raw.replace(" ", "")
     if text in ("확인됨", "미확인", "충돌"):
         return text
+    if any(word in text for word in ("없", "않", "아니", "아님")) or re.search(r"\b(no|not|non)\b|n't", raw.lower()):
+        return "미확인"  # "충돌 없음" · "no conflict" 처럼 부정하는 말은 충돌로 받지 않는다
     if any(word in text for word in ("충돌", "상충", "모순")) or "conflict" in text.lower():
         return "충돌"  # 충돌도 근거 문장이 2개 이상일 때만 코드가 인정한다
     return "미확인"  # 그 밖의 값 → 미확인 (확인됨으로 올리지 않는다)
