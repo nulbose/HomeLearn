@@ -56,7 +56,11 @@ LOWER = {"cer": "받아쓰기 오류율", "forbidden_8": "금지 단정 수", "f
 COST = {"tokens": "토큰", "input_tokens": "입력 토큰", "output_tokens": "출력 토큰",
         "seconds": "시간(초)", "llm_calls": "모델 호출 수", "retries": "다시 묻기"}
 KEY = ["route_ok", "chunk_recall", "req_acc", "score_ok"]   # 맨 위 카드에 보일 핵심 지표
-FILTERS = {"condition": "모델", "case_id": "사례", "rag": "벡터 검색", "commit": "코드 커밋"}
+FILTERS = {"condition": "모델", "run_mode": "구현", "answer_mode": "답 방식", "case_id": "사례", "rag": "벡터 검색", "commit": "코드 커밋"}
+AXES = {"condition": "모델", "run_mode": "구현", "answer_mode": "답 방식"}             # 비교 축 = 무엇끼리 나란히 볼지 (12/15)
+BASE_FIRST = {"condition": ["claude"], "run_mode": ["py_fixed", "python"], "answer_mode": ["scripted"]}   # 축마다 기준(바꾸기 전) 값
+for col, default in {"run_mode": "python", "answer_mode": "scripted"}.items():   # 옛 CSV 에 칸이 없거나 비면 채점기와 같은 기본값
+    df[col] = df[col].fillna(default) if col in df.columns else default
 
 QUALITY = {k: v for k, v in QUALITY.items() if k in df.columns}   # 옛 CSV 에 없는 열은 건너뛴다
 LOWER = {k: v for k, v in LOWER.items() if k in df.columns}
@@ -73,6 +77,8 @@ def pct(v):
 
 # ── 3. 거르기 · 기준 모델 · 실행 횟수 확인 ─────────────────────────
 with st.sidebar:
+    AXIS = st.selectbox("비교 축", list(AXES), format_func=AXES.get,
+                        help="무엇끼리 나란히 볼지 골라요. 1차 구조 비교는 '구현', Claude · Qwen 비교는 '모델'이에요.")
     for col, label in FILTERS.items():
         if col in df.columns and df[col].nunique(dropna=False) > 1:   # 열이 있고 값이 둘 이상일 때만 (하나뿐이면 고를 게 없음)            
             values = sorted(df[col].fillna("—").astype(str).unique())
@@ -83,13 +89,13 @@ if df.empty:
     st.warning("고른 조건에 맞는 실행이 없어요.")
     st.stop()
 
-models = sorted(df["condition"].unique(), key=lambda m: (m != "claude", m))   # claude 를 맨 앞에
-base = models[0]                                           # 기준 모델 = claude 고정 (강의 가이드: 기준 모델 대비 정량 평가). 바로 위에서 claude 를 맨 앞에 둠
+models = sorted(df[AXIS].unique(), key=lambda m: (m not in BASE_FIRST[AXIS], m))   # 기준(바꾸기 전) 값을 맨 앞에
+base = models[0]                                           # 기준 = 축마다 바꾸기 전 (모델: claude · 구현: py_fixed · 답 방식: scripted)
 others = [m for m in models if m != base]
 
-st.caption(f"실행 {len(df)}건 · 사례 {df['case_id'].nunique()}개 · 모델 {', '.join(models)} · 기준 모델 {base}")
+st.caption(f"실행 {len(df)}건 · 사례 {df['case_id'].nunique()}개 · {AXES[AXIS]} {', '.join(models)} · 기준 {base}")
 
-counts = df.groupby(["case_id", "condition"]).size()      # 1강 groupby: 묶고 → 센다
+counts = df.groupby(["case_id", AXIS]).size()      # 1강 groupby: 묶고 → 센다
 usual = counts.mode()[0]                                   # 가장 흔한 횟수 (보통 3)
 odd = counts[counts != usual]
 if not odd.empty:
@@ -99,61 +105,71 @@ if "fallback" in df.columns:                               # 다른 모델로 �
     if not fb.empty:
         st.warning(f"대신 돈 실행(fallback)이 {len(fb)}건 있어요: " + ", ".join(fb["run_id"]))
 
-g = df.groupby("condition")                                # 1강 groupby: 묶고 → 고르고 → 계산
-by_rep = df.groupby(["condition", "rep"])[list(QUALITY)].mean()        # 회차마다 먼저 평균 (채점기 보고서와 같은 순서)
-quality = by_rep.groupby("condition").mean().T                          # 그 회차 평균들을 다시 평균. 행 = 지표, 열 = 모델
+g = df.groupby(AXIS)                                # 1강 groupby: 묶고 → 고르고 → 계산
+by_rep = df.groupby([AXIS, "rep"])[list(QUALITY)].mean()        # 회차마다 먼저 평균 (채점기 보고서와 같은 순서)
+quality = by_rep.groupby(AXIS).mean().T                          # 그 회차 평균들을 다시 평균. 행 = 지표, 열 = 모델
+quality = quality[models]
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs(["한눈에", "비용 · 속도", "안정성", "오류 분석", "설정 비교"])
 
 # ── 4. 한눈에: 핵심 카드 · 기준 모델 대비 % · 전체 막대 ───────────────
 with tab1:
-    for m in models:
+    def run_count(m):
+        """실행 수 · 실패 수"""
+        grp = g.get_group(m)
+        return len(grp), int((grp["status"] == "실패").sum())
+
+    for m in (others or [base]):                               # 카드는 비교 대상만 (값이 하나뿐이면 기준만) · 12/15
         st.markdown(f"**{m}**" + (" (기준)" if m == base else f" — {base} 와 비교"))
         cols = st.columns(len(KEY) + 1)
         for c, col in zip(cols, [k for k in KEY if k in QUALITY]):
             v, b = quality.at[col, m], quality.at[col, base]
             delta = None if m == base or pd.isna(v) or pd.isna(b) else f"{(v - b) * 100:+.1f}%p"
-            c.metric(QUALITY[col], pct(v), delta)              # delta: 기준 모델보다 몇 %p 높은지·낮은지
-        fails = int((g.get_group(m)["status"] == "실패").sum())
-        cols[-1].metric("실행 수 · 실패", f"{len(g.get_group(m))} · {fails}")
+            c.metric(QUALITY[col], pct(v), delta)              # delta: 기준보다 몇 %p 높은지·낮은지
+        cols[-1].metric("실행 수 · 실패", "{} · {}".format(*run_count(m)))
+    if others:                                                 # 기준은 카드 대신 한 줄로
+        st.caption("기준 {} · 실행 {} · 실패 {}".format(base, *run_count(base)))
 
-    st.subheader("지표별 비교")
     table = quality.rename(index=QUALITY).map(pct)
-    for m in others:                                           # 기준 모델과의 차이 (%p) = 이 모델 − 기준 모델
+    for m in others:                                           # 기준과의 차이 (%p) = 이 값 − 기준 값
         diff = (quality[m] - quality[base]) * 100
-        table[f"{m} − {base}"] = diff.rename(index=QUALITY).map(lambda v: "—" if pd.isna(v) else f"{v:+.1f}%p")    
+        table[f"{m} − {base}"] = diff.rename(index=QUALITY).map(lambda v: "—" if pd.isna(v) else f"{v:+.1f}%p")
     lower = pd.DataFrame({col: g[col].mean() for col in LOWER}).T.rename(index=LOWER)
     table = pd.concat([table, lower.map(lambda v: "—" if pd.isna(v) else f"{v:.3f}")])
     table.index.name = "지표"
-    st.dataframe(table, width="stretch")
-    st.caption("위 지표는 높을수록, 받아쓰기 오류율 · 금지 단정 수는 낮을수록 좋아요. "
-               "안내 경로(범위밖 · 입력보호)는 근거 · 요건 · 점수가 없어 평균에서 빠져요. 점수 · 보류는 행동평가 사례만 계산돼요.")
 
-    chart = (quality.rename(index=QUALITY) * 100).reset_index(names="지표").melt(id_vars="지표", var_name="모델", value_name="%").dropna()
-    st.bar_chart(chart, x="지표", y="%", color="모델", stack=False, horizontal=True, sort=False, x_label="%", y_label="")
+    st.subheader("핵심 지표")
+    st.dataframe(table.loc[[QUALITY[k] for k in KEY if k in QUALITY]], width="stretch")   # 맨 위 카드와 같은 4개만
+
+    with st.expander("지표 전체 보기"):                        # 나머지 지표 · 그래프는 접어 둠 (오류 분석 탭 202줄과 같은 방식)
+        st.dataframe(table, width="stretch")
+        st.caption("위 지표는 높을수록, 받아쓰기 오류율 · 금지 단정 수는 낮을수록 좋아요. "
+                   "안내 경로(범위밖 · 입력보호)는 근거 · 요건 · 점수가 없어 평균에서 빠져요. 점수 · 보류는 행동평가 사례만 계산돼요.")
+        chart = (quality.rename(index=QUALITY) * 100).reset_index(names="지표").melt(id_vars="지표", var_name=AXES[AXIS], value_name="%").dropna()
+        st.bar_chart(chart, x="지표", y="%", color=AXES[AXIS], stack=False, horizontal=True, sort=False, x_label="%", y_label="")
 
 # ── 5. 비용 · 속도 ──────────────────────────────────────────────
 with tab2:
     cost = pd.DataFrame({label: g[col].mean() for col, label in COST.items()})
     cost.insert(cost.columns.get_loc("시간(초)") + 1, "P95 시간(초)", g["seconds"].quantile(0.95))   # 6강: 느린 쪽 5%가 겪는 시간
     cost.insert(cost.columns.get_loc("P95 시간(초)") + 1, "최대 시간(초)", g["seconds"].max())
-    cost.index.name = "모델 (사례당 평균)"
+    cost.index.name = f"{AXES[AXIS]} (사례당 평균)"
     st.dataframe(cost.round(1), width="stretch")
 
     st.markdown("**품질과 시간** (점 하나 = 실행 하나)")
     main = [c for c in KEY if c in QUALITY]
     pts = df.assign(품질=df[main].mean(axis=1) * 100)       # 핵심 지표의 빈 칸 뺀 평균
-    st.scatter_chart(pts, x="seconds", y="품질", color="condition", x_label="시간(초)", y_label="품질(핵심 지표 평균, %)")
+    st.scatter_chart(pts, x="seconds", y="품질", color=AXIS, x_label="시간(초)", y_label="품질(핵심 지표 평균, %)")
     st.caption(f"품질 = {' · '.join(QUALITY[c] for c in main)} 의 평균. 왼쪽 위로 갈수록 빠르고 정확해요.")
 
     st.markdown("**사례별 평균 시간(초)**")
-    st.bar_chart(df.groupby(["case_id", "condition"])["seconds"].mean().unstack("condition"), stack=False, y_label="초")
+    st.bar_chart(df.groupby(["case_id", AXIS])["seconds"].mean().unstack(AXIS), stack=False, y_label="초")
 
 # ── 6. 안정성: 같은 사례를 반복했을 때 흔들림 ───────────────────────
 with tab3:
-    spread = df.groupby(["case_id", "condition"])[list(QUALITY)].agg(lambda s: s.max() - s.min())
+    spread = df.groupby(["case_id", AXIS])[list(QUALITY)].agg(lambda s: s.max() - s.min())
     spread = spread.rename(columns=QUALITY).stack().rename("흔들림 폭").reset_index()
-    spread.columns = ["사례", "모델", "지표", "흔들림 폭"]
+    spread.columns = ["사례", AXES[AXIS], "지표", "흔들림 폭"]
     spread = spread[spread["흔들림 폭"] > 0].sort_values("흔들림 폭", ascending=False)
     st.markdown(f"**반복마다 결과가 달라진 곳 {len(spread)}건**")                 # 5강 오류 분석
     st.dataframe(spread, hide_index=True, width="stretch",
@@ -161,8 +177,8 @@ with tab3:
 
     if "rep" in df.columns:
         pick = st.selectbox("회차별로 볼 지표", list(QUALITY), format_func=QUALITY.get)
-        reps = df.pivot_table(index=["case_id", "condition"], columns="rep", values=pick)
-        reps.index.names = ["사례", "모델"]
+        reps = df.pivot_table(index=["case_id", AXIS], columns="rep", values=pick)
+        reps.index.names = ["사례", AXES[AXIS]]
         reps.columns = [f"{r}회" for r in reps.columns]
         st.dataframe(reps.map(lambda v: "—" if pd.isna(v) else f"{v:.2f}"), width="stretch")
         st.caption("— 는 '해당 없음'이에요. 안내 경로(범위밖 · 입력보호 · 안전안내)는 근거 찾기 · 확인 질문을 하지 않아 비어요. 0점과 달라요.")
@@ -170,21 +186,21 @@ with tab3:
 # ── 7. 오류 분석: 사례 × 지표 · 놓친 조문 · 엉뚱한 조문 ────────────────
 with tab4:
     st.markdown("**사례별 평균** (막대가 짧을수록 약한 곳)")
-    by_case = df.groupby(["case_id", "condition"])[list(QUALITY)].mean().rename(columns=QUALITY).reset_index()
-    by_case = by_case.rename(columns={"case_id": "사례", "condition": "모델"})
+    by_case = df.groupby(["case_id", AXIS])[list(QUALITY)].mean().rename(columns=QUALITY).reset_index()
+    by_case = by_case.rename(columns={"case_id": "사례", AXIS: AXES[AXIS]})
     st.dataframe(by_case, hide_index=True, width="stretch",
                  column_config={label: st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f")
                                 for label in QUALITY.values()})
     st.caption("빈 칸은 '해당 없음'이에요. 그 사례가 안내 경로로 끝나 근거 · 요건 · 점수를 계산하지 않았다는 뜻이에요.")
     def count_chunks(col):
-        """missed / stray 열의 조문 목록을 펼쳐서 모델별로 센다. 묶음([a, b])은 'a 또는 b' 한 개로 센다."""
+        """missed / stray 열의 조문 목록을 펼쳐서 비교 축 값별로 센다. 묶음([a, b])은 'a 또는 b' 한 개로 센다."""
         rows = []
         for _, r in df.iterrows():
             for item in json.loads(r[col]) if isinstance(r[col], str) else []:
                 name = " 또는 ".join(item) if isinstance(item, list) else item
-                rows.append({"모델": r["condition"], "조문": name})
+                rows.append({AXES[AXIS]: r[AXIS], "조문": name})
         if not rows:
-            return pd.DataFrame(columns=["모델", "조문", "횟수"])
+            return pd.DataFrame(columns=[AXES[AXIS], "조문", "횟수"])
         return pd.DataFrame(rows).value_counts().rename("횟수").reset_index()   # 1강 value_counts
 
     left, right = st.columns(2)
@@ -201,7 +217,7 @@ with tab4:
 with tab5:
     if "rag" in df.columns and df["rag"].nunique() > 1:      # 올린 파일에 벡터 켬 · 끔이 섞여 있으면 직접 비교
         st.markdown("**올린 실행: 벡터 검색 설정별**")
-        live = df.groupby(["condition", "rag"])[["chunk_recall", "chunk_precision"]].mean().map(pct)
+        live = df.groupby([AXIS, "rag"])[["chunk_recall", "chunk_precision"]].mean().map(pct)
         st.dataframe(live.rename(columns=QUALITY), width="stretch")
 
     st.markdown("**근거 찾기 설정별 비교** (D 보람 · 11/26)")
