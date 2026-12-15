@@ -208,8 +208,12 @@ def run_case(case_id: str, answer_mode: str = "scripted") -> CaseWork:
 
 
 def answer_question(work: CaseWork, answer: str = None) -> CaseWork:
-    """멈춘 질문에 답을 넣고 이어서 돌린다."""
-    thread_id = work.notes["thread_id"]
+    """멈춘 질문에 답을 넣고 이어서 돌린다. 기다리는 질문이 없으면 그대로 돌려준다."""
+    if not waiting_question(work):
+        return work
+    thread_id = work.notes.get("thread_id")
     config = {"configurable": {"thread_id": thread_id}}
+    if thread_id is None or not app.get_state(config).next:
+        raise RuntimeError("이어 갈 세이브가 없어요. 파이썬이나 앱을 다시 켰다면 사례를 처음부터 다시 돌려 주세요.")
     out = app.invoke(Command(resume=answer), config)
     return out["work"]
