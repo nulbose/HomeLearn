@@ -16,20 +16,19 @@ from pathlib import Path            # 파일 경로 다루기
 
 ME = Path(__file__).resolve().parent.parent              # 이 파일의 부모의 부모 = HomeLearn 폴더 (어디서 실행해도 같음)
 REPORT_DIR = ME / "eval" / "reports"                      # 채점기와 같은 폴더 (대시보드가 여기서 읽음)
-COLS = ["run_id", "case_id", "condition", "run_mode", "answer_mode", "commit", "order", "step", "status", "model",
-        "seconds", "tokens", "llm_calls", "retries", "retry_reasons", "error"]   # CSV 칸 순서. order = 그 실행 안에서 몇 번째 단계인지
+COLS = ["run_id", "case_id", "condition", "commit", "order", "step", "status", "model",
+        "seconds", "tokens", "llm_calls", "retries", "error"]   # CSV 칸 순서. order = 그 실행 안에서 몇 번째 단계인지
+
 
 def rows_of(run_json: Path):
     """run.json 하나 → 단계마다 한 줄(dict). order 는 그 실행 안에서 몇 번째로 돈 단계인지."""
     d = json.loads(run_json.read_text(encoding="utf-8"))          # 파일을 글로 읽어 dict 로
     for i, s in enumerate(d["steps"], 1):                         # 단계 기록을 하나씩, 1부터 번호(i)를 붙여 꺼냄
         yield {"run_id": d["run_id"], "case_id": d["case_id"], "condition": d["condition"],   # 실행 정보: 모든 줄에 같은 값 (모델별 · 사례별로 묶으려고)
-               "run_mode": d.get("run_mode") or "python", "answer_mode": d.get("answer_mode") or "scripted",   # 구현 · 답 방식 (옛 기록은 python · scripted, 채점기와 같은 규칙)
-               "commit": ((d.get("code") or {}).get("commit") or "")[:7], "order": i, "step": s["step"],      # 커밋 앞 7자리 (옛 기록은 code 칸이 없어 빈 글)               
+               "commit": (d["code"]["commit"] or "")[:7], "order": i, "step": s["step"],      # 커밋 앞 7자리, 비어 있으면 빈 글
                "status": s["status"], "model": s.get("model") or "",                         # 코드만 쓰는 단계는 모델이 null → 빈 글
                "seconds": s.get("seconds"), "tokens": s.get("tokens"),                       # .get: 칸이 없어도 오류 없이 None
                "llm_calls": s.get("llm_calls"), "retries": s.get("retries"),
-               "retry_reasons": json.dumps(s.get("retry_reasons") or [], ensure_ascii=False),   # 다시 물은 이유 목록 → 글자로 (옛 기록은 "[]")
                "error": (s.get("error") or "")[:200]}          # 오류 글은 앞 200자만
         # yield: 한 줄씩 차례로 내보냄. 리스트에 append 하고 마지막에 return 하는 것과 결과가 같음
 
