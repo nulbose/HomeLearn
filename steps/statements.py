@@ -22,7 +22,7 @@
 
 from typing import Literal, Optional  # 타입 표시용
 
-from pydantic import BaseModel  # 모델 답의 모양 검사용
+from pydantic import BaseModel, field_validator  # 모델 답의 모양 검사용
 
 from common.schemas import CaseWork, Statement  # 팀 공통 스키마
 from steps.triage import fill, llm_json, materials_block, parties_text  # C 공통 도우미 (triage.py 아래쪽)
@@ -32,11 +32,26 @@ PROMPT_VERSION = "statements_v1_1"  # 프롬프트 버전 (결과 notes 에 기�
 
 class _Item(BaseModel):  # 모델이 주는 문장 하나의 모양
     source_id: str  # 어느 자료에서 나왔나 ("TEXT-01" · "AUDIO-01" · "IMG-01")
-    quote: str = ""  # 글 자료면 원문에서 그대로 복사한 부분 (한 글자도 바꾸지 않음)
+    quote: Optional[str] = ""  # 글 자료면 원문에서 그대로 복사한 부분 (한 글자도 바꾸지 않음)
     utterance: Optional[int] = None  # 음성 자료면 토막 번호 (프롬프트의 [U번호])
     text: str  # 정리한 문장
     kind: Literal["관찰", "주장", "감정", "추정"]  # 문장 종류
     speaker: Optional[str] = None  # 말한 사람 party_id (모델 제안 - 코드가 다시 확인함)
+
+    # 음성 · 사진 문장에서 모델이 quote 를 null 로, utterance 를 "U3" 처럼 쓰는 일이 잦다.
+    # 이것만으로 형식 오류가 나서 매번 한 번 더 묻게 되므로, 뜻이 분명한 모양은 코드가 받아 준다.
+    @field_validator("quote", mode="before")
+    @classmethod
+    def _quote_none(cls, value):
+        return "" if value is None else value  # null → 빈 글
+
+    @field_validator("utterance", mode="before")
+    @classmethod
+    def _utterance_number(cls, value):
+        if isinstance(value, str):  # "U3" · "3" → 3, 숫자가 아니면 None
+            digits = value.strip().lstrip("Uu")
+            return int(digits) if digits.isdigit() else None
+        return value
 
 
 class _Answer(BaseModel):
