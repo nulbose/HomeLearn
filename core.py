@@ -85,6 +85,7 @@ class _ModelsUsed(threading.local):
 
 USAGE = _Usage()
 MODELS_USED = _ModelsUsed()
+RETRY_REASONS = _ModelsUsed()                                    # 다시 물은 이유 목록 (12/15, 단계 기록에 남김)
 
 # 분석 모델 선택 (Claude · Qwen 비교용). 자료 읽기는 언제나 Claude, 분석 4단계만 바꾼다
 ANALYSIS_LLM = os.environ.get("HOMELEARN_ANALYSIS_LLM", "claude")   # "claude" 또는 "qwen"
@@ -166,6 +167,7 @@ def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: i
     for attempt in range(3):
         if attempt:
             USAGE["retries"] += 1
+            RETRY_REASONS.append(err[:120].replace("\n", " "))        
         if qwen:
             text, n_in, n_out, cut = _qwen_generate(system, msgs, max_tokens)
         else:
@@ -266,6 +268,7 @@ def safe_step(step, work: CaseWork) -> CaseWork:
         show(name, None) # 시작 알림
     calls0, tokens0, retries0 = USAGE["llm_calls"], USAGE["tokens"], USAGE["retries"]
     in0, out0, used0 = USAGE["input_tokens"], USAGE["output_tokens"], len(MODELS_USED)
+    why0 = len(RETRY_REASONS)
     try:
         work = step(work)
         status, error = "성공", None
@@ -283,6 +286,7 @@ def safe_step(step, work: CaseWork) -> CaseWork:
                      "llm_calls": USAGE["llm_calls"] - calls0, "tokens": USAGE["tokens"] - tokens0,
                      "input_tokens": USAGE["input_tokens"] - in0, "output_tokens": USAGE["output_tokens"] - out0,
                      "retries": USAGE["retries"] - retries0,
+                     "retry_reasons": RETRY_REASONS[why0:],
                      "seconds": round(time.time() - t0, 1), "error": error})
     return work
 
