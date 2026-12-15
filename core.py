@@ -54,6 +54,7 @@ NOTEBOOK = "HomeLearn"
 MODEL = "claude-sonnet-5-5"                       # 팀에서 정하기 전까지 쓰는 임시 기본값
 EFFORT = "medium"                                 # 생각 깊이. low, medium, high(API 기본), xhigh, max 중 하나
 THINK_ROOM = 8000                                 # max_tokens 안에 생각과 답이 같이 들어가서 생각할 몫을 따로 더해 준다
+RETRY_REASON_MAX = 300                            # 다시 묻는 이유를 남길 최대 글자 수
 RUN_INFO = {                                      # run.json 에 그대로 들어간다
     "models": {"llm": MODEL},
     "model_settings": {"sdk": "anthropic 2.x (temperature 없음)", "effort": EFFORT, "think_room": THINK_ROOM},
@@ -167,7 +168,7 @@ def call_llm(prompt: str, model: str = MODEL, *, system: str = "", max_tokens: i
     for attempt in range(3):
         if attempt:
             USAGE["retries"] += 1
-            RETRY_REASONS.append(err[:120].replace("\n", " "))        
+            RETRY_REASONS.append(err[:RETRY_REASON_MAX].replace("\n", " "))        
         if qwen:
             text, n_in, n_out, cut = _qwen_generate(system, msgs, max_tokens)
         else:
