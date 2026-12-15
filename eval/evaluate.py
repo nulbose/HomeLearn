@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 from common.schemas import CaseResult, LABEL_TO_ROUTE, SECTION_KEYS     # 1-2. 공통 규격 (읽기만)
 from steps.validate import check_result                                 # 1-3. D 검증 (결과에 저장 안 되므로 다시 계산)
 
-EVAL_VERSION = "v0.2"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv) · 11/25: 실행별 csv 에 rag(벡터 검색 켬/끔) 칸 · 11/26: commit · fallback · quant · gpu 칸
+EVAL_VERSION = "v0.3"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv) · 11/25: 실행별 csv 에 rag(벡터 검색 켬/끔) 칸 · 11/26: commit · fallback · quant · gpu 칸 · 12/15: run_mode · answer_mode 거르기 · 칸 (시은)
 RUNS_DIR = ROOT / "runs"
 GOLD_DIR = ROOT / "common" / "gold"
 EXPECTED_FILE = ROOT / "eval" / "expected_chunks.json"
@@ -53,11 +53,12 @@ def read_runs(runs_dir=RUNS_DIR) -> list[dict]:
         stamp = d.name.split("_", 1)[0]                                  # "20261113-145107"
         out.append({"dir": d, "stamp": stamp, "case_id": result.get("case_id") or run.get("case_id"),
                     "member": run.get("member") or result.get("member"), "result": result, "run": run,
-                    "condition": run.get("condition") or "A"})          # 2-1-1. 구성 이름 (옛 기록에 없으면 "A")
+                    "condition": run.get("condition") or "A", "run_mode": run.get("run_mode") or "python", "answer_mode": run.get("answer_mode") or "scripted"})          # 2-1-1. 구성 이름 (옛 기록에 없으면 "A")
     return out
 
-def pick_recent(runs, since=None, until=None, member=None, condition=None, repeat=1) -> dict:
-    """2-2. 사례마다 최근 실행 repeat 개 (최신이 앞). since 이후 · until 이전 · member · condition 으로 거름."""
+def pick_recent(runs, since=None, until=None, member=None, condition=None, repeat=1,
+                run_mode=None, answer_mode=None) -> dict:
+    """2-2. 사례마다 최근 실행 repeat 개 (최신이 앞). since 이후 · until 이전 · member · condition · run_mode · answer_mode 로 거름."""
     by_case = {}
     for r in runs:
         if since and r["stamp"] < since:
@@ -68,13 +69,19 @@ def pick_recent(runs, since=None, until=None, member=None, condition=None, repea
             continue
         if condition and r["condition"] != condition:                    # 2-2-1. 구성 거르기 (v0.2)
             continue
+        if run_mode and r["run_mode"] != run_mode:                       # 2-2-2. 구현 거르기 (v0.3)
+            continue
+        if answer_mode and r["answer_mode"] != answer_mode:              # 2-2-3. 답 방식 거르기 (v0.3)
+            continue
         by_case.setdefault(r["case_id"], []).append(r)
     return {cid: sorted(rs, key=lambda r: r["dir"].name, reverse=True)[:max(1, repeat)]
             for cid, rs in by_case.items()}
 
-def pick_latest(runs, since=None, until=None, member=None, condition=None) -> dict:
+def pick_latest(runs, since=None, until=None, member=None, condition=None,
+                run_mode=None, answer_mode=None) -> dict:
     """2-3. 사례마다 가장 최근 실행 하나 (v0.1 과 같은 모양 — 사례 → 실행 하나)."""
-    return {cid: rs[0] for cid, rs in pick_recent(runs, since, until, member, condition, 1).items()}
+    return {cid: rs[0] for cid, rs in pick_recent(runs, since, until, member, condition, 1,
+                                                  run_mode=run_mode, answer_mode=answer_mode).items()}
 
 
 # %% 3. 정답 읽기 (common/gold 먼저, 없으면 eval/expected_chunks.json)
@@ -397,6 +404,8 @@ def score_case(r: dict, ans: dict) -> dict:
         **run_info(run),                                                 # commit · fallback · quant · gpu (11/26)
         "model_llm": (run.get("models") or {}).get("analysis") or (run.get("models") or {}).get("llm"),   # 옛 기록은 models.llm
         "condition": r.get("condition") or run.get("condition") or "A", "stamp": r.get("stamp"),
+        "run_mode": r.get("run_mode"),
+        "answer_mode": r.get("answer_mode"),
         "n_runs": 1, "run_ids": [r["dir"].name], "worst": {},
         "versions": (run.get("schema_version") or res.get("schema_version"), run.get("common_version")),
     }
@@ -494,12 +503,14 @@ def merge_case(run_rows: list[dict]) -> dict:
     return row
 
 def evaluate(runs_dir=RUNS_DIR, since=None, until=None, member=None, split="dev",
-             expected_path=EXPECTED_FILE, gold_dir=GOLD_DIR, condition=None, repeat=1, cases=None) -> dict:
+             expected_path=EXPECTED_FILE, gold_dir=GOLD_DIR, condition=None, repeat=1, cases=None,
+             run_mode=None, answer_mode=None) -> dict:
     """8-2. 고른 실행을 모두 채점. split: train | dev | test | all ('excluded' 는 언제나 뺌).
     split 은 정답표(common/gold)의 split 칸을 먼저 따름 — 11/17 시은: PARK·NOISE=train, ELEV·HALL=dev, SMOKE=test.
     v0.2: condition = 이 구성의 실행만 · repeat = 사례마다 최근 N회 (평균과 가장 나쁜 값) · cases = 이 사례들만."""
     expected = load_expected(expected_path)
-    picked = pick_recent(read_runs(runs_dir), since, until, member, condition, repeat)
+    picked = pick_recent(read_runs(runs_dir), since, until, member, condition, repeat,
+                         run_mode=run_mode, answer_mode=answer_mode)
     rows, run_rows, skipped, short = [], [], [], []
     for cid in sorted(picked):
         if cases is not None and cid not in cases:
@@ -532,7 +543,9 @@ def evaluate(runs_dir=RUNS_DIR, since=None, until=None, member=None, split="dev"
     versions = sorted({r["versions"] for r in all_runs}, key=str)
     stamps = sorted(r["stamp"] for r in all_runs if r.get("stamp"))
     return {"rows": rows, "run_rows": run_rows, "summary": summary, "summary_worst": worst,
-            "skipped": skipped, "split": split, "condition": condition, "repeat": repeat, "short": short,
+            "skipped": skipped, "split": split, "condition": condition,
+            "run_mode": run_mode, "answer_mode": answer_mode,
+            "repeat": repeat, "short": short,
             "expected_version": expected.get("_version"), "versions": versions,
             "models": sorted({r["model_llm"] for r in all_runs if r.get("model_llm")}),
             "step_models": merged_step_models(all_runs),
@@ -608,6 +621,8 @@ def condition_lines(ev: dict) -> list[str]:
     return ["## 평가 조건", "",
             "| 항목 | 값 |", "|---|---|",
             f"| 구성 (condition) | {ev.get('condition') or '전체 (거르지 않음)'} |",
+            f"| 구현 (run_mode) | {ev.get('run_mode') or '전체 (거르지 않음)'} |",
+            f"| 답 (answer_mode) | {ev.get('answer_mode') or '전체 (거르지 않음)'} |",
             f"| 반복 횟수 | 사례마다 최근 {ev.get('repeat', 1)}회 |",
             f"| 모델 (run.json models.llm) | {', '.join(ev.get('models') or []) or NA} |",
             f"| 실행 시각 범위 | {f'{rng[0]} ~ {rng[1]}' if rng else NA} |",
@@ -631,6 +646,8 @@ def report_md(ev: dict) -> str:
     """9-1. 보고서 md: 버전 경고 → 전체 요약 → 사례별 표 → 놓친 조문 → 엉뚱한 카드."""
     now = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
     title = f" · 구성 {ev['condition']}" if ev.get("condition") else ""
+    title += f" · 구현 {ev['run_mode']}" if ev.get("run_mode") else ""
+    title += f" · 답 {ev['answer_mode']}" if ev.get("answer_mode") else ""
     out = [f"# 채점 보고서 ({EVAL_VERSION}){title} — {now}", "", f"> {answer_notice(ev)}", ""]
     out += condition_lines(ev)
     if ev["warning"]:
@@ -677,7 +694,7 @@ CSV_KEYS = ["case_id", "split", "condition", "n_runs", "run_id", "status", "rout
 #        11/26 시은 님 요청 (값은 run.json, 옛 실행처럼 없으면 빈칸):
 #        commit = 돌린 코드 커밋 40자리 (code.commit) · fallback = 임시버전으로 돈 단계 목록 (없으면 "[]")
 #        quant = Qwen 4비트 여부 (qwen.load_in_4bit) · gpu = Qwen GPU (qwen.gpu) — Claude 실행이면 둘 다 빈칸
-RUN_CSV_KEYS = ["case_id", "rep", "run_id", "stamp", "split", "condition", "model_analysis", "model_extract", "rag",
+RUN_CSV_KEYS = ["case_id", "rep", "run_id", "stamp", "split", "condition", "run_mode", "answer_mode", "model_analysis", "model_extract", "rag",
                 "commit", "fallback", "quant", "gpu"] + \
                [k for k in CSV_KEYS if k not in ("case_id", "split", "condition", "n_runs", "run_id")]
 
@@ -700,6 +717,8 @@ def save_report(ev: dict, report_dir=REPORT_DIR) -> tuple[Path, Path]:
     report_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%y%m%d_%H%M")
     tag = f"_{ev['condition']}" if ev.get("condition") else ""
+    tag += f"_{ev['run_mode']}" if ev.get("run_mode") else ""
+    tag += f"_{ev['answer_mode']}" if ev.get("answer_mode") else ""
     md, cs = report_dir / f"{stamp}{tag}_report.md", report_dir / f"{stamp}{tag}_scores.csv"
     md.write_text(report_md(ev), encoding="utf-8")
     with cs.open("w", encoding="utf-8-sig", newline="") as f:              # 엑셀에서 한글 깨지지 않게 BOM
@@ -815,6 +834,8 @@ def main(argv=None):
                     help="train = 고칠 때 보는 묶음(PARK·NOISE) · dev = 고친 뒤 확인(ELEV·HALL) · test = 마지막 한 번(SMOKE). 기본 dev")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="두 시점 · 두 폴더 비교")
     ap.add_argument("--condition", help="이 구성의 실행만 (run.json condition, 예: claude · qwen · mixed). 기록이 없으면 'A'")
+    ap.add_argument("--run-mode", choices=["python", "py_fixed", "graph_fixed"], help="이 구현의 실행만 (run.json run_mode). 기록이 없는 옛 실행은 python. 안 주면 거르지 않음")
+    ap.add_argument("--answer-mode", choices=["scripted", "human"], help="이 답 방식의 실행만 (run.json answer_mode). 기록이 없으면 scripted. 안 주면 거르지 않음")
     ap.add_argument("--repeat", type=int, default=1, help="사례마다 최근 N회를 채점해 평균과 가장 나쁜 값 (기본 1)")
     ap.add_argument("--compare-conditions", nargs="+", metavar="구성", help="2~3개 구성을 나란히 (예: claude qwen)")
     ap.add_argument("--no-save", action="store_true", help="보고서 파일을 만들지 않음")
@@ -833,10 +854,10 @@ def main(argv=None):
             print(f"\n보고서: {save_compare(cc)}")
         return cc
     ev = evaluate(args.runs_dir, since=args.since, member=args.member, split=args.split,
-                  condition=args.condition, repeat=args.repeat)
+                  condition=args.condition, repeat=args.repeat, run_mode=args.run_mode, answer_mode=args.answer_mode)
     if ev["warning"]:
         print(f"⚠ 버전이 섞였어요: {ev['versions']}")
-    print(f"{answer_notice(ev)}\n묶음 {ev['split']} · 구성 {ev['condition'] or '전체'} · 반복 {ev['repeat']}회 · 사례 {len(ev['rows'])}개")
+    print(f"{answer_notice(ev)}\n묶음 {ev['split']} · 구성 {ev['condition'] or '전체'} · 구현 {ev['run_mode'] or '전체'} · 답 {ev['answer_mode'] or '전체'} · 반복 {ev['repeat']}회 · 사례 {len(ev['rows'])}개")
     if ev["short"]:
         print("실행이 모자란 사례: " + ", ".join(ev["short"]))
     print()

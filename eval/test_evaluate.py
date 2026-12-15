@@ -215,6 +215,16 @@ with tempfile.TemporaryDirectory() as tmp:
     check("v0.2-2 --condition qwen → qwen 실행만 (더 최신인 claude 는 안 고름)", ["20261123-100000_PARK-01"],
           [r["run_id"] for r in q["rows"]])
     check("v0.2-2 qwen 재현율 0.5", 0.5, q["rows"][0]["chunk_recall"])
+        # v0.3 (12/15 시은): run_mode · answer_mode — 옛 기록 기본값 · 거르기
+        # v0.3 (12/15 시은): run_mode · answer_mode — 옛 기록 기본값 · 거르기
+    check("v0.3-1 run_mode · answer_mode 없는 옛 기록은 python · scripted 로 읽음", [("python", "scripted")],
+          [(r["run_mode"], r["answer_mode"]) for r in E.read_runs(one)])
+    modes = t / "modes"
+    fake_run2(modes, "20261215-100000_PARK-01", result(case_id="PARK-01", evidence_cards=HALF), more={"run_mode": "py_fixed"})
+    fake_run2(modes, "20261215-110000_PARK-01", result(case_id="PARK-01", evidence_cards=BOTH), more={"run_mode": "graph_fixed"})
+    pm = E.evaluate(modes, split="train", run_mode="py_fixed")
+    check("v0.3-2 --run-mode py_fixed → py_fixed 실행만 (더 최신인 graph_fixed 는 안 고름)", ["20261215-100000_PARK-01"],
+          [r["run_id"] for r in pm["rows"]])
 
     # 3. 같은 사례 3회 (재현율 1.0 · 0.5 · 1.0) → --repeat 3 → 평균 0.833 · 가장 나쁨 0.5
     # 6. 같은 실행들의 토큰 100 · 300 · 200 → 낮을수록 좋은 지표라 '가장 나쁜 값'은 최댓값 300
@@ -287,7 +297,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 보고서: 평가 조건 칸 · 파일 이름에 구성 이름
     md, _ = E.save_report(r3, t / "reports")
     check("v0.2 보고서 맨 위 평가 조건 칸", True, all(s in md.read_text(encoding="utf-8") for s in
-          ("## 평가 조건", "| 구성 (condition) | claude |", "| 반복 횟수 | 사례마다 최근 3회 |", "test-model", "v0.2")))
+          ("## 평가 조건", "| 구성 (condition) | claude |", "| 반복 횟수 | 사례마다 최근 3회 |", "test-model", E.EVAL_VERSION)))
     check("v0.2 보고서 파일 이름에 구성", True, md.name.endswith("_claude_report.md"))
     # 실행마다 한 줄 csv (11/24 시은 님 요청)
     import csv as _csv2
@@ -320,7 +330,7 @@ with tempfile.TemporaryDirectory() as tmp:
     lines4 = {x["run_id"][-10:-8]: x for x in _csv2.DictReader((t / "info_runs.csv").open(encoding="utf-8-sig"))}
     pick4 = lambda x: (x["commit"], x["fallback"], x["quant"], x["gpu"])
     check("실행별 csv: 칸 순서 rag 뒤에 commit · fallback · quant · gpu", ["rag", "commit", "fallback", "quant", "gpu"],
-          E.RUN_CSV_KEYS[8:13])
+          E.RUN_CSV_KEYS[E.RUN_CSV_KEYS.index("rag"):E.RUN_CSV_KEYS.index("rag") + 5])
     check("실행별 csv 4칸: Claude 실행 (qwen 없음)", (SHA, "[]", "", ""), pick4(lines4["00"]))
     check("실행별 csv 4칸: Qwen 서버 실행 (gpu 있음 · 4비트 없음)", (SHA, '["step_events", "증거 정리"]', "", "NVIDIA L4"),
           pick4(lines4["01"]))
