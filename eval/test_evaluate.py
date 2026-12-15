@@ -287,7 +287,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 보고서: 평가 조건 칸 · 파일 이름에 구성 이름
     md, _ = E.save_report(r3, t / "reports")
     check("v0.2 보고서 맨 위 평가 조건 칸", True, all(s in md.read_text(encoding="utf-8") for s in
-          ("## 평가 조건", "| 구성 (condition) | claude |", "| 반복 횟수 | 사례마다 최근 3회 |", "test-model", "v0.2")))
+          ("## 평가 조건", "| 구성 (condition) | claude |", "| 반복 횟수 | 사례마다 최근 3회 |", "test-model", E.EVAL_VERSION)))
     check("v0.2 보고서 파일 이름에 구성", True, md.name.endswith("_claude_report.md"))
     # 실행마다 한 줄 csv (11/24 시은 님 요청)
     import csv as _csv2
@@ -320,7 +320,7 @@ with tempfile.TemporaryDirectory() as tmp:
     lines4 = {x["run_id"][-10:-8]: x for x in _csv2.DictReader((t / "info_runs.csv").open(encoding="utf-8-sig"))}
     pick4 = lambda x: (x["commit"], x["fallback"], x["quant"], x["gpu"])
     check("실행별 csv: 칸 순서 rag 뒤에 commit · fallback · quant · gpu", ["rag", "commit", "fallback", "quant", "gpu"],
-          E.RUN_CSV_KEYS[8:13])
+          E.RUN_CSV_KEYS[E.RUN_CSV_KEYS.index("rag"):E.RUN_CSV_KEYS.index("rag") + 5])
     check("실행별 csv 4칸: Claude 실행 (qwen 없음)", (SHA, "[]", "", ""), pick4(lines4["00"]))
     check("실행별 csv 4칸: Qwen 서버 실행 (gpu 있음 · 4비트 없음)", (SHA, '["step_events", "증거 정리"]', "", "NVIDIA L4"),
           pick4(lines4["01"]))
