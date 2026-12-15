@@ -215,6 +215,16 @@ with tempfile.TemporaryDirectory() as tmp:
     check("v0.2-2 --condition qwen → qwen 실행만 (더 최신인 claude 는 안 고름)", ["20261123-100000_PARK-01"],
           [r["run_id"] for r in q["rows"]])
     check("v0.2-2 qwen 재현율 0.5", 0.5, q["rows"][0]["chunk_recall"])
+        # v0.3 (12/15 시은): run_mode · answer_mode — 옛 기록 기본값 · 거르기
+        # v0.3 (12/15 시은): run_mode · answer_mode — 옛 기록 기본값 · 거르기
+    check("v0.3-1 run_mode · answer_mode 없는 옛 기록은 python · scripted 로 읽음", [("python", "scripted")],
+          [(r["run_mode"], r["answer_mode"]) for r in E.read_runs(one)])
+    modes = t / "modes"
+    fake_run2(modes, "20261215-100000_PARK-01", result(case_id="PARK-01", evidence_cards=HALF), more={"run_mode": "py_fixed"})
+    fake_run2(modes, "20261215-110000_PARK-01", result(case_id="PARK-01", evidence_cards=BOTH), more={"run_mode": "graph_fixed"})
+    pm = E.evaluate(modes, split="train", run_mode="py_fixed")
+    check("v0.3-2 --run-mode py_fixed → py_fixed 실행만 (더 최신인 graph_fixed 는 안 고름)", ["20261215-100000_PARK-01"],
+          [r["run_id"] for r in pm["rows"]])
 
     # 3. 같은 사례 3회 (재현율 1.0 · 0.5 · 1.0) → --repeat 3 → 평균 0.833 · 가장 나쁨 0.5
     # 6. 같은 실행들의 토큰 100 · 300 · 200 → 낮을수록 좋은 지표라 '가장 나쁜 값'은 최댓값 300
