@@ -16,11 +16,23 @@ if str(ME) not in sys.path:
 import graph
 import run
 import core
+from steps import evidence
 
 CASES = ["PARK-01", "HALL-01", "PARK-02", "NOISE-02", "PARK-04", "ELEV-04", "PARK-05", "ELEV-05"]
 REPS = 3
 RUNNERS = {"py_fixed": run.run_case, "graph_fixed": graph.run_case}
 OUT_DIR = ME / "runs" / "_compare"
+
+def check_dense() -> str:
+    """돌리기 전에 근거 찾기가 실제로 쓸 벡터 검색 방식을 확인한다"""
+    mode = evidence._dense_mode()
+    if mode != "chroma":
+        return mode
+    col = evidence._chroma_collection(list(core.LAW_CHUNKS.values()))
+    if col is None:
+        return "chroma 안 됨"
+    return "chroma"
+
 
 def saved_dirs(case_id: str) -> set:
     """runs/ 에서 이 사례로 저장된 폴더 이름 모음"""
@@ -50,12 +62,17 @@ def run_one(run_mode: str, runner, case_id: str, rep: int) -> dict:
         row["errors"] = len(work.result.errors)
     return row
 
-COLS = ["case_id", "rep", "run_mode", "status", "route", "question_round", "qa",
+
+COLS = ["case_id", "rep", "run_mode", "dense", "status", "route", "question_round", "qa",
         "steps", "tokens", "seconds", "errors", "run_id"]
 
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    dense = check_dense()
+    print("벡터 검색:", dense)
+    if dense != "chroma":
+        print("⚠ chroma 가 아니에요. 조문 점수는 chroma 실험과 비교하면 안 돼요")
     condition = "qwen" if core.analysis_llm() == "qwen" else "claude"
     out = OUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_{condition}.csv"
     total = REPS * len(CASES) * len(RUNNERS)
@@ -68,6 +85,7 @@ def main():
                 for run_mode, runner in RUNNERS.items():                               # (다) 가장 안쪽: 구조 이름과 실행 함수
                     n += 1
                     row = run_one(run_mode, runner, case_id, rep)
+                    row["dense"] = dense
                     writer.writerow(row)
                     f.flush()
                     print(f"[{n}/{total}] {rep}회 {case_id} {run_mode}: {row.get('status')} {row.get('route')} 질문 {row.get('question_round')}")
