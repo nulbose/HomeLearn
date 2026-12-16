@@ -337,6 +337,9 @@ def save_run(work: CaseWork) -> Path:
         **run_condition(),
         "code": code_info(),
         "rag": {"dense": dense_mode()},
+        "prompts": work.notes.get("prompts", {}),      # 단계마다 쌓인 프롬프트 버전 (RUN_INFO 의 빈 값을 덮어씀)
+        "answer_mode": work.answer_mode,                # scripted · human
+        "run_mode": work.notes.get("run_mode"),         # py_fixed · graph_fixed (실행한 쪽이 적음)
         "fallback": work.notes.get("임시버전", []),
         "cache": work.notes.get("cache", {}),
         "steps": work.log,
