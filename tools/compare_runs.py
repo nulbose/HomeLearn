@@ -20,6 +20,7 @@ from steps import evidence
 
 CASES = ["PARK-01", "HALL-01", "PARK-02", "NOISE-02", "PARK-04", "ELEV-04", "PARK-05", "ELEV-05"]
 REPS = 3
+MODELS = ["claude", "qwen"]
 RUNNERS = {"py_fixed": run.run_case, "graph_fixed": graph.run_case}
 OUT_DIR = ME / "runs" / "_compare"
 
@@ -32,6 +33,15 @@ def check_dense() -> str:
     if col is None:
         return "chroma 안 됨"
     return "chroma"
+
+
+def prepare_qwen():
+    """목록에 qwen 이 있으면 반복문 전에 Qwen 을 GPU 에 한 번 올려 둔다"""
+    if "qwen" not in MODELS or core.QWEN_SERVER_URL:
+        return
+    import qwen_local
+    qwen_local.load()
+    print("Qwen 올림:", qwen_local.gpu())
 
 
 def saved_dirs(case_id: str) -> set:
@@ -63,7 +73,7 @@ def run_one(run_mode: str, runner, case_id: str, rep: int) -> dict:
     return row
 
 
-COLS = ["case_id", "rep", "run_mode", "dense", "status", "route", "question_round", "qa",
+COLS = ["case_id", "rep", "model", "run_mode", "dense", "status", "route", "question_round", "qa",
         "steps", "tokens", "seconds", "errors", "run_id"]
 
 
@@ -73,22 +83,25 @@ def main():
     print("벡터 검색:", dense)
     if dense != "chroma":
         print("⚠ chroma 가 아니에요. 조문 점수는 chroma 실험과 비교하면 안 돼요")
-    condition = "qwen" if core.analysis_llm() == "qwen" else "claude"
-    out = OUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_{condition}.csv"
-    total = REPS * len(CASES) * len(RUNNERS)
+    out = OUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_{'-'.join(MODELS)}.csv"
+    total = REPS * len(CASES) * len(MODELS) * len(RUNNERS)
     n = 0
+    prepare_qwen()
     with open(out, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=COLS)
         writer.writeheader()
-        for rep in range(1, REPS + 1):                                       # (가) 가장 바깥: 반복 번호 1, 2, 3
-            for case_id in CASES:                                   # (나) 가운데: 사례
-                for run_mode, runner in RUNNERS.items():                               # (다) 가장 안쪽: 구조 이름과 실행 함수
-                    n += 1
-                    row = run_one(run_mode, runner, case_id, rep)
-                    row["dense"] = dense
-                    writer.writerow(row)
-                    f.flush()
-                    print(f"[{n}/{total}] {rep}회 {case_id} {run_mode}: {row.get('status')} {row.get('route')} 질문 {row.get('question_round')}")
+        for rep in range(1, REPS + 1):
+            for case_id in CASES:
+                for model in MODELS:
+                    core.set_analysis_llm(model)
+                    for run_mode, runner in RUNNERS.items():
+                        n += 1
+                        row = run_one(run_mode, runner, case_id, rep)
+                        row["model"] = model
+                        row["dense"] = dense
+                        writer.writerow(row)
+                        f.flush()
+                        print(f"[{n}/{total}] {rep}회 {case_id} {model} {run_mode}: {row.get('status')} {row.get('route')} 질문 {row.get('question_round')}")
     print("저장:", out)
 
 
