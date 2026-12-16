@@ -49,6 +49,12 @@ def dense_mode() -> str:
 for sub in ["common/cases", "common/gold", "common/laws", "common/tables", "my_cases", "prompts", "runs"]:
     (ME / sub).mkdir(parents=True, exist_ok=True)
 
+SWITCHES = {}
+
+def register_switch(name: str, value):
+    """실험 스위치 값을 SWITCHES 에 넣는다. save_run 이 run.json 의 switches 칸에 적는다"""
+    SWITCHES[name] = value
+
 # 실행 기록
 NOTEBOOK = "HomeLearn"
 MODEL = "claude-sonnet-5-5"                       # 팀에서 정하기 전까지 쓰는 임시 기본값
@@ -337,6 +343,7 @@ def save_run(work: CaseWork) -> Path:
         **run_condition(),
         "code": code_info(),
         "rag": {"dense": dense_mode()},
+        "switches": dict(SWITCHES),
         "prompts": work.notes.get("prompts", {}),      # 단계마다 쌓인 프롬프트 버전 (RUN_INFO 의 빈 값을 덮어씀)
         "answer_mode": work.answer_mode,                # scripted · human
         "run_mode": work.notes.get("run_mode"),         # py_fixed · graph_fixed (실행한 쪽이 적음)
