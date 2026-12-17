@@ -61,6 +61,8 @@ from steps.triage import find_injection, fill, llm_json, parties_text  # C 공�
 
 ASK_MODE = os.environ.get("HOMELEARN_ASK_MODE", "table")  # "table" (질문 표) 또는 "llm" (모델이 질문 작성, human 에서만)
 EVAL_AI = os.environ.get("HOMELEARN_ASK_EVAL_AI", "") == "1"  # 1 이면 평가 실행(scripted)에서도 AI 질문 ① (실험용 · 기본은 꺼짐)
+core.register_switch("ask_mode", ASK_MODE)  # run.json switches 칸에 기록 (2차에서 켜고 끈 실행 구분용)
+core.register_switch("ask_eval_ai", EVAL_AI)
 PROMPT_VERSION = "ask_v6"  # 질문 프롬프트 버전 (llm 모드로 쓴 경우만 notes 에 기록)
 MAX_QUESTION_CHARS = 120  # 모델이 쓴 질문이 이보다 길면 쓰지 않는다
 MAX_CANDIDATES = 6  # 모델에게 보여 줄 빈칸 후보 수 (순위 높은 것부터)
