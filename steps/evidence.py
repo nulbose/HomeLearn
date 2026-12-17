@@ -11,7 +11,8 @@ v0.5 (12/17, RAG 1차 채택안 · 보람): 실험 사본(eval/experiments/evide
   거르기(약한 카드 보류 · 같은 조문 한 장 · 판례 조건) · 메타데이터(요건표 연결 밖 낮추기 · 정의 조문 연결 빼기 · '안 되는 법' A·C·F)
   · 결합 비율(점수 가중합 0.85) · 낱말 표 어간 · 재정렬(Re-ranking) 30% · Top-k 자동 조정 · 조건부 필터
   끄기: 환경 변수 HOMELEARN_RAG=v0.4 → v0.4-1 과 똑같이 돎 (2-18). 값 하나씩도 이 파일 상수로 켜고 끔
-  기록: core.register_switch 로 run.json switches 칸에 설정 · 실제로 쓴 벡터 방식 · 재정렬을 썼는지 남김 (6절 끝)
+  기록: 설정 값은 core.register_switch 로 run.json switches 칸에 (실행마다 같음)
+        실제로 쓴 것(dense_used · fusion · rerank_used)은 실행마다 새로 work.notes["rag"] 에 (12/17 시은 지적: switches 는 안 비워짐)
 """
 
 # %% 1. 불러오기
@@ -544,7 +545,7 @@ def _supports(e, c) -> str:
     return f"{e.event_id}: {summary} → {c.get('title', '')}({c.get('section', '')}) 검토"   # 사건 번호: 요약 → 조문 제목(조 번호) 검토
 
 # %% 5-1. v0.5 보조 함수 (2-17 설정에서 씀)
-_USED = {"dense": None, "fusion": None, "rerank": None}   # 실제로 쓴 것 (run.json 기록용)
+_USED = {"dense": None, "fusion": None, "rerank": None}   # 이번 실행에서 실제로 쓴 것 → work.notes["rag"] (6절 끝)
 
 def _minmax(v: list) -> list:
     """점수들을 0~1 로 맞춤 (가장 낮은 것 0 · 가장 높은 것 1). 모두 같으면 0."""
@@ -644,8 +645,12 @@ def _article_key(cid: str) -> str:
     parts = cid.split("-")
     return "-".join(parts[:3] if cid.startswith("규약-") else parts[:2])
 
-def _register_switches():
-    """run.json switches 칸에 근거 찾기 설정 · 실제로 쓴 것을 남김 (core.register_switch, 시은 PR 63)."""
+def _record(work: CaseWork):
+    """기록 두 가지
+    1) 설정 값 → core.register_switch → run.json switches (실행마다 같은 값이라 섞이지 않음, 시은 PR 63)
+    2) 실제로 쓴 것 → work.notes["rag"] (실행마다 새로 · 근거 찾기까지 안 간 실행에는 안 생김)
+       이름은 dense_used · fusion · rerank_used — run.json rag 칸의 dense(설정한 방식)를 덮지 않게 (시은 12/17)"""
+    work.notes["rag"] = {"dense_used": _USED["dense"], "fusion": _USED["fusion"], "rerank_used": bool(_USED["rerank"])}
     reg = getattr(core, "register_switch", None)
     if reg is None:
         return
@@ -653,8 +658,7 @@ def _register_switches():
                  ("rag_hold_ratio", HOLD_RATIO), ("rag_same_article_max", SAME_ARTICLE_MAX), ("rag_prec_cond", PREC_COND),
                  ("rag_req_link_demote", REQ_LINK_DEMOTE), ("rag_rules", "".join(n for n, on in (("A", RULE_A), ("C", RULE_C), ("F", RULE_F)) if on)),
                  ("rag_cc_alpha", CC_ALPHA), ("rag_expand_stem", EXPAND_STEM_ALL), ("rag_rerank_n", RERANK_N),
-                 ("rag_rerank_mix", RERANK_MIX), ("rag_gap_cut", GAP_CUT), ("rag_cond_table", COND_TABLE or None),
-                 ("rag_dense", _USED["dense"] or _dense_mode()), ("rag_fusion", _USED["fusion"]), ("rag_rerank_used", bool(_USED["rerank"]))):
+                 ("rag_rerank_mix", RERANK_MIX), ("rag_gap_cut", GAP_CUT), ("rag_cond_table", COND_TABLE or None)):
         reg(k, v)
 
 # %% 6. 본 함수
@@ -673,6 +677,7 @@ def step_evidence(work: CaseWork) -> CaseWork:
 
     chunks, bm = _index()            # 조문 목록, BM25 색인
     if not chunks or not r.events:   # 조문이나 사건이 없으면 카드 없이 끝
+        _record(work)                                               # v0.5: 아무것도 안 씀으로 기록
         return work
 
     fields = _field_of()                        # 분류 코드 → 분야 표 (주차·소음·흡연 …)
@@ -818,5 +823,5 @@ def step_evidence(work: CaseWork) -> CaseWork:
                            else "보류" if held(i)                       # 1등의 HOLD_RATIO 보다 낮으면 보류(2-16 · 2-17)
                            else "참고"),  # 나머지 = 참고
             ))
-    _register_switches()                                            # v0.5: run.json switches 칸에 설정 · 실제로 쓴 것 기록
+    _record(work)                                                   # v0.5: 설정 → switches · 실제로 쓴 것 → notes["rag"]
     return work
