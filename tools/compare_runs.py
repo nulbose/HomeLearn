@@ -35,6 +35,15 @@ def check_dense() -> str:
     return "chroma"
 
 
+def check_rerank() -> str:
+    """돌리기 전에 근거 찾기가 재정렬 모델을 쓸 수 있는지 확인한다"""
+    if not getattr(evidence, "RERANK_N", 0):
+        return "안 씀"
+    evidence._rerank("확인", [0, 1], [{"text": "가"}, {"text": "나"}], [1.0, 0.5])
+    if evidence._RR["fail"]:
+        return "안 됨"
+    return "씀"
+
 def prepare_qwen():
     """목록에 qwen 이 있으면 반복문 전에 Qwen 을 GPU 에 한 번 올려 둔다"""
     if "qwen" not in MODELS or core.QWEN_SERVER_URL:
@@ -73,7 +82,7 @@ def run_one(run_mode: str, runner, case_id: str, rep: int) -> dict:
     return row
 
 
-COLS = ["case_id", "rep", "model", "run_mode", "dense", "status", "route", "question_round", "qa",
+COLS = ["case_id", "rep", "model", "run_mode", "dense", "rerank", "status", "route", "question_round", "qa",
         "steps", "tokens", "seconds", "errors", "run_id"]
 
 
@@ -83,6 +92,10 @@ def main():
     print("벡터 검색:", dense)
     if dense != "chroma":
         print("⚠ chroma 가 아니에요. 조문 점수는 chroma 실험과 비교하면 안 돼요")
+    rerank = check_rerank()
+    print("재정렬:", rerank)
+    if rerank == "안 됨":
+        sys.exit("⚠ 재정렬 모델을 못 불러와서 돌리지 않고 멈춰요")
     out = OUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_{'-'.join(MODELS)}.csv"
     total = REPS * len(CASES) * len(MODELS) * len(RUNNERS)
     n = 0
@@ -99,6 +112,7 @@ def main():
                         row = run_one(run_mode, runner, case_id, rep)
                         row["model"] = model
                         row["dense"] = dense
+                        row["rerank"] = rerank
                         writer.writerow(row)
                         f.flush()
                         print(f"[{n}/{total}] {rep}회 {case_id} {model} {run_mode}: {row.get('status')} {row.get('route')} 질문 {row.get('question_round')}")
