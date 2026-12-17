@@ -10,6 +10,8 @@
 실행 (jinsang_boram/common/laws 폴더에서, 색인 전용 환경으로):
     ~/.venvs/jinsang_index/bin/python dense/add_chroma_version.py
     ~/.venvs/jinsang_index/bin/python dense/add_chroma_version.py --name laws_v3_YYMMDD   # 다른 판 이름
+    # 261214 새 판: --name laws_v3_261214 --jsonl law_chunks_v234_261214.jsonl --index-dir index_v234_261214
+    #   (같은 이름 컬렉션이 다른 판 파일로 만든 것이면 덮지 않고 멈춤)
 
 컬렉션 내용
     id = chunk_id · document = text(카드 원문) · 벡터 = search_text 로 만든 bge-m3 벡터 (index/embeddings.npy)
@@ -35,7 +37,7 @@ from build_index import JSONL, INDEX_DIR, load_rows, sha256_file   # 색인과 �
 from check_index import check as check_index
 
 CHROMA_DIR = Path.home() / "jinsang_vector" / "chroma"     # 1-1. Chroma 저장 위치 (iCloud 밖, build_chroma.py 와 같음)
-NAME = "laws_v2_261126"                                    # 1-2. 이번 판 컬렉션 이름 (총괄 지시 11/26)
+NAME = "laws_v3s_261216"                                   # 1-2. 기본 판 컬렉션 이름 (12/17 바꾸는 날, 전에는 laws_v2_261126 = 216줄 판)
 
 
 # %% 2. 컬렉션 만들기 -------------------------------------------------------
@@ -52,6 +54,9 @@ def add_version(name=NAME, jsonl=JSONL, index_dir=INDEX_DIR):
     client = chromadb.PersistentClient(path=str(CHROMA_DIR), settings=Settings(anonymized_telemetry=False))   # 사용 통계 안 보냄
     before = sorted(c.name for c in client.list_collections())
     if name in before:                                                     # 2-2. 같은 이름만 지움 (다른 판은 그대로)
+        old_sha = (client.get_collection(name).metadata or {}).get("law_chunks_sha256")
+        if old_sha and old_sha != sha:                                     # 다른 판 파일로 같은 이름을 덮으려 하면 멈춤 (261214)
+            raise SystemExit(f"컬렉션 {name} 은 다른 law_chunks 판으로 만든 것이에요 — 새 판은 --name 에 새 이름을 주세요")
         client.delete_collection(name)
     col = client.create_collection(name, embedding_function=None, configuration={"hnsw": {"space": "cosine"}},
                                    metadata={"model": meta["model"], "model_revision": meta["model_revision"],
@@ -86,9 +91,11 @@ if __name__ == "__main__":
     INTERACTIVE = "__file__" not in globals() or "ipykernel" in sys.modules
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", default=NAME, help="컬렉션 이름 (판 표시를 붙여 주세요)")
+    ap.add_argument("--jsonl", default=str(JSONL), help="조문 파일 (새 판이면 law_chunks_v…jsonl)")
+    ap.add_argument("--index-dir", default=str(INDEX_DIR), help="색인 폴더 (새 판이면 index_v…/)")
     args = ap.parse_args([] if INTERACTIVE else None)
-    col, before, after = add_version(args.name)
-    same, self_hit = verify(col)
+    col, before, after = add_version(args.name, Path(args.jsonl), Path(args.index_dir))
+    same, self_hit = verify(col, Path(args.jsonl), Path(args.index_dir))
     print(f"\n컬렉션 {args.name}: {col.count()}개 → {CHROMA_DIR}")
     print(f"컬렉션 목록: 전 {before} → 후 {after}")
     print(f"확인: 벡터가 색인과 같음 {same} · 첫 줄로 찾으면 자기 자신 1등 {self_hit}")
