@@ -342,7 +342,7 @@ def save_run(work: CaseWork) -> Path:
         **RUN_INFO,
         **run_condition(),
         "code": code_info(),
-        "rag": {"dense": dense_mode()},
+        "rag": {"dense": dense_mode(), **work.notes.get("rag", {})},
         "switches": dict(SWITCHES),
         "prompts": work.notes.get("prompts", {}),      # 단계마다 쌓인 프롬프트 버전 (RUN_INFO 의 빈 값을 덮어씀)
         "answer_mode": work.answer_mode,                # scripted · human
