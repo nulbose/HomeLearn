@@ -39,7 +39,8 @@ def behavior_case(case_id, levels, cards=True, summary="이웃 차가 이중주�
     if cards:
         work = step_evidence(work)                  # 실제 카드
     d = Diagnosis(event_id=eid, party_id="P2", item_levels=levels,
-                  card_ids=[c.card_id for c in work.result.evidence_cards])
+                  card_ids=[c.card_id for c in work.result.evidence_cards
+                            if c.relevance != "보류"])        # 진짜 judge 처럼 보류 카드는 빼고 (12/17 · v0.5 는 보류가 늘어 옛 시험이 보류 카드를 인용했음)
     work.result.diagnoses = [d]
     if d.score is None:                             # C의 짝 규칙 그대로
         work.result.withheld = [Withheld(target=eid, party_id="P2", reason="정보부족",
