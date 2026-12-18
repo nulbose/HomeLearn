@@ -4,6 +4,17 @@
     새 칸 fields · fields_draft · requirement_note · case_part · case_outcome · search_text (make/chunk_meta.json 에서).
     앞 9칸은 그대로라 core.load_tables · steps/evidence.py 는 고칠 것 없음. 옛 판: law_chunks_v181_261126.jsonl
 
+261214 새 판 (--edition): 새 판 파일을 따로 만듦.
+    make/edition_v234_261214.json = 준칙 83조 1호를 목 단위로 쪼개기 + 주차장관리규정(2017 표준안) 14조 8줄 넣기 (보람 12/14).
+    python3 make/build_law_chunks.py --edition make/edition_v234_261214.json --out law_chunks_v234_261214.jsonl
+261216 짧은 문맥 판: make/edition_v234s_261216.json (v234 + search_text 머리말은 20자 이하 줄만).
+
+261217 기본 판 바꿈 (총괄 · 보람 "시작해", 바꾸는 날 1단계): 기본 판 = v234s (234줄).
+    --edition 없이 돌리면 make/edition_v234s_261216.json 으로 law_chunks.jsonl 을 만듦 (= law_chunks_v234s_261216.jsonl 과 같음).
+    옛 216줄 판은 --edition none 으로 다시 만들 수 있음 (기본 판 이름에는 못 씀, --out 에 새 이름):
+    python3 make/build_law_chunks.py --edition none --out 어딘가/law_chunks_v216.jsonl --report-dir 어딘가
+    보관본: law_chunks_v216_261126.jsonl · law_chunks_history_v216_261126.json · index_v216_261126/ · make/build_report_v216_261126.txt
+
 사용 (common/laws 폴더에서):
     python3 make/build_law_chunks.py
     python3 check/check_law_chunks.py    # 완료 기준 검사
@@ -37,6 +48,7 @@ from parse_law_pdf import parse_law_pdfs
 PDF_DIRS = [ROOT / "rawdata", Path.home() / "Downloads"]   # PDF 찾는 곳 (앞에서부터)
 REPORT_DIR = HERE                                          # build_report.txt 쓰는 곳 (law_chunks_history.json 은 결과 jsonl 옆)
 OUT_DEFAULT = ROOT / "law_chunks.jsonl"                    # 결과 조문 파일
+DEFAULT_EDITION = HERE / "edition_v234s_261216.json"       # 기본 판을 만드는 설정 (261217 바꾸는 날부터, 전에는 설정 없음 = 216줄)
 FIXES_FILE = HERE / "spacing_fixes.tsv"                    # PDF 줄바꿈 띄어쓰기 예외표 (사람이 검토해서 적음)
 ANNEX_FILE = HERE / "annex_tables.json"                    # 별표 표의 칸 값 (PDF 원문 그대로 옮김)
 CASE_CHUNKS = ROOT / "rawdata" / "판례" / "case_chunks_draft.jsonl"   # 고른 판례 조각 (법령 줄 뒤에 덧붙임, 261123 보람 결정으로 합침)
@@ -125,6 +137,10 @@ SOURCES = [
                   (23, 0, "의무"), (102, 0, "벌칙")],                       # 261116 추가: 입주자 의무 · 규약 위반 때 조치(위반금)
      "split_items": {(83, 0): [0]},                                        # 제83조는 항이 없음 → 호 단위로 나눔 (0 = 항 없음) — 총괄 결정 261115
      "keep_only": {(23, 0): ["규약-서울준칙-23-1", "규약-서울준칙-23-2", "규약-서울준칙-23-3"]}},   # ④⑤(관리비·점검 출입)는 뺌
+    # 261214 새 판 전용 (--edition 일 때만 줄이 생김): 서울시 주차장관리규정 표준안(2017. 7). PDF 글에 띄어쓰기가 하나도 없어서
+    # 자동으로 읽지 않음(manual) → 글은 edition 파일의 manual_rows 에 손으로 적음(띄어쓰기만 되살림). 검사 ⑤가 이 PDF와 띄어쓰기 무시로 대조
+    {"law": "서울특별시 주차장관리규정(안)", "short": "규약-서울주차", "authority": "계약·규약", "priority": 2,
+     "parser": "rule", "manual": True, "pdf_name": "주차장관리규정(2017년 표준안).pdf", "articles": []},
 ]
 
 # 개정 표시: <개정 1995. 12. 29.>, <신설 …>, [제목개정 …], [전문개정 …] (표시 안 줄바꿈 포함)
@@ -378,8 +394,15 @@ def head_of(r, by_id):
     return parent["text"] if parent else r["_head"]
 
 
-def add_new_fields(rows, meta=None):
-    """줄마다 새 칸 6개를 붙이고 칸 순서를 ALL_FIELDS 로 맞춤. 꼬리표가 없는 줄이 있으면 멈춤 (조용히 빈칸 안 둠)"""
+def short_head(head, head_max):
+    """짧은 문맥 판(261216, 새 판 설정의 search_text_head_max 일 때만): 머리말 줄 중 head_max 자 이하인 줄만 남김
+    (예: "다. 부동의 사항"은 남기고, 조 머리말 · 호 머리말 같은 긴 문단은 뺌). 줄 순서는 그대로"""
+    return "\n".join(l.strip() for l in head.split("\n") if l.strip() and len(l.strip()) <= head_max)
+
+
+def add_new_fields(rows, meta=None, head_max=None):
+    """줄마다 새 칸 6개를 붙이고 칸 순서를 ALL_FIELDS 로 맞춤. 꼬리표가 없는 줄이 있으면 멈춤 (조용히 빈칸 안 둠)
+    head_max 가 있으면(짧은 문맥 판) search_text 의 머리말을 short_head 로 줄임. chunk_id · text 는 그대로"""
     meta = meta or load_meta()
     by_id = {r["chunk_id"]: r for r in rows}
     out, missing = [], []
@@ -395,7 +418,7 @@ def add_new_fields(rows, meta=None):
             "requirement_note": m.get("requirement_note", ""),
             "case_part": r.get("case_part", "판결요지") if is_case else "",
             "case_outcome": meta["cases"].get(case_key(r["chunk_id"]), "") if is_case else "",
-            "search_text": search_text_of(r, head_of(r, by_id)),
+            "search_text": search_text_of(r, short_head(head_of(r, by_id), head_max) if head_max else head_of(r, by_id)),
         }
         out.append({k: (r[k] if k in BASE_FIELDS else new[k]) for k in ALL_FIELDS})
     if missing:
@@ -403,15 +426,84 @@ def add_new_fields(rows, meta=None):
     return out
 
 
+# %% 6-2. 새 판 바꾸기 (261214, --edition 일 때만) ---------------------------------------
+#    기본 판(216줄)은 이 함수를 거치지 않음. 글은 한 글자도 안 바꾸고 자르기만 하거나(목 쪼개기), 손으로 적은 줄을 덧붙임
+MOK_RE = re.compile(r"\s(?=[가-하]\. )")                    # 목: 글 중간의 "가. " "나. " "다. "
+SUB_RE = re.compile(r"\s(?=\d+\) )")                        # 목 아래 번호: "1) " "2) " …
+
+
+def split_mok(r, by_id, spec):
+    """호 한 줄 → 호 머리말 1줄 + 목마다 1줄(목 아래 1) 2) … 가 있으면 번호마다 1줄).
+    이름: 머리말 = spec['head_id'], 목 = 호이름-가, 번호 = 호이름-나-1. 옛 호 이름은 새 판에 남기지 않음 (보람 12/14)
+    _head(검색용 글에만 붙는 머리말 줄들) = 조 머리말 · 호 머리말 · 목 머리("나. 동의 사항")"""
+    base, sec = r["chunk_id"], r["section"]
+    parent = by_id.get(base.rsplit("-", 1)[0])                    # 조 머리말 줄 (규약-서울준칙-83-0)
+    top = parent["text"] if parent else r.get("_head", "")
+    head, *moks = MOK_RE.split(r["text"])
+    letters = [m[0] for m in moks]
+    if letters != list("가나다라마바사아자차카타파하"[:len(moks)]):
+        raise ValueError(f"{base}: 목 글자가 가부터 이어지지 않음 {letters}")
+    keep = lambda d: {k: v for k, v in d.items() if k != "_head"}
+    out = [dict(keep(r), chunk_id=spec["head_id"], section=sec, text=head.strip(), _head=top)]
+    for m in moks:
+        mok_head, *subs = SUB_RE.split(m.strip())
+        if subs:                                                   # 번호마다 1줄, 목 머리("나. 동의 사항")는 _head 로
+            nums = [int(re.match(r"(\d+)\)", s).group(1)) for s in subs]
+            if nums != list(range(1, len(subs) + 1)):
+                raise ValueError(f"{base} {m[0]}목: 번호가 1부터 이어지지 않음 {nums}")
+            out += [dict(keep(r), chunk_id=f"{base}-{m[0]}-{k}", section=f"{sec} {m[0]}목 {k})", text=s.strip(),
+                         _head="\n".join([top, head.strip(), mok_head.strip()]))
+                    for k, s in zip(nums, subs)]
+        else:                                                      # 번호가 없는 목은 통째로 1줄
+            out.append(dict(keep(r), chunk_id=f"{base}-{m[0]}", section=f"{sec} {m[0]}목", text=m.strip(),
+                            _head="\n".join([top, head.strip()])))
+    flat = lambda s: re.sub(r"\s+", "", s)
+    texts = iter(x["text"] for x in out)
+    again = next(texts)                                            # 머리말
+    for m in moks:                                                 # 목 머리(번호 있는 목만 따로 뺐음)를 제자리에 넣어 다시 이음
+        mok_head, *subs = SUB_RE.split(m.strip())
+        again += (mok_head + "".join(next(texts) for _ in subs)) if subs else next(texts)
+    if flat(again) != flat(r["text"]):
+        raise ValueError(f"{base}: 쪼갠 글을 다시 이으면 원래 글과 다름")
+    return out
+
+
+def apply_edition(rows, edition, report, history):
+    """새 판: split_mok 에 적힌 호를 쪼개고(제자리에), manual_rows 를 법령 줄 뒤에 덧붙임"""
+    by_id = {r["chunk_id"]: r for r in rows}
+    out = []
+    for r in rows:
+        spec = edition.get("split_mok", {}).get(r["chunk_id"])
+        if spec is None:
+            out.append(r)
+            continue
+        got = split_mok(r, by_id, spec)
+        out += got
+        report["넣음"].append(f"[새 판] {r['chunk_id']}({len(r['text'])}자) 를 목 단위로 쪼갬 → {', '.join(x['chunk_id'] for x in got)}")
+    manual = [{k: m[k] for k in BASE_FIELDS} for m in edition.get("manual_rows", [])]
+    for m in manual:
+        src = source_of(m["chunk_id"])
+        if src is None or not src.get("manual"):
+            raise ValueError(f"{m['chunk_id']}: 손 줄인데 SOURCES 에 manual 약칭이 없음")
+    out += manual
+    for key in dict.fromkeys(m["chunk_id"].rsplit("-", 1)[0] for m in manual):
+        history[key] = []                                          # 표준안은 개정 표시가 없음
+    if manual:
+        report["넣음"].append(f"[새 판] 손으로 적은 줄 {len(manual)}개 (PDF 띄어쓰기 없음 → 띄어쓰기만 되살림, 검사 ⑤가 PDF와 대조) → "
+                            f"{', '.join(m['chunk_id'] for m in manual)}")
+    report["규칙"].append(f"[새 판] {edition.get('name')}: {edition.get('note', '')}")
+    return out
+
+
 # %% 7. 실행 ----------------------------------------------------------------
-def build(out_path, report_dir=None):
+def build(out_path, report_dir=None, edition=None):
     report_dir = Path(report_dir or REPORT_DIR)
     rows, history = [], {}
     report = {"규칙": [
         "chunk_id = 약칭-조[의n]-항[-호]. 항이 없으면 약칭-조. 호 단위는 경범죄법 제3조 제1항만 (경범죄법-3-1 = 항 첫 문장, 경범죄법-3-1-21 = 제21호 인근소란)",
         "항 없는 조의 호는 -0-호: 규약-서울준칙-83-0 = 조 머리말, 규약-서울준칙-83-0-1 ~ -0-8 = 제1호~제8호 (목·1)~6)은 그 호 안에 그대로)",
     ], "넣음": [], "범위 밖 제외": [], "PDF 없음": [], "확인 필요": [], "따로 할 것": []}
-    plan = [(s, find_source_pdf(s)) for s in SOURCES]
+    plan = [(s, find_source_pdf(s)) for s in SOURCES if not s.get("manual")]   # manual = 새 판 손 줄 (아래 apply_edition)
     pdfs = [str(p) for s, p in plan if p and s.get("parser") != "rule"]
     parsed = parse_law_pdfs(pdfs) if pdfs else {}                  # 법령 PDF는 같이 넣어야 띄어쓰기 판단이 정확함
     for src, pdf in plan:
@@ -483,6 +575,8 @@ def build(out_path, report_dir=None):
     ]
     n_fix = apply_fixes(rows)                                      # parse 결과에 띄어쓰기 예외표 적용 (법령 줄만)
     report["규칙"].append(f"PDF 줄바꿈 띄어쓰기 예외 {n_fix}개 적용 (spacing_fixes.tsv, 검토 기록은 linebreak_review.tsv)")
+    if edition:                                                    # 새 판만: 예외표까지 적용한 글을 쪼갬 · 손 줄 덧붙임 (261214)
+        rows = apply_edition(rows, edition, report, history)
 
     # 판례: rawdata/판례/case_chunks_draft.jsonl (보람 님이 고른 판례의 판결요지, make_case_chunks.py 가 만듦)를
     #       법령 줄 뒤에 그대로 덧붙임. 한 글자도 고치지 않음 (띄어쓰기 예외도 적용 안 함). 파일이 없으면 건너뜀
@@ -501,23 +595,33 @@ def build(out_path, report_dir=None):
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:
         raise ValueError(f"chunk_id 중복: {dup}")
-    rows = add_new_fields(rows)                                    # 새 칸 6개 (261126 결정 15, make/chunk_meta.json)
+    head_max = (edition or {}).get("search_text_head_max")       # 짧은 문맥 판 (261216 총괄 부탁) — 없으면 예전 그대로
+    rows = add_new_fields(rows, head_max=head_max)                 # 새 칸 6개 (261126 결정 15, make/chunk_meta.json)
+    if head_max:
+        report["규칙"].append(f"[짧은 문맥] search_text 머리말은 {head_max}자 이하 줄만 (긴 조 · 호 머리말 문단은 뺌, text 는 그대로)")
     report["규칙"].append(f"새 칸 {', '.join(NEW_FIELDS)} (make/chunk_meta.json) — 분야 초안 "
                         f"{sum(r['fields_draft'] for r in rows)}줄 · 요건 메모 {sum(bool(r['requirement_note']) for r in rows)}줄 · "
                         f"판례 결론 {sum(bool(r['case_outcome']) for r in rows)}줄")
     report["예외 불필요 (이미 맞음 — 알림)"] = list(UNNEEDED_FIXES)
-    FIX_STATUS_FILE.write_text(json.dumps({"unneeded": UNNEEDED_FIXES}, ensure_ascii=False, indent=1), encoding="utf-8")
+    is_default = out_path.resolve() == OUT_DEFAULT.resolve()
+    default_name = json.loads(DEFAULT_EDITION.read_text(encoding="utf-8")).get("name")
+    if is_default and (edition or {}).get("name") != default_name:   # 기본 판 이름에는 기본 설정으로 만든 판만 (261217)
+        raise ValueError(f"기본 판 law_chunks.jsonl 은 {DEFAULT_EDITION.name} 로만 만듦 — 다른 판은 --out 에 새 이름을 주세요")
+    if is_default:                                                 # 다른 판은 기본 판의 알림 파일을 덮지 않음
+        FIX_STATUS_FILE.write_text(json.dumps({"unneeded": UNNEEDED_FIXES}, ensure_ascii=False, indent=1), encoding="utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     report_dir.mkdir(parents=True, exist_ok=True)
-    (out_path.parent / "law_chunks_history.json").write_text(json.dumps(history, ensure_ascii=False, indent=1), encoding="utf-8")
-    lines = [f"law_chunks.jsonl: {len(rows)}줄"]
+    # 기본 판: law_chunks_history.json · build_report.txt / 새 판: 파일 이름에 판 표시 (기본 판 파일을 덮지 않음)
+    tag = out_path.stem.replace("law_chunks", "", 1)             # law_chunks.jsonl → "" · law_chunks_v234s_261216.jsonl → "_v234s_261216"
+    (out_path.parent / f"law_chunks_history{tag}.json").write_text(json.dumps(history, ensure_ascii=False, indent=1), encoding="utf-8")
+    lines = [f"{out_path.name}: {len(rows)}줄"]
     for k, v in report.items():
         lines += ["", f"[{k}] {len(v)}건"] + [f"  - {x}" for x in v]
     text = "\n".join(lines)
-    (report_dir / "build_report.txt").write_text(text + "\n", encoding="utf-8")
+    (report_dir / f"build_report{tag}.txt").write_text(text + "\n", encoding="utf-8")
     return text
 
 
@@ -527,7 +631,10 @@ if __name__ == "__main__":
     ap.add_argument("--out", default=str(OUT_DEFAULT), help="결과 law_chunks.jsonl 위치")
     ap.add_argument("--pdf-dir", action="append", help="PDF 찾을 폴더 (여러 번 줄 수 있음). 주면 기본 위치 대신 씀")
     ap.add_argument("--report-dir", default=str(REPORT_DIR), help="build_report.txt 쓸 폴더 (law_chunks_history.json 은 --out 옆)")
+    ap.add_argument("--edition", default=str(DEFAULT_EDITION),
+                    help="판 설정 파일. 주지 않으면 기본 판(make/edition_v234s_261216.json). none = 옛 216줄 판 (--out 에 새 이름)")
     args = ap.parse_args([] if INTERACTIVE else None)    # 셀 실행이면 명령줄 인자 없이
     if args.pdf_dir:
         PDF_DIRS[:] = [Path(d) for d in args.pdf_dir]
-    print(build(Path(args.out), args.report_dir))
+    edition = None if args.edition == "none" else json.loads(Path(args.edition).read_text(encoding="utf-8"))
+    print(build(Path(args.out), args.report_dir, edition))

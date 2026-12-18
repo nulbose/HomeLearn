@@ -1847,6 +1847,182 @@
    "fields_source": "보람 확인 11/26 (초안 그대로 확정)",
    "requirement_note": "",
    "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-머리말": {
+   "fields": [
+    "주차",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-가": {
+   "fields": [
+    "주차",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-나-1": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-나-2": {
+   "fields": [
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-나-3": {
+   "fields": [
+    "주차",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-다-1": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-다-2": {
+   "fields": [
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-다-3": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-다-4": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-다-5": {
+   "fields": [
+    "주차",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울준칙-83-0-1-다-6": {
+   "fields": [
+    "주차",
+    "복도·계단"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-1": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-2": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-3": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-4": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-5": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-6": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-7": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
+  },
+  "규약-서울주차-14-8": {
+   "fields": [
+    "주차"
+   ],
+   "fields_draft": false,
+   "fields_source": "보람 확인 12/14 (새 판 v234_261214)",
+   "requirement_note": "",
+   "note_source": ""
   }
  },
  "cases": {

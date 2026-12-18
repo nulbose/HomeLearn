@@ -4,6 +4,7 @@
     python3 check/check_law_chunks.py
     python3 check/check_law_chunks.py --file 다른.jsonl --pdf-dir 다른/폴더   # 위치를 바꿀 때 (Colab 등)
     python3 check/check_law_chunks.py --with-draft    # 판례 초안(rawdata/판례/case_chunks_draft.jsonl)을 이어 붙인 합친 모양 검사
+    python3 check/check_law_chunks.py --file law_chunks_v234_261214.jsonl   # 새 판 검사 (261214: 목 줄 · 주차장관리규정 손 줄도 PDF와 대조)
 
 검사:
   ① 모든 줄이 json.loads로 읽히고 칸이 정확히 15개 (순서까지)
@@ -155,7 +156,7 @@ def check_new_fields(rows, letters, problems):
             if ok and mid:                                   # 호 줄의 머리말: 그 위 줄 원문이거나 PDF 원문에 있어야 함
                 head = mid[:-1] if mid.endswith("\n") else None
                 parent = by_id.get(cid.rsplit("-", 1)[0])
-                if head is None or not r["section"].endswith("호"):
+                if head is None or not re.search(r"(호|목|\d\))$", r["section"]):   # 호 줄 · 새 판의 목 줄(261214)
                     ok = False
                 elif parent is not None:
                     ok = head == parent["text"]
@@ -164,7 +165,10 @@ def check_new_fields(rows, letters, problems):
                     pdf = find_source_pdf(src) if src else None
                     if pdf is not None and pdf not in letters:
                         letters[pdf] = pdf_letters(pdf, rule=src.get("parser") == "rule")
-                    ok = pdf is not None and re.sub(r"\s+", "", head) in letters[pdf]
+                    flat_head = re.sub(r"\s+", "", head)
+                    ok = pdf is not None and (flat_head in letters[pdf] or      # 머리말 한 덩어리, 또는
+                                              all(re.sub(r"\s+", "", h) in letters[pdf]   # 새 판 목 줄: 조 · 호 · 목 머리 줄마다
+                                                  for h in head.split("\n")))
         if not ok:
             problems.append(f"{cid}: search_text 모양이 규칙과 다름 (법 이름 + 조 제목 + 머리말 + 원문 / 판례 doc_id + 원문)")
         n["search"] += ok

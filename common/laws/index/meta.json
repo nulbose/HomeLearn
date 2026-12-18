@@ -2,7 +2,7 @@
  "model": "BAAI/bge-m3",
  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
  "dim": 1024,
- "count": 216,
+ "count": 234,
  "normalized": true,
  "doc_template": "search_text",
  "truncated_rows": [
@@ -36,7 +36,7 @@
   ]
  ],
  "max_seq_length": 512,
- "created_at": "2026-11-26T14:32:12+09:00",
+ "created_at": "2026-12-16T11:04:31+09:00",
  "device": "mps",
  "versions": {
   "sentence_transformers": "6.3.0",
@@ -45,7 +45,7 @@
   "numpy": "2.5.4",
   "python": "3.14.0"
  },
- "law_chunks_sha256": "48406e4ede260b157d02575a23d95b828d748097226e7be3a680142fe40ac6ae",
+ "law_chunks_sha256": "120192d4c8a53b81500cab852190b4dba91f5bd6f8dc4a8b72516908de069dbf",
  "rows": [
   {
    "chunk_id": "형법-260-1",
@@ -205,7 +205,7 @@
   {
    "chunk_id": "집합건물법-2-0-6",
    "text_sha256": "ce50d6adef600544bee0243825d146cc69298371cce355f7684ccf454c5d6208",
-   "doc_sha256": "533ff5d9c315a8a4e095f86ec2b404e8e06216afc0cef4f481258fbe86b319fb"
+   "doc_sha256": "128b6df83c5a1917c395344c5e3a97150d8f576a9dbdf5a0f5fe198751be24a7"
   },
   {
    "chunk_id": "공주법-18-1",
@@ -340,207 +340,207 @@
   {
    "chunk_id": "경범죄법-3-1-1",
    "text_sha256": "84dc26f58fbdfac8cded3956b8ce4bb5bfa9354674a2a3d4650482080dfb4ded",
-   "doc_sha256": "78b93780c90d7462ef6f941f7eac99e1fb7e6e2fe951604d60396c67ea97161c"
+   "doc_sha256": "b30ad98ce10d688baed4d08613136786acb507098355c833df0b85a880949e99"
   },
   {
    "chunk_id": "경범죄법-3-1-2",
    "text_sha256": "2fdcfd1b8abd1861df31c062f3df1dbd48a3cad6cda82b4ad985a015abd223a5",
-   "doc_sha256": "3cf0c986f44e9410807438644f62c2b8cdf65d4a33782ff9f2f2b828a31237b5"
+   "doc_sha256": "ea3e6b33664200357d4454df6cfa974102c295f9edc0a565ddcce077c6e6240e"
   },
   {
    "chunk_id": "경범죄법-3-1-3",
    "text_sha256": "08cc88b644723519e6cb1af342216650a9c277e9c840a9168b90367bb8124a5d",
-   "doc_sha256": "bedb45aace74f3efda92c900ddae94c758ab0aa853427806d9eca665f6da45b8"
+   "doc_sha256": "45ab2b28ccfe345ae2f6bb8de843f7be30e82123b98e980e2f507b4f8023bc04"
   },
   {
    "chunk_id": "경범죄법-3-1-4",
    "text_sha256": "d0f384fd81f2fb5ec8467fc0f5ed945738d19200924cac150b026b7db60e397c",
-   "doc_sha256": "9aa8d41ee53fd648d062b0b07c4e4c6202a03e788ac74bc7cf9db281c5382606"
+   "doc_sha256": "dc68dec33ed1d4f944f0d66f34ee996ce055ee0749905af36253ff7e672f2747"
   },
   {
    "chunk_id": "경범죄법-3-1-5",
    "text_sha256": "1c92fa3cda11693391e8fc7122fef315e17c05eea47493477355c0062975687b",
-   "doc_sha256": "189531ec8ab65c8a0306e8ec51117aa5ca6b8ffe636004a0aaf35ae1aab7ccfa"
+   "doc_sha256": "3483d60923c738359398343fe0f31d72bf42faf9610b443658ca0dffafd5130f"
   },
   {
    "chunk_id": "경범죄법-3-1-6",
    "text_sha256": "11d0ca6af879eca1bccd5ee5c069e5565d914b19495cd5fd3296e951b77cb641",
-   "doc_sha256": "4f17157ad41ad2c3c011f09ce3087cec9b82fad819eb852db91b2ca9165852fd"
+   "doc_sha256": "3b6c6675f8ac078b38f1705d250997bafc20b267a112365d3c7d98946e435915"
   },
   {
    "chunk_id": "경범죄법-3-1-7",
    "text_sha256": "e5fa2515ef3ffeddcf2593a09edafdfb157d0656c598f569c4b1adca0f5184f2",
-   "doc_sha256": "def57c9fea96e5897adb0a7000a10b07846a0426e3fb1761220933a1e650c6de"
+   "doc_sha256": "91e28f3c92722a4cc6b2d847260b874362ee6b66300162ccae370bb615da744a"
   },
   {
    "chunk_id": "경범죄법-3-1-8",
    "text_sha256": "0b8ba24dc656ec0231dac761cdf4b86f0a15ed3a3fd0b4db3d6dba5e39369e33",
-   "doc_sha256": "38f00e7506c209feb4c3232b140ec612678510411c0b1b32dde0f00ad69fa350"
+   "doc_sha256": "b72351b57629632fe1149e0851a856306186521901ae562a598821d803551a8e"
   },
   {
    "chunk_id": "경범죄법-3-1-9",
    "text_sha256": "47463a89b158ea34eddeb99ca26169b7d7c2de52898a08e4c1495ce4be306983",
-   "doc_sha256": "494cce6e823a428b6bb5297e08312ea595857c54d7dd06db426bebe73a1713a0"
+   "doc_sha256": "8940a193a1f2a2004c1b981b0d68dd80929a7b11e814c11f6c1cc06f5296a956"
   },
   {
    "chunk_id": "경범죄법-3-1-10",
    "text_sha256": "1c3c2aaa6afb54b9516f8f5fe030365db10049f467ca118b936c350efe068325",
-   "doc_sha256": "15eefd7c5b16495171190e5414b39d4b371b1a35192b1ce2f7ec7965d71e0686"
+   "doc_sha256": "159bf0af64cf88fccd5cb24aea07433569aedec50e4f575a604fdf4396deaffd"
   },
   {
    "chunk_id": "경범죄법-3-1-11",
    "text_sha256": "e37089edf038326f31b0a33a205858efb1707db6c509c71abf2d4779b50821b7",
-   "doc_sha256": "47476e0ec9211026dd48d5b04139da9ad232a8d168919f518e97ada009264e45"
+   "doc_sha256": "b8d6a3a3f024549a938357f46b033f614ca47f77518eeb3a047ed11bf076edc7"
   },
   {
    "chunk_id": "경범죄법-3-1-12",
    "text_sha256": "1811da33b6cf42a6af975423869b603801a2ce25afb3b4a95a8743b80832a2fc",
-   "doc_sha256": "477cdee851c45f5fd351318070e71920dcaeb3c14d23a1b1646bc77400b8e0d8"
+   "doc_sha256": "e4b22a4379a729adaa388bd709aa249f6eedbbbcb945be69f91fdc7d7d5bcb28"
   },
   {
    "chunk_id": "경범죄법-3-1-13",
    "text_sha256": "1e56a0ac814831981b0581940aeeec8fdce104e857c4076662c53690f024c1a8",
-   "doc_sha256": "26ea7efc1126cc2804ebf9814bb4eb962093e3e412331dab3c5a9070585722fa"
+   "doc_sha256": "69d60f44445da18abeced0b6cb618eb6635dbf8c949253fdd97c3f59e7ccfa7a"
   },
   {
    "chunk_id": "경범죄법-3-1-14",
    "text_sha256": "2ef4cf1a6856f9d0d659a6d5d9fc586d55b9aa76e9de2b45ca2bed78b90811e1",
-   "doc_sha256": "a1f7465f1c415bc09dbf52fae80e2308e9bf8934a6af917525842ceb9a64067c"
+   "doc_sha256": "50be0b0f14c01a0c4f40de4c652bd530e517b7ee81e2761b00f01247eadfa9d9"
   },
   {
    "chunk_id": "경범죄법-3-1-15",
    "text_sha256": "9d76a6ac67f454617b999cb943190ba19380ddecfd3ea8a1ef2a4154a100cbf4",
-   "doc_sha256": "12e99b125ce85f95973df72fad16e3f11fe2ab1e986f80f965d506b593f05ed0"
+   "doc_sha256": "be1fc184aadda56b5ef98bf4305228d7b036e1d440fac99c31214d79757dcb38"
   },
   {
    "chunk_id": "경범죄법-3-1-16",
    "text_sha256": "6c6447b13e5176ff487acc19dbb60a4f074494dc569a4c486f9919c629956c2d",
-   "doc_sha256": "6f0a1d2cdc2d5a553d8c419d4787767ecaf46790473c665b04a6ba33b3eea1bf"
+   "doc_sha256": "b573ee2cfe2dbed3a30c196d10242009e31f5469569611f83cfb7a0bf99b1f28"
   },
   {
    "chunk_id": "경범죄법-3-1-17",
    "text_sha256": "f13dc73306d76e351d3612cbf1efb1cdad13c3f94f69a080628d3833cebbd435",
-   "doc_sha256": "664460ed98d44a3eccc75cf9935a1c0e986f39b1b19b9e16b24ce71d91b8264d"
+   "doc_sha256": "8c4b47b174eac4378565de5fe19a8e912a78fb0a2b1698f55b4f57855348dd05"
   },
   {
    "chunk_id": "경범죄법-3-1-18",
    "text_sha256": "e33f0f70c313eb0c380984fb74bdfc5a1e7fe94e34a0d6f61bf466a62c0ebc49",
-   "doc_sha256": "863a396d3da8a27cc9d3c82d3bd18a4d4cdfbb7558a65a96f4dac58755bbda72"
+   "doc_sha256": "ee2e20c73d23d44d9103dbc69c4be4ec173e351d6249f54b01e6d851d21afd6e"
   },
   {
    "chunk_id": "경범죄법-3-1-19",
    "text_sha256": "93e0685d98384271ec77b6deeb632d945643cfa149760394639ed0811c090ac9",
-   "doc_sha256": "de79ad3a58d41d7acb4f4fa4626932a0c513530b2a3a635efefd3a924e9d7938"
+   "doc_sha256": "199944fafb8a06ad549f6ebce1dbfb3042ae0d96572200b399e4da2d581e224f"
   },
   {
    "chunk_id": "경범죄법-3-1-20",
    "text_sha256": "0c2f696e5d8b753e000e92759dbaee3c262fe67bc1e86274623919ff82f1eb89",
-   "doc_sha256": "36b356851cd41ce673efb14db1c35fbd932ecb4aa8d2e79b6a564e4c57a4eda5"
+   "doc_sha256": "852ff0f2628bfa847a5360daa94d74cdae5e7b8dbdb9cbd3ac6f006143d46f65"
   },
   {
    "chunk_id": "경범죄법-3-1-21",
    "text_sha256": "628f56973815df263adca8aa6853938a1e6301d00af1ec8921ffec40044021b5",
-   "doc_sha256": "55c929bb2c5c22b4bac67a574912f36475bf7972a1e99643c38b83591243f429"
+   "doc_sha256": "bfbf676d01e2e801b20077b2c5a73c2921bc6fec477b5bdbc7eacf9cc29cc58c"
   },
   {
    "chunk_id": "경범죄법-3-1-22",
    "text_sha256": "345395534c5a9d9bfbc4cdd94854b2670f812aa9ec7350307f35423e161e822f",
-   "doc_sha256": "9b32958b5bc417fb02208541daaadc9dd94b4c0d43129a56642fa2acc945f736"
+   "doc_sha256": "1471364b78075f3a73cbc25ace0903096a1a715b985811af9a2a626b8cf72c3f"
   },
   {
    "chunk_id": "경범죄법-3-1-23",
    "text_sha256": "ff046b8e65040582400a1d8c596d738b19236e54ee31b4c0ad31cb1ef4913a7b",
-   "doc_sha256": "a9c6c3d6efd67c9161cf33dc43d4485e0d1037aca58251fc8eb01c09323de805"
+   "doc_sha256": "ac1303201aee0dc40b695c28b080cb62cb80f4bf5ce2049ad0711fc6c99ac08a"
   },
   {
    "chunk_id": "경범죄법-3-1-24",
    "text_sha256": "69dad9cb9ea7fb341d142888350a12c46b162d933590e876567b039d94c5c05c",
-   "doc_sha256": "81a4da0784ed22a404ad79456cb248f53a6feedcee2589c566efbb17094e1684"
+   "doc_sha256": "2962970af82067b0b414a8f692db6f46a44f25497971daa069bf48afc4ccbbd1"
   },
   {
    "chunk_id": "경범죄법-3-1-25",
    "text_sha256": "b03bb29ea024e646df8415089acddb944367255435a6a1e151cd634b8f59e8be",
-   "doc_sha256": "32e246170d91e130363befe33b27b6b8fece63fbdb07f71bb0fc83874a19d014"
+   "doc_sha256": "6bf16ca037f2e8f0fa1096560c2f057e88149e0b6723469950dc6c93be66ab8c"
   },
   {
    "chunk_id": "경범죄법-3-1-26",
    "text_sha256": "eef47c851ddaf41859d17a8b7c2dd4b33df9083e3c8fb2ed58fcd82421773405",
-   "doc_sha256": "1a7996e7aba6347616cf407bafb2e9e4a7950133dd566497f04c5fe320843167"
+   "doc_sha256": "adaa6916ca1e2d6adf00e8d242793fad3c63e2a22af28a4b31155d6e267162c4"
   },
   {
    "chunk_id": "경범죄법-3-1-27",
    "text_sha256": "79ccb9e3c13712069eacb57e6a89acc56f5958db56af6dc12e4c91bfe94e1f55",
-   "doc_sha256": "385fecf202fc00dfb86cc5dadff8c764bd95a7489b31b9a832739c3232663a38"
+   "doc_sha256": "cc8338766159da7293860b538d61b99769fe942dd150ae8beccaf26d9f8b5f42"
   },
   {
    "chunk_id": "경범죄법-3-1-28",
    "text_sha256": "de6d398d11a9276ebe5b0268cd26d13569dc8c3aa55d28f2603754caf29338ba",
-   "doc_sha256": "4a2d4b7f6b46a033c4969002dd33b4fbcdfa99ff57d5d35c77c027c2411150bd"
+   "doc_sha256": "6e52bb9ae06bc3c4a3c0b2377a64d9fb6cd1a77c36196b4624f201883f9d9c3a"
   },
   {
    "chunk_id": "경범죄법-3-1-29",
    "text_sha256": "a12cb74fb6a04ad966b5dca4d70d22a9c8f321250d213d066b554ad6fbad45ea",
-   "doc_sha256": "23813b6163deccc2db4a5a711c8571eb57d3507ab7b9c955fe74d2ae7eba8e71"
+   "doc_sha256": "2afad8816d37e8a095596993236a7eb9a6ac21cef49a908236835c7354a12f61"
   },
   {
    "chunk_id": "경범죄법-3-1-30",
    "text_sha256": "5e8439c6ee14ac6be8865f57bdcb4a3f66423a6505a827929b70b864a8b9bdcc",
-   "doc_sha256": "735d9e19bfec10d661b98b26040ce7fa603500417e8ee57f8acb264ed7675061"
+   "doc_sha256": "71047abb3ab1a7f14357d8eac787b0a79063c58806b5ebe7013b3a7b0b4b1049"
   },
   {
    "chunk_id": "경범죄법-3-1-31",
    "text_sha256": "eb98e8a5a35d404f4a38379029211df165512996c1e855128320ebbf1bdd7a20",
-   "doc_sha256": "fa64d971091f9ade228d304a34456cc5f9019798cd340576b755f0777703433f"
+   "doc_sha256": "bc62787631595cee333ec5fbde87881d4b51a42d86cc3a836f8053f17abe4826"
   },
   {
    "chunk_id": "경범죄법-3-1-32",
    "text_sha256": "2284b9c58c34f344795b1892bc3f5f8a54925a560f1fa9d221353e28bd265512",
-   "doc_sha256": "68d69c2be1d31ae96627c975cffe162d2acfffd6adaf2c19060f65f23929b1fe"
+   "doc_sha256": "4572bc5e0a99104814dc8f2d43c30e2f541b722ca441e37dd51760adc95b0f2e"
   },
   {
    "chunk_id": "경범죄법-3-1-33",
    "text_sha256": "d614437576cfb40062da3dbd3248c5023661db084fe1ccc34ffd1cd670b497ed",
-   "doc_sha256": "bbc85a0aa58575551dbd9dae0391560351ea3ef9bbfc934b28cb344c51bb8565"
+   "doc_sha256": "58cffb189375ca97e666fae0f3cf6da9a0f7c1bc10674fee52a9608cacf1d026"
   },
   {
    "chunk_id": "경범죄법-3-1-34",
    "text_sha256": "1b76e1210cc94ec5c68577fe77d9d63e1d5cf13e11490ece4559f2154cd87130",
-   "doc_sha256": "a71bc7c9a55e8e18ef77cc103354071530e0aa0ad1a13bc4e6195b2b082ffeda"
+   "doc_sha256": "957b645a983a63ea2b128a79588ff6b3c7bef099ad09ecbec7c80b3bf9ae5f47"
   },
   {
    "chunk_id": "경범죄법-3-1-35",
    "text_sha256": "ffb6cd2493f4e3ad1a6b0adf572fdd3cd82266369b6342bb21b3335f3fc11ac7",
-   "doc_sha256": "c0e97174a2a9bf8e27fd2992bb60717b59c1694f771867a7f0346933e9e2c94a"
+   "doc_sha256": "1c8f9d007ff5313d75b4b06d9252bd1b25dfc160f5f5cc1ff10c4d8692aab713"
   },
   {
    "chunk_id": "경범죄법-3-1-36",
    "text_sha256": "639742d5b8b004a207732c0da9193361096c2e2f0615b71d9adf8ff09beb2737",
-   "doc_sha256": "8d8e3fa10b338e3001bb2aca2f3198fe31ab58a1b1263eb6f4dae2510c69d2e9"
+   "doc_sha256": "90ba4a4277226137e4e50be61fc75772d2c263d8b4e148bbf8766b64e1eb8841"
   },
   {
    "chunk_id": "경범죄법-3-1-37",
    "text_sha256": "66641e421952327428bd8377a37aa13dbeae2f01b5a0efea2941004e7c758ba1",
-   "doc_sha256": "d0a5c4b1ac0a623b2285ff54f6cf9f054facc19503fb9e0b3f21bdc1376f7f70"
+   "doc_sha256": "dbb3dcfa5d33a878f0a70e4ada1381b757e5361643301d3c199b9db0dc0e711d"
   },
   {
    "chunk_id": "경범죄법-3-1-38",
    "text_sha256": "e4285207fa656a39fdda18836d13ee5bb18bc2cb9a81e6a6f418a57e126e8c8b",
-   "doc_sha256": "2ff0eba2931910059a438c2d654ec81ea75c006e8e765d3c1414763a957d9a7a"
+   "doc_sha256": "289e0598d02309cd9aa3c65d0d5c7ddf81f78912dc4e8a1a885e9f24dcb38907"
   },
   {
    "chunk_id": "경범죄법-3-1-39",
    "text_sha256": "ad631f4b6bed18d88d50e17ae93c3d00659635dc323b37d9577438bae3a38af0",
-   "doc_sha256": "3b0733019f4436bcc05852221f6a0d0beac39e02980172f21465ff4a94ca335e"
+   "doc_sha256": "df36e407988daa3bee8fb433d944cff7d616ed148caaa989bd20b6566d1e7bdd"
   },
   {
    "chunk_id": "경범죄법-3-1-40",
    "text_sha256": "6f547d74d572975ec0a35ec0118f6b4ffe2f596e08d1e9ae54e0e05b87dfb8aa",
-   "doc_sha256": "e43d0ed9dcf64a1f12d8a7fa76f14f4d90b82316fa12e6b52ff76ab0b985f6e4"
+   "doc_sha256": "429f4a396f65bd3855eff33fefa85873a7d797445878d8d045b92334cefbe812"
   },
   {
    "chunk_id": "경범죄법-3-1-41",
    "text_sha256": "ccd471196d965798d33ebf103ccfca39c17fb03ce473cdb31befee5c63a5c7be",
-   "doc_sha256": "80e1ece8ae72c3e574118b9d1649e602a40d1f3155f784e6771a7ae88cadf402"
+   "doc_sha256": "935836b513de27b65bcf2decb23bbbc1857f537f9a143b3c36f1ca87e73f72d7"
   },
   {
    "chunk_id": "경범죄법-3-2",
@@ -595,7 +595,7 @@
   {
    "chunk_id": "소방시설법-61-1-3",
    "text_sha256": "b67f050b3474582f598039f8a0aa31f910c86f62ccf7198b40e8e16044a4e126",
-   "doc_sha256": "6c3ac376f3059a6c4b429e9c63f4cc1cb321bd8ed23de453cf2f62068950b366"
+   "doc_sha256": "7fc5a46d58a55e0d3c9736c626e32e6d741ea7089fb82d91ce710922396ddf22"
   },
   {
    "chunk_id": "공주법시행령-19-2",
@@ -605,7 +605,7 @@
   {
    "chunk_id": "공주법시행령-19-2-2",
    "text_sha256": "b28688ad2aeacecd7e6aef51451305267ba308059496a853b8fd179919b287f1",
-   "doc_sha256": "909f7b9bb635d35326a0e1d0f7bc72bc029ee3302600a229c68ed0afbf19e12a"
+   "doc_sha256": "f5028d58050e97b0ac7638f17e63079985e758720d88dd6a5ba4de0c88040f14"
   },
   {
    "chunk_id": "정통망법-70-1",
@@ -635,12 +635,12 @@
   {
    "chunk_id": "스토킹처벌법-2-0-1",
    "text_sha256": "e6d3b8b3033f45670bdb6a6e7db71e0b4faea9fd6286708f8967c8630cc843ce",
-   "doc_sha256": "2c5e38e92ac670a780f2387991f1cfde01f7e340059f5fc9903c79c5aed22ad6"
+   "doc_sha256": "ac65f91edad882d9d9812b1d072b4d605d87cc6d5df6accbd37b79c5857d7bfc"
   },
   {
    "chunk_id": "스토킹처벌법-2-0-2",
    "text_sha256": "8bac2a7cf1327b73551892ae73f3d7ecd03aa6be3838699c1e8f1a1282747c82",
-   "doc_sha256": "64cdb44691fe9a2a6f8bf4088355430dc06454901861159714bdc29c1e64ef91"
+   "doc_sha256": "c9f7c5b5fbcdaac04626a58f28dc5d28267facb601af339187985e20515e6406"
   },
   {
    "chunk_id": "스토킹처벌법-18-1",
@@ -660,12 +660,12 @@
   {
    "chunk_id": "동물보호법-16-2-1",
    "text_sha256": "b92e284230dcaa6d5566ed9d03e616c93cf8e68be7522f7665f5e367149104e5",
-   "doc_sha256": "e4f28dab2696d319f2b0bfe1c6a71888f04a0b3c3eb4f415f772f32f551c09d8"
+   "doc_sha256": "4837dc5ebb41fc518e026bc0ea588a040cfda30a1fbf05556b0a832165de800c"
   },
   {
    "chunk_id": "동물보호법-16-2-3",
    "text_sha256": "693e2329778a42f056941eb80ef1f09683ad00e82170451bca1024a2ce2d3685",
-   "doc_sha256": "a4d82f85a137eae347a01477d763c0844cc3f0439c2ebf9e3086ab24eeeee87c"
+   "doc_sha256": "f894197177dd19b77910b1e55fa524c6436979dde2aca512eb787a5b0e54b5b2"
   },
   {
    "chunk_id": "동물보호법-101-4",
@@ -675,12 +675,12 @@
   {
    "chunk_id": "동물보호법-101-4-4",
    "text_sha256": "94445848b8ec17685ed0d6b9332bee97779f9cc3061a29023fc8ded3d7437487",
-   "doc_sha256": "460c8c3486204d418182c464f2ff4bba1244cd791f41a6c3b70ff9f2a49b4f78"
+   "doc_sha256": "1cbd23a476b0045535c5d4e05a60e1a09ae6f4879383feb3063b91ed33307702"
   },
   {
    "chunk_id": "동물보호법-101-4-6",
    "text_sha256": "6b8958312a18766deaf26c26dbd590cf8db126898f53ecae0679f38aaabe1e91",
-   "doc_sha256": "9c33d941cd6bbd38b30a149cf2489c0f0728d6c6ef967be16c148f1da86f4df2"
+   "doc_sha256": "12dce937885416fea194e3bb9bdedbbfe81f5b6673c85b483b44058c5b98f2ad"
   },
   {
    "chunk_id": "동물보호법시행규칙-11",
@@ -703,44 +703,94 @@
    "doc_sha256": "38bce381e187a45a63af69344a84a7faacc720d5d07f8f758732e93582a3e009"
   },
   {
-   "chunk_id": "규약-서울준칙-83-0-1",
-   "text_sha256": "47bf7cf92afbef5f585c6574d0d3e41e39bd3c9c31efa7cd2ecb96edc5fd03e8",
-   "doc_sha256": "747f8b7df3047c8ec54a0ae91b46bf2fd956ae3c5b0629980f72b7e711835fa5"
+   "chunk_id": "규약-서울준칙-83-0-1-머리말",
+   "text_sha256": "fcf6fc1997304ab5164c27f718c476d45fb160997bcf74703a208b7cf5f46858",
+   "doc_sha256": "5843cc6aa60eea9bd0736e72772d89bc2e4122bb4bb3db42f47df2b1d9b46e43"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-가",
+   "text_sha256": "1191469b6670f85dc6e2f7392f32db5d2140dcabba7c4fba2e9dd664b09eba76",
+   "doc_sha256": "5f3ebff848053e8ebc2de7df7daead4315d074827271a5bcfc3aaebbef139435"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-나-1",
+   "text_sha256": "0172f345a7b0967c8402760dbd977f195ac2ee019a418d86f4d0c3e756171e6a",
+   "doc_sha256": "52451dd611780d12f2fbed8553b69be24269d98f2e7fa30a826f36858d55469f"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-나-2",
+   "text_sha256": "52c7eb5165d7e92fb33093773f4c714e18d342806c35ce433b9a4f0657835c94",
+   "doc_sha256": "1be80ffa5a338b17b30264c220a01255cd50fbd88e764d03e96b643ead1003f7"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-나-3",
+   "text_sha256": "6634dedbd3093a1be1d8c9548e964f5e72b1b6d7bfd470be23051f07863bae09",
+   "doc_sha256": "d5fc91c310b45e6ff93e7a70e53a21c2865372aea0c196da756bb4e1bf1fea71"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-다-1",
+   "text_sha256": "a4413f34d2ce07ac90ed6fd4e0757315de2ae8e61d6bbaac17a7e206d31dcbd1",
+   "doc_sha256": "4ebe77c3bf0555d56acec04c11f00b5b4b43e3ddebfab640250675a30a6758c7"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-다-2",
+   "text_sha256": "e5826076ffe8570e4fbabde4165ee4a3f74baf17fdaeba9024c2e531295f70ac",
+   "doc_sha256": "b1f372ebd373566ee3b059d5eaed279f9b1f454ced0ce709b3328e1e564e15ef"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-다-3",
+   "text_sha256": "916eae11910369eca35af0d5afcbe6cb562c0bdbe03a774e4e59ed69fd1b9dea",
+   "doc_sha256": "8599d97554919eef37771440037c7e90409c2d15d79f18a8606b3a0fea9e4fba"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-다-4",
+   "text_sha256": "c5a53c7ae3f1fdb0eea6c04e5e91c2a8920fd0f75386305df05915b23df48b84",
+   "doc_sha256": "8aff148f8d1ccb6b392340553cb4a54a1a5786eac6f3797e87027abd84031e35"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-다-5",
+   "text_sha256": "49255c861f44223d9fae130acdc0b47087bea8208f2de35bf4b2665736bde4b7",
+   "doc_sha256": "e9f62df6dcaf95c0bbaeb7ecf15deec90265d8959aa13917f888ab254a5aeb0f"
+  },
+  {
+   "chunk_id": "규약-서울준칙-83-0-1-다-6",
+   "text_sha256": "c2b380244d77baa38ac654786033d583ef64c780c1960a01d48bb4a4c54fba1e",
+   "doc_sha256": "db67bab9b94817c755241f0b858536f1fb4568a868a21ceff337b331d4b0cded"
   },
   {
    "chunk_id": "규약-서울준칙-83-0-2",
    "text_sha256": "74dc1426622b8e790c2a2d9064b99ae28c7ed6adeffbd8ded46b9c47bb9f63cf",
-   "doc_sha256": "7d144818e224fd4cd583ecdc7cf8bd249a1272d312f745fcdfe04e3e52f10763"
+   "doc_sha256": "e45989b6e0c689118aa1c71d132c32bc487b0c77307d6509106b6c1292afe89e"
   },
   {
    "chunk_id": "규약-서울준칙-83-0-3",
    "text_sha256": "530bf4b0c6ef935aa2250c8dca56380c5c4418c41ec907cd54f6f14bc03a40f4",
-   "doc_sha256": "11a652bba04ae1a627924631c356adfc520b686ab3728f3099285a46cffc75e1"
+   "doc_sha256": "cf48879d41a028a51b4cd0c0482c02ccb2da039183f8c93a8f0b54e775341c8d"
   },
   {
    "chunk_id": "규약-서울준칙-83-0-4",
    "text_sha256": "810a5b0dc9762ad01c079c3dadab6671583775e153527eb9c11d9446594d0c43",
-   "doc_sha256": "b8b63fb7d212d4f2f34485d948fbda6ed42269f9320cdb2c624a5dc196b5d789"
+   "doc_sha256": "f6391fb02b70a2ba97e51aeea024e7c1c00a6f116b09550918b4a62e79277ef9"
   },
   {
    "chunk_id": "규약-서울준칙-83-0-5",
    "text_sha256": "9a2f401ae28692d4ecb1eaa24714189808a909f1b422d86c5aa616e6dc9f21fc",
-   "doc_sha256": "05c1bb306586a56e24107bfaa6b68900af3d4f06c6fe9490f5126deee999a1f7"
+   "doc_sha256": "b040df194ebd53408185f7eb3fcdb500366fdece10993e1357839b30ab3761c2"
   },
   {
    "chunk_id": "규약-서울준칙-83-0-6",
    "text_sha256": "8a7dec9060c8736b7d46faffc4d5a745e6c5f0df4d1323201e8bd26b96960abb",
-   "doc_sha256": "063a0dbf967366e413fd62997c17b23b65204326263d617aec103fc0a3b98d16"
+   "doc_sha256": "ab2a54e2583cce7112b4a520939cce3f06709bc7d159e59bc8e0ab7d58f84802"
   },
   {
    "chunk_id": "규약-서울준칙-83-0-7",
    "text_sha256": "782db4d03041e636970e384942e850ebb490b47f49006b4a3758023a80a685e7",
-   "doc_sha256": "37380fbb5583d61fbe443caee4d4285208b405625a552bc7d86b94fec9bdd1ec"
+   "doc_sha256": "ea77b53e07dd7960b8607ce1b55300992d007b7d9433eeef0eccbefb81e1deb8"
   },
   {
    "chunk_id": "규약-서울준칙-83-0-8",
    "text_sha256": "961c383c9357a7c68d76da8683822c5ca731f4ff9d381a3282b2f051731bf865",
-   "doc_sha256": "2cf8dac594d7dec38bf5bc5d58434d7464ec07ec7c167a182d6cc49790cac275"
+   "doc_sha256": "37aff3c209a001d6b4669530911f8af5f06786b4db5831757f78512720afe3e4"
   },
   {
    "chunk_id": "규약-서울준칙-89의2",
@@ -936,6 +986,46 @@
    "chunk_id": "건강증진법시행령-별표5-표-바-2",
    "text_sha256": "8f03b0eaf312d6a2254cf595f77bf3ce868e3a135493b5da5cccce6d96f28ba1",
    "doc_sha256": "1814ee8604d47fa28ac0d1b330b42880b1ec7194870baef9d030e79e54660171"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-1",
+   "text_sha256": "b401f3080b2fadb7720040ab0ed63c66b0f0901d247b2e6bc3260a47cf1f3c88",
+   "doc_sha256": "4ffa3d71b6e618a0c995baaeb73a93243dcba169241683b908a557847f841677"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-2",
+   "text_sha256": "1bd8d5cfd9abfe306336751e0d51fbbec2ad6114bf73e5261fe2d41286e927ba",
+   "doc_sha256": "59ba507a1176afb2cef3d5fb898adef0b457b7d429b99d18fcc8cc93eacde346"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-3",
+   "text_sha256": "a9a08c63b39ece6147450a1ec16dd5888145d8c4fe642914d92417f507881d58",
+   "doc_sha256": "36a5e64862dd94724d560ed42d6719a4cd7685d70fb9fb4c7701c9e7d909b95f"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-4",
+   "text_sha256": "f04185c61450a5aaa606c00f4588d4f6a43f49789e18b2e769827182ad855918",
+   "doc_sha256": "e734cac5e79425d96a8f21676618ab6e2c537b237b21dfc78aee5882c4b3438e"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-5",
+   "text_sha256": "b97575b73d83070e1fd652783a1288ea215ca9e6ca60eb59d4172224d507cfdf",
+   "doc_sha256": "672caec0ebfa78726ae2b44f5e94bba2b3d26989ebfba97bef5e5928c123e5ee"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-6",
+   "text_sha256": "dbb487a187e7d796c0470cb33dd70b68a7db5fb8b41ed0ed6f3ba897ce169a12",
+   "doc_sha256": "a83a6ac7f2c954b97caaaf810b43b5f48fe9a75ea38fd795a7c883a00a8a94d0"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-7",
+   "text_sha256": "7f1cbdee1b295df80a12c2d05c159b7f4e6f6c3be182244930d180b5284def39",
+   "doc_sha256": "283e6b9c44d3208ead1f19ba786fc62323b2be170d424c9d5a183720566f531b"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-8",
+   "text_sha256": "754cded3a9715a142d3d83167a4bb250358f6c7b4be5d4b118c637d650658395",
+   "doc_sha256": "30fab7340a9fa31ae6d9489468a94cd00852d0522cd9c1e3695e2fde65448eb4"
   },
   {
    "chunk_id": "판례-대법원-2007도606-1",

@@ -4,6 +4,18 @@
 - **11/26 v2 (결정 15 일괄, 보람 "시작해")**: 181줄 → **216줄 · 15칸**. 조문 5개 추가 · 판례 2016도12563 뺌 · 공동주택 판례 15건 넣음 ·
   새 칸 6개(`fields` · `fields_draft` · `requirement_note` · `case_part` · `case_outcome` · `search_text`) · 색인과 Chroma 를 `search_text` 로 다시 만듦.
   앞 9칸은 그대로라 근거 찾기(`steps/evidence.py`)는 안 고침 (새 칸을 쓰는 것은 D 다음 단계). 옛 판은 `*_v181_261126` 으로 보관
+- **12/17 기본 판 바꿈 (바꾸는 날 1단계, 총괄 부탁 · 보람 "시작해")**: 216줄 → **v234s_261216 (234줄)**. 까닭: 청킹 고침 · RAG 1차 채택.
+  `law_chunks.jsonl` · `law_chunks_history.json` · `index/` · `make/build_report.txt` = v234s 와 같음 · Chroma 기본 모음 `laws_v3s_261216`(`steps/evidence.py` 상수는 총괄 PR 에서).
+  옛 216줄 판 보관: `law_chunks_v216_261126.jsonl` · `law_chunks_history_v216_261126.json` · `index_v216_261126/` · `make/build_report_v216_261126.txt` · Chroma `laws_v2_261126`.
+  바꾼 기록 · 되돌리는 법: `law_chunks_versions.json`. 없어진 이름 `규약-서울준칙-83-0-1` → 요건표 · 정답표는 각 단계에서 새 이름으로.
+- **12/16 짧은 문맥 판 v234s (총괄 부탁 · 보람 확인, 12/17부터 기본 판)**: v234 와 조각 · `chunk_id` · `text` 는 같고 **`search_text` 68줄만** 다름 — 머리말 줄 중 20자 이하(예: "다. 부동의 사항")만 남기고 긴 조 · 호 머리말 문단은 뺌
+  (형제 조각이 거의 같은 글이 돼 검색이 맞는 조각을 못 고르던 문제). `make/edition_v234s_261216.json` 의 `search_text_head_max: 20` → `build_law_chunks.py` `short_head()`.
+  파일: `law_chunks_v234s_261216.jsonl` · `law_chunks_history_v234s_261216.json` · `index_v234s_261216/` · Chroma `laws_v3s_261216` · 보고서 `make/build_report_v234s_261216.txt`.
+- **12/14 새 판 v234 (보람 결정, 기본값 아님)**: 기본 판 `law_chunks.jsonl`(216줄) · `index/` · `laws_v2_261126` 은 **그대로**, 새 판을 따로 만듦.
+  준칙 83조 1호(530자)를 목 단위 11줄로 쪼갬(`규약-서울준칙-83-0-1-머리말` · `-가` · `-나-1~3` · `-다-1~6`, 옛 이름 `-83-0-1` 은 새 판에 없음) ·
+  서울시 주차장관리규정 표준안(2017. 7) 제14조 ①~⑧ 8줄 추가(`규약-서울주차-14-1~8`, PDF 글에 띄어쓰기가 없어 띄어쓰기만 손으로 되살림 → `make/edition_v234_261214.json`, 검사 ⑤가 PDF와 대조).
+  파일: `law_chunks_v234_261214.jsonl` · `law_chunks_history_v234_261214.json` · `index_v234_261214/` · Chroma `laws_v3_261214` · 보고서 `make/build_report_v234_261214.txt`.
+  다른 코드가 바로 읽는 기본값으로 바꾸는 건 팀이 정한 때 따로 함
   (①의 폴더 이름이 `build/`가 아니라 `make/`인 까닭: 팀 저장소 `.gitignore`의 파이썬 기본 줄 `build/`에 걸려 GitHub에 안 올라가서)
 - 이 폴더는 근거 카드에 쓸 **법령 · 관리규약 · 판례 조각**을 만들고 검사해요. 의미 검색용 색인도 여기서 만들어요.
 - **근거 찾기(`steps/evidence.py`)는 `law_chunks.jsonl` 하나만 읽어요** (`core.LAW_CHUNKS`로). 나머지 파일은 이 파일을 만들거나 검사하는 데만 써요.
@@ -26,12 +38,16 @@ common/laws/
 
 | 파일 · 폴더 | 내용 |
 |---|---|
-| `law_chunks.jsonl` | **근거 카드 조각 216줄** (11/26) = 법령 135 · 계약·규약 43(서울시 관리규약 준칙) · 판례 38. 한 줄 15칸 = 9칸(`chunk_id` · `doc_id` · `authority` · `title` · `section` · `text` · `base_date` · `source_url` · `synthetic`) + 새 칸 6개 (아래 표) |
+| `law_chunks.jsonl` | **근거 카드 조각 234줄 (12/17부터 기본 판 = v234s_261216)** = 법령 135 · 계약·규약 61(서울시 관리규약 준칙 · 주차장관리규정 14조) · 판례 38. 옛 216줄 판 = `law_chunks_v216_261126.jsonl`. 한 줄 15칸 = 9칸(`chunk_id` · `doc_id` · `authority` · `title` · `section` · `text` · `base_date` · `source_url` · `synthetic`) + 새 칸 6개 (아래 표) |
 | `law_chunks_v181_261126.jsonl` · `law_chunks_history_v181_261126.json` · `index_v181_261126/` | 11/26 반영 **전** 판 (181줄 · 9칸 · 옛 색인) — 전후 비교 · 청킹 비교용. 고치지 않음 |
+| `law_chunks_v234_261214.jsonl` · `law_chunks_history_v234_261214.json` · `index_v234_261214/` | **12/14 새 판 (234줄, 기본값 아님)** — 83조 1호 쪼개기 + 주차장관리규정 14조. `make/edition_v234_261214.json` 으로 만듦 |
+| `make/edition_v234_261214.json` | 새 판 바꾸기: 쪼갤 호(`split_mok`) · 손으로 적은 줄(`manual_rows`, 주차장관리규정 14조 8줄). `build_law_chunks.py --edition` 으로만 씀 |
+| `law_chunks_v234s_261216.jsonl` · `law_chunks_history_v234s_261216.json` · `index_v234s_261216/` · `make/edition_v234s_261216.json` | **12/16 짧은 문맥 판 (234줄, 기본값 아님)** — v234 에서 search_text 머리말만 20자 이하 줄로 줄임(68줄) |
 | `make/chunk_meta.json` | 새 칸의 원본: 분야 꼬리표(점검 결과 xlsx 181줄 + 새 줄 초안) · 요건 메모 10줄 · 판례 결론 21건. `build_law_chunks.py` 가 읽음 (꼬리표 없는 줄이 있으면 멈춤) |
 | `law_chunks_history.json` | 조문마다 개정 표시(`<개정 …>` 등). text에서는 빼고 여기에 둠 (`law_chunks.jsonl` 옆에 만들어짐) |
-| `index/` | 임베딩 색인: `embeddings.npy`(216 × 1024, 11/26 `search_text` 로) · `meta.json`(모델 · 판 · sha256 · 잘린 줄) |
-| `rawdata/` | 원본 PDF 26개 (법령 · 시행령 · 시행규칙 · 서울시 준칙 · 별표). **11/26 추가**: 집합건물법(법률 제19282호, 시행 2023-09-29, 19쪽, 11/26 12:26 받음, sha256 앞 16자리 `1d9d0c222d3e3dcc`) — 아직 SOURCES · law_chunks 에 안 넣음 (결정 15 일괄 때 2조 6호) |
+| `law_chunks_versions.json` | **기본 판을 바꾼 기록** (12/17 216 → v234s): 날짜 · 까닭 · 옛 판 보관 이름 · sha256 · 없어진 조각 이름 · 되돌리는 법 |
+| `index/` | 임베딩 색인: `embeddings.npy`(234 × 1024, 12/17부터 = `index_v234s_261216/` 와 같음, 옛 216줄 색인 = `index_v216_261126/`) · `meta.json`(모델 · 판 · sha256 · 잘린 줄) |
+| `rawdata/` | 원본 PDF 27개 (법령 · 시행령 · 시행규칙 · 서울시 준칙 · 별표). **11/26 추가**: 집합건물법(법률 제19282호, 시행 2023-09-29, 19쪽, 11/26 12:26 받음, sha256 앞 16자리 `1d9d0c222d3e3dcc`) — 아직 SOURCES · law_chunks 에 안 넣음 (결정 15 일괄 때 2조 6호). **12/14 추가**: `주차장관리규정(2017년 표준안).pdf`(서울시, 12쪽, sha256 앞 16자리 `a0f36c83bafa0969`) — 새 판에만 씀 |
 | `rawdata/판례/` | `picked_cases.txt`(고른 판례 6건, 11/26 2016도12563 뺌) · `picked_cases_apt.txt`(공동주택 15건, 11/26 보람 확정) · `case_chunks_draft.jsonl`(판례 조각 38줄, 옛 9줄은 `case_chunks_draft_v181_261126.jsonl`) · `case_bank.jsonl`(판례 창고) · `case_bank_apt.jsonl`(11/26 공동주택 후보 창고 315건) · `raw/`(API 원본 응답) · `chroma_compare_*.md`(비교 표) |
 | `make/annex_tables.json` | 별표(표) 칸 값. PDF 원문 그대로 옮김 |
 | `make/spacing_fixes.tsv` | PDF 줄바꿈 띄어쓰기 예외 29개 (사람이 검토해서 적음) |
@@ -42,7 +58,7 @@ common/laws/
 | `261115 2126 법령 수집 실행.ipynb` (맥에만) | ① · ④ 묶음을 위에서부터 돌려 보는 노트북 |
 
 벡터 DB(Chroma)는 iCloud 밖 `~/jinsang_vector/chroma/`에 있어요. 이 폴더 · 저장소에는 두지 않아요.
-컬렉션: `laws`(11/23 비교용 181개) · `case_bank`(11/23, 90개) · **`laws_v2_261126`(11/26, 216개 = 지금 색인 벡터 그대로)**.
+컬렉션: `laws`(11/23 비교용 181개) · `case_bank`(11/23, 90개) · `laws_v2_261126`(11/26, 216개 = 옛 기본 판) · `laws_v3_261214`(12/14 새 판 234개) · **`laws_v3s_261216`(12/16 짧은 문맥 판 234개 = 12/17부터 기본 판, 지금 색인 벡터 그대로)**.
 
 **새 칸 6개 (11/26)**
 
@@ -63,7 +79,7 @@ common/laws/
 |---|---|
 | `make/parse_law_pdf.py` | 국가법령정보센터 법령 PDF → 조 · 항 · 호 (줄 잇기 · 띄어쓰기 판단) |
 | `make/parse_rule_pdf.py` | 서울시 관리규약 준칙(한글 문서 PDF) → 조 · 항 · 호 |
-| `make/build_law_chunks.py` | **`law_chunks.jsonl` 만들기.** 넣을 조문 목록(SOURCES) · 별표 · 띄어쓰기 예외 적용 · 판례 조각 덧붙이기 · 보고서 |
+| `make/build_law_chunks.py` | **`law_chunks.jsonl` 만들기** (12/17부터 `--edition` 없이 돌리면 `make/edition_v234s_261216.json` 으로 기본 판, `--edition none --out 새이름` = 옛 216줄 판). 넣을 조문 목록(SOURCES) · 별표 · 띄어쓰기 예외 적용 · 판례 조각 덧붙이기 · 보고서 |
 | `review/find_linebreak_joins.py` | 줄바꿈 이음 자리와 근거 숫자 모으기 (아무것도 안 고침) |
 | `review/make_linebreak_review.py` | 이음 자리마다 맞음 · 고침 · 애매 검토표 |
 | `review/rule_keywords.py` | 준칙 본문에서 주차 · 복도 · 반려 등 낱말 찾기 |
@@ -82,7 +98,7 @@ common/laws/
 | 파일 | 하는 일 |
 |---|---|
 | `dense/build_index.py` | `law_chunks.jsonl` → `index/` (BAAI/bge-m3 벡터, 11/26부터 `search_text` 칸을 넣음 · 512토큰 넘어 잘린 줄을 meta 에 적음) |
-| `dense/add_chroma_version.py` | `index/` 벡터를 그대로 Chroma 새 컬렉션(기본 `laws_v2_261126`)에 넣음. 옛 컬렉션은 그대로 · 색인과 같은지 확인 |
+| `dense/add_chroma_version.py` | `index/` 벡터를 그대로 Chroma 새 컬렉션(기본 `laws_v3s_261216`, 12/17 전에는 `laws_v2_261126`)에 넣음. 옛 컬렉션은 그대로 · 색인과 같은지 확인 |
 | `dense_search.py` (맨 위) | `search_dense(질의, k)` → 비슷한 조문. 색인이 낡으면 경고하고 None. 근거 찾기가 켤 때만 부름 |
 | `dense/compare_dense.py` | 시험 사건으로 BM25 · 벡터 · 섞기(RRF) 비교 (보고용) |
 | `dense/build_chroma.py` | 벡터 DB(Chroma) 확인용: 컬렉션 `laws` · `case_bank` 만들고 주차 · 소음 시험 사건 6개로 비교 |

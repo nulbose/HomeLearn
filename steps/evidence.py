@@ -6,10 +6,18 @@
 
 VS Code 에서 쓰는 법: 이 파일을 열고 셀(# %%) 위의 "Run Cell" 을 눌러도 되고,
                      시험은 steps/test_evidence.py 를 열어 셀을 차례로 실행한다.
+
+v0.5 (12/17, RAG 1차 채택안 · 보람): 실험 사본(eval/experiments/evidence_exp.py)에서 채택한 것만 옮김 → 2-17 · 2-18
+  거르기(약한 카드 보류 · 같은 조문 한 장 · 판례 조건) · 메타데이터(요건표 연결 밖 낮추기 · 정의 조문 연결 빼기 · '안 되는 법' A·C·F)
+  · 결합 비율(점수 가중합 0.85) · 낱말 표 어간 · 재정렬(Re-ranking) 30% · Top-k 자동 조정 · 조건부 필터
+  끄기: 환경 변수 HOMELEARN_RAG=v0.4 → v0.4-1 과 똑같이 돎 (2-18). 값 하나씩도 이 파일 상수로 켜고 끔
+  기록: 설정 값은 core.register_switch 로 run.json switches 칸에 (실행마다 같음)
+        실제로 쓴 것(dense_used · fusion · rerank_used)은 실행마다 새로 work.notes["rag"] 에 (12/17 시은 지적: switches 는 안 비워짐)
 """
 
 # %% 1. 불러오기
 import csv                                         # 사건의 종류에 대한 분류표(categories.csv) 읽기(예: 주차·흡연·층간소음)
+import os                                          # 환경 변수(HOMELEARN_RAG) 읽기 (v0.5)
 import re                                          # 특정 규칙이나 패턴을 가진 글자를 찾기 -> 현재 목적은 "제1항의 죄"처럼 따름 항을 찾는 것
 from pathlib import Path                           # 분류표 파일 위치 찾기, pathlib 경로 도구 모음
 from typing import get_args                        # schemas.py에서 AUTHORITY를 가져옴, get_args 괄호 안에 넣은 것들을 가져오기
@@ -20,7 +28,7 @@ from common.schemas import AUTHORITY, CaseWork, EvidenceCard  # schemas.py에서
 # %% 2. 상수값 설정
 
 # 2-1. 이 파일 코드의 파일 버전
-EVIDENCE_VERSION = "v0.4-1"
+EVIDENCE_VERSION = "v0.5"
 
 # 2-2. 색인 글
 # True : search_text(법 이름 + 조 제목 + (호면 위 항 머리말) + 원문)로 색인. 카드에는 원문만 보임
@@ -141,7 +149,7 @@ RRF_K = 60         # RRF 논문(Cormack 외, 2009)이 쓴 값 그대로
 # 질문 글은 numpy 때와 같은 모델로 벡터를 만들어 Chroma 에 물어봄
 # 이 폴더 · 모음이 없거나, 모음 개수가 자료 줄 수와 다르면 한 번 알리고 numpy 로 찾음
 CHROMA_DIR = Path.home() / "jinsang_vector" / "chroma"    # iCloud 밖 (README_laws 1장)
-CHROMA_COLLECTION = "laws_v2_261126"                       # 216줄 판 (11/26 결정 15)
+CHROMA_COLLECTION = "laws_v3s_261216"                      # 234줄 판 v234s (12/17 바꾸는 날 · 옛 216줄 판 = laws_v2_261126)
 
 # 2-10. 사건마다 고를 조문 수
 # 테스트 결과 맞는 조문이 대부분 3등 안에 들어와서 3으로 정함. 2로 하면 재현율이 11/16 → 10/16 으로 떨어짐
@@ -225,6 +233,55 @@ QUOTE_MAX = 400
 # 11/17 시험 결과: train runs 10개 재실행 비교 시 0 → 0.5 에서 정밀도 0.456 → 0.514, 재현율 그대로. / 0.6 이면 PARK-01 협박(283조 ①)이 보류로 빠져 재현율 0.833 → 0.750.
 HOLD_RATIO = 0.5
 
+# 2-17. v0.5 채택 설정 (12/17 · RAG 1차 실험에서 채택 · 근거: [심화프로젝트] 261216 1607 RAG 1차 실험 마무리 · 0947 PR 준비 문서)
+#   숫자는 새 법령 판(234줄) · 정답표 v0.2 기준 train 59.2 → 82.8% (재현율 88.9 → 100) · dev 14.6 → 75.0% (33.3 → 83.3)
+#   값 하나를 원래대로 돌리려면 괄호 안 v0.4 값으로 바꿈. 한꺼번에 돌리려면 2-18 (HOMELEARN_RAG=v0.4)
+HOLD_RATIO = 0.6         # 보류 기준 (v0.4: 0.5) — 아래 GATE_SCORE 점수로 1등의 60% 미만이면 보류
+GATE_SCORE = "bm25"      # 버림 · 보류 · 판례 기준을 잴 점수 (v0.4: "mixed" = 섞은 점수). "bm25" = 벡터 섞기 전 낱말 점수
+                         #   까닭: 섞은 점수(RRF)는 값 차이가 작아 기준이 거의 안 걸림 (실험 E1)
+SAME_ARTICLE_MAX = 1     # 같은 조(예: 준칙 83조 1호 여러 목)의 카드는 사건마다 이 수까지 (v0.4: 0 = 제한 없음) (실험 E2a)
+PREC_COND = True         # 판례 조건: 아래 PREC_COND_WORDS 의 낱말이 사건에 있을 때만 그 판례를 붙임 (v0.4: False) (실험 E2e)
+PREC_COND_WORDS = {
+    "판례-서울북부지법-2022가합21884": ["손해배상", "배상", "위자료", "보상", "소송", "청구"],   # 층간소음 손해배상: 피해자가 배상을 청구할 때
+    "판례-대법원-2025도3012": ["단톡", "채팅방", "여러 사람", "사람들 앞", "회의", "공개", "게시"],  # 가벼운 욕 모욕: 여러 사람 앞에서 한 말일 때
+}
+REQ_LINK_DEMOTE = 0.3    # 메타데이터 연결: 사건 분류 → 요건표(elements.json)에 걸린 조문 밖 조문(판례 제외)은 점수 × 0.3 (v0.4: 1.0 = 안 낮춤) (실험 R2)
+LINK_SKIP = ["규약-서울준칙-5-1", "규약-서울준칙-5-2", "집합건물법-2-0-6"]   # 요건표 연결에서 뺄 '뜻만 정한' 조문 (v0.4: 없음) (실험 V)
+RULE_A = True            # '안 되는 법' A: 분야가 정해져 있고 '소음'이 아니면 층간소음 전용 조문을 뺌 (v0.4: False)
+RULE_C = True            # '안 되는 법' C: 사건 글에 반려동물 말이 없으면 동물보호법을 뺌 (v0.4: False)
+RULE_F = True            # '안 되는 법' F: 뜻만 정한 조문(준칙 5조 · 집합건물법 2조)은 늘 뺌 (v0.4: False)
+RULE_SLOT = True         # 위 규칙으로 뺀 카드도 자리는 차지한 것으로 셈 — 빈자리를 엉뚱한 다음 카드로 안 채움 (v0.4: False)
+CC_ALPHA = 0.85          # 하이브리드 결합 비율: 점수 = 0.85 × 벡터 점수 + 0.15 × 낱말 점수 (둘 다 0~1 로 맞춤) (v0.4: 0 = RRF 순위 섞기)
+                         #   근거: Bruch 외 (2023) 점수 가중합 · 벡터 검색이 꺼져 있으면 쓰이지 않음 (실험 CC)
+EXPAND_STEM_ALL = True   # 일상어 표(2-3) 각 줄에 어간 · 흔한 활용형을 더함 (예: 깨진 → 깨지 · 깨뜨) (v0.4: False) (실험 X3)
+STEM_ADD = {
+    "협박": ["부수", "죽이", "가만 두지", "긁어 버리"],
+    "재물 손괴 효용": ["깨지", "깨뜨", "부서지", "망가지", "긁히", "긁혔", "찌그러졌"],
+    "정보통신망 공공연하게 명예 훼손 비방": ["올렸", "올린", "게시", "퍼뜨렸", "퍼트"],
+    "층간소음 뛰거나 걷는 동작 직접충격 기준": ["뛰고", "뛰었", "뛰다", "뛰어다", "쿵쾅"],
+    "적재 물건 피난시설": ["쌓", "방치했", "적치"],
+    "타인의 재물 절취 절도": ["가져간", "훔쳐", "훔친", "들고 간"],
+    "등록대상동물 동물 목줄 안전조치": ["묶지 않", "묶지않", "풀어 놨", "풀어놨"],
+    "배설물 즉시 수거": ["배설물", "용변"],
+    "관리주체": ["알려", "연락했", "신고했", "요청했"],
+}
+RERANK_N = 10            # 재정렬(Re-ranking): 조문 순위 위 10개를 재정렬 모델로 다시 매김 (v0.4: 0 = 안 함)
+RERANK_MIX = 0.3         # 재정렬 점수 결합 비율: 0.7 × 지금 점수 + 0.3 × 재정렬 점수 (둘 다 0~1 로 맞춤) — 통째로 바꾸면 dev 가 나빠짐 (실험 MIX)
+RERANK_MODEL = "BAAI/bge-reranker-v2-m3"                      # 처음 한 번 약 2GB 내려받음 · 못 불러오면 재정렬만 건너뜀
+RERANK_REV = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"       # 모델 판 고정 (결과가 바뀌지 않게)
+GAP_CUT = False          # Top-k 자동 조정: 위 GAP_N 개 점수 중 가장 크게 떨어지는 곳 아래는 안 붙임 — 근거: Taguchi 외 (2025) Adaptive-k
+                         #   12/17 보람 결정: 끔. 팀 시험 문장에서 1장에서 끊어 필수 조문을 놓침 (켜면 dev 정밀도는 오르지만 재현율 위험)
+GAP_N = 10
+COND_TABLE = "common/tables/chunk_conditions.json"   # 조건부 필터: 표에 있는 조문 · 판례는 사건 글에 그 낱말이 있을 때만 붙임 (v0.4: "" = 끔)
+
+# 2-18. 한꺼번에 v0.4-1 로 돌리기: 환경 변수 HOMELEARN_RAG=v0.4 (2차에서 RAG 끈 실행 · 비교용). 기본 = v0.5
+RAG_PRESET = os.environ.get("HOMELEARN_RAG", "v0.5").strip().lower()
+if RAG_PRESET in ("v0.4", "v0.4-1", "off"):
+    HOLD_RATIO, GATE_SCORE, SAME_ARTICLE_MAX, PREC_COND = 0.5, "mixed", 0, False
+    REQ_LINK_DEMOTE, LINK_SKIP = 1.0, []
+    RULE_A = RULE_C = RULE_F = RULE_SLOT = False
+    CC_ALPHA, EXPAND_STEM_ALL, RERANK_N, RERANK_MIX, GAP_CUT, COND_TABLE = 0.0, False, 0, 0.0, False, ""
+
 # %% 3. 낱말 자르기 (simple.py 의 _tok 을 복사)
 # 예) "옆집이 협박함" → 옆집이, 협박함, 옆집, 집이, 협박, 박함
 # 2글자로도 자르는 이유: "협박함"과 조문의 "협박한"이 "협박"으로 겹치게 하려고
@@ -294,6 +351,8 @@ def _extras(e, weighted: bool = False) -> list:
     out = []           # 표를 한 줄씩
     for row in QUERY_EXPAND:
         lives, law = row[0], row[1]     # 일상어들, 붙일 법률용어
+        if EXPAND_STEM_ALL and law in STEM_ADD:   # v0.5: 같은 줄에 어간 · 활용형 더함 (무게는 그대로) — 두 목록 줄은 마지막 목록에 더함
+            lives = ([*lives[:-1], [*lives[-1], *STEM_ADD[law]]] if lives and isinstance(lives[0], list) else [*lives, *STEM_ADD[law]])
         n = row[2] if len(row) > 2 else EXPAND_WEIGHT   # 반복 횟수: 표에 적혀 있으면 그 수, 없으면 3(EXPAND_WEIGHT)
         groups = lives if lives and isinstance(lives[0], list) else [lives]   # 정리 작업
         if all(any(w in head for w in g) for g in groups):   # 사건 글에 그 일상어가 있으면
@@ -342,12 +401,16 @@ def _dense_ranks(query: str, chunks: list):
     스위치가 꺼져 있으면 None → BM25만 씀.chroma가 안 되면로 다시 찾음."""
     mode = _dense_mode()                       # 스위치 값: off · chroma · numpy
     if mode == "off":
+        _USED["dense"] = "off"
         return None                            # 꺼짐 → 임베딩 검색 안 함
     if mode == "chroma":
         ranks = _chroma_ranks(query, chunks)   # Chroma로 찾기
         if ranks:
+            _USED["dense"] = "chroma"          # v0.5: 실제로 쓴 방식 기록 (run.json)
             return ranks                       # 잘 되면 그대로 돌려줌
-    return _numpy_ranks(query, chunks)         # numpy로 찾기 (Chroma가 안 되면)
+    ranks = _numpy_ranks(query, chunks)        # numpy로 찾기 (Chroma가 안 되면)
+    _USED["dense"] = "numpy" if ranks else "off"   # v0.5: Chroma 가 안 열려 numpy 로 바뀌었거나, 둘 다 안 되면 off
+    return ranks
 
 def _dense_mode() -> str:
     """임베딩 검색 방식을 정함: "off" · "numpy" · "chroma".
@@ -462,7 +525,9 @@ def _precedent_ok(chunk_id: str, head: str, field: str, picked_ids: list[str]) -
         if "fields" in t and field not in t["fields"]:
             return False                                            # 사건 분야가 다름(예: 소음 판례인데 주차 사건)
         if "words" in t and not any(w in head for w in t["words"]):
-            return False                                            # 여러 사람 앞 낱말이 없음
+            return False
+        if PREC_COND and t["prefixes"][0] in PREC_COND_WORDS and not any(w in head for w in PREC_COND_WORDS[t["prefixes"][0]]):
+            return False                                            # v0.5 판례 조건(2-17)의 낱말이 사건에 없음                                            # 여러 사람 앞 낱말이 없음
         return True
     return False
 
@@ -479,6 +544,123 @@ def _supports(e, c) -> str:
     summary = e.summary if len(e.summary) <= 40 else e.summary[:40] + "…"     # 요약이 40글자 넘으면 앞 40글자 + "…"
     return f"{e.event_id}: {summary} → {c.get('title', '')}({c.get('section', '')}) 검토"   # 사건 번호: 요약 → 조문 제목(조 번호) 검토
 
+# %% 5-1. v0.5 보조 함수 (2-17 설정에서 씀)
+_USED = {"dense": None, "fusion": None, "rerank": None}   # 이번 실행에서 실제로 쓴 것 → work.notes["rag"] (6절 끝)
+
+def _minmax(v: list) -> list:
+    """점수들을 0~1 로 맞춤 (가장 낮은 것 0 · 가장 높은 것 1). 모두 같으면 0."""
+    lo, hi = min(v), max(v)
+    return [(x - lo) / (hi - lo) if hi > lo else 0.0 for x in v]
+
+def _dense_scores(query: str, chunks: list) -> dict:
+    """벡터 유사도 점수 {조문 번호: 점수} (numpy 색인). 결합 비율(CC_ALPHA)에서 씀. 안 되면 빈 표."""
+    try:
+        from common.laws.dense_search import search_dense
+        return {cid: s for cid, s in (search_dense(query, k=len(chunks)) or [])}
+    except Exception as e:
+        _warn_once("cc-scores", f"벡터 점수를 못 받아 결합 비율에서 낱말 점수만 써요 ({type(e).__name__})")
+        return {}
+
+_RR = {"m": None, "fail": False}
+def _rerank(query: str, idxs: list, chunks: list, sc0: list) -> list:
+    """재정렬(2-17): 위 RERANK_N 개를 재정렬 모델로 다시 매겨 지금 점수와 RERANK_MIX 비율로 결합. 모델을 못 쓰면 그대로."""
+    if not RERANK_N or len(idxs) < 2 or _RR["fail"]:
+        return idxs
+    if _RR["m"] is None:
+        try:
+            from sentence_transformers import CrossEncoder
+            _RR["m"] = CrossEncoder(RERANK_MODEL, revision=RERANK_REV, max_length=512)
+        except Exception as e:
+            _RR["fail"] = True
+            _warn_once("rerank-load", f"⚠ 재정렬 모델을 못 불러와 재정렬 없이 찾아요 ({type(e).__name__}: {str(e)[:80]})")
+            return idxs
+    head, tail = idxs[:RERANK_N], idxs[RERANK_N:]
+    docs = [chunks[i].get("search_text") or chunks[i].get("text", "") for i in head]
+    sc = _RR["m"].predict([(query, d) for d in docs], batch_size=16, show_progress_bar=False)
+    _USED["rerank"] = True
+    if not RERANK_MIX:                                              # 0 = 재정렬 순서로 통째로 바꿈
+        return [i for _, i in sorted(zip(sc, head), key=lambda x: -float(x[0]))] + tail
+    cur, rr = _minmax([float(sc0[i]) for i in head]), _minmax([float(x) for x in sc])
+    mix = [(1 - RERANK_MIX) * a + RERANK_MIX * b for a, b in zip(cur, rr)]
+    return [i for _, i in sorted(zip(mix, head), key=lambda x: -x[0])] + tail
+
+_PET_W = ("개가", "개를", "개는", "개와", "개 ", "강아지", "고양이", "반려", "목줄", "입마개", "배설물", "배변", "산책")   # "개" 한 글자는 "덮개 · 개념 · 두 개"에도 걸려서 뺌
+def _rule_out(chunk_id: str, field: str, head: str) -> bool:
+    """'안 되는 법'(2-17 RULE_A · C · F)에 걸려 이 사건에서 빼야 하나?"""
+    if RULE_C and chunk_id.startswith("동물보호법") and not any(w in head for w in _PET_W):
+        return True                                                 # C: 반려동물 말이 없는데 동물보호법
+    if RULE_F and (chunk_id.startswith("규약-서울준칙-5-") or chunk_id.startswith("집합건물법-2-")):
+        return True                                                 # F: 뜻만 정한 조문
+    if not RULE_A or not field or field == "소음":
+        return False
+    if chunk_id.startswith("공주법-20의2"):
+        return field != "흡연"                                      # A: 간접흡연 조문은 '흡연' 분야면 남김
+    return chunk_id.startswith(("공주법-20-", "층간소음규칙")) or any(chunk_id.startswith(f"규약-서울준칙-{n}-") for n in (98, 99, 100, 101))
+
+_REQ_LINK = {"map": None}
+def _req_linked(category: str) -> set:
+    """메타데이터 연결: 사건 분류 → 분류표(categories.csv groups) → 요건표(elements.json chunk_ids) 조문 모음. 없으면 빈 모음."""
+    if _REQ_LINK["map"] is None:
+        import json
+        root = Path(core.__file__).resolve().parent / "common" / "tables"
+        groups = {}
+        try:
+            for el in json.loads((root / "elements.json").read_text(encoding="utf-8"))["elements"]:
+                groups.setdefault(el.get("group", ""), set()).update(c for c in el.get("chunk_ids", []) if c not in LINK_SKIP)
+            with open(root / "categories.csv", encoding="utf-8-sig") as f:
+                _REQ_LINK["map"] = {row["code"]: set().union(*[groups.get(g.strip(), set()) for g in (row.get("groups") or "").split("|")])
+                                    for row in csv.DictReader(f)}
+        except (OSError, KeyError, ValueError) as e:
+            _warn_once("req-link", f"요건표 연결을 못 읽어 연결 낮추기 없이 찾아요 ({type(e).__name__})")
+            _REQ_LINK["map"] = {}
+    return _REQ_LINK["map"].get(category or "", set())
+
+def _in_linked(chunk_id: str, linked: set) -> bool:
+    """연결 조문 모음에 있나? 옛 이름 아래 조각(예: 83-0-1 → 83-0-1-다-2)도 연결로 봄."""
+    return chunk_id in linked or any(chunk_id.startswith(x + "-") for x in linked)
+
+_COND = {"path": None, "table": {}}
+def _cond_ok(chunk_id: str, head: str) -> bool:
+    """조건부 필터(2-17 COND_TABLE): 표에 있는 조문 · 판례면 사건 글에 그 낱말이 하나라도 있어야 True. 표에 없으면 True."""
+    if not COND_TABLE:
+        return True
+    if _COND["path"] != COND_TABLE:
+        import json
+        f = Path(COND_TABLE)
+        if not f.is_absolute():
+            f = Path(core.__file__).resolve().parent / f
+        try:
+            _COND["table"] = json.loads(f.read_text(encoding="utf-8"))["conditions"]
+        except (OSError, KeyError, ValueError) as e:
+            _warn_once("cond-table", f"조건 표({COND_TABLE})를 못 읽어 조건부 필터 없이 찾아요 ({type(e).__name__})")
+            _COND["table"] = {}
+        _COND["path"] = COND_TABLE
+    for key, v in _COND["table"].items():
+        if chunk_id == key or chunk_id.startswith(key + "-"):
+            return any(w in head for w in v["words"])
+    return True
+
+def _article_key(cid: str) -> str:
+    """조문 번호 → 조 단위 이름. 규약-서울주차-14-3 → 규약-서울주차-14 · 형법-283-1 → 형법-283"""
+    parts = cid.split("-")
+    return "-".join(parts[:3] if cid.startswith("규약-") else parts[:2])
+
+def _record(work: CaseWork):
+    """기록 두 가지
+    1) 설정 값 → core.register_switch → run.json switches (실행마다 같은 값이라 섞이지 않음, 시은 PR 63)
+    2) 실제로 쓴 것 → work.notes["rag"] (실행마다 새로 · 근거 찾기까지 안 간 실행에는 안 생김)
+       이름은 dense_used · fusion · rerank_used — run.json rag 칸의 dense(설정한 방식)를 덮지 않게 (시은 12/17)"""
+    work.notes["rag"] = {"dense_used": _USED["dense"], "fusion": _USED["fusion"], "rerank_used": bool(_USED["rerank"])}
+    reg = getattr(core, "register_switch", None)
+    if reg is None:
+        return
+    for k, v in (("rag_version", EVIDENCE_VERSION), ("rag_preset", RAG_PRESET), ("rag_gate_score", GATE_SCORE),
+                 ("rag_hold_ratio", HOLD_RATIO), ("rag_same_article_max", SAME_ARTICLE_MAX), ("rag_prec_cond", PREC_COND),
+                 ("rag_req_link_demote", REQ_LINK_DEMOTE), ("rag_rules", "".join(n for n, on in (("A", RULE_A), ("C", RULE_C), ("F", RULE_F)) if on)),
+                 ("rag_cc_alpha", CC_ALPHA), ("rag_expand_stem", EXPAND_STEM_ALL), ("rag_rerank_n", RERANK_N),
+                 ("rag_rerank_mix", RERANK_MIX), ("rag_gap_cut", GAP_CUT), ("rag_cond_table", COND_TABLE or None)):
+        reg(k, v)
+
 # %% 6. 본 함수
 def step_evidence(work: CaseWork) -> CaseWork:
     """사건마다 조문 점수를 매겨 상위 TOP_K(3)개 + 판례 1개로 근거 카드를 만든다 (모델 호출 없음).
@@ -491,9 +673,11 @@ def step_evidence(work: CaseWork) -> CaseWork:
     work.notes.setdefault("prompts", {})["step_evidence"] = EVIDENCE_VERSION    # 버전 기록
     picked_log = {}   # 사건마다 [(chunk_id, 점수)] 기록
     work.notes["evidence"] = picked_log
+    _USED.update(dense=None, fusion=None, rerank=None)   # v0.5: 이번 실행에서 실제로 쓴 것을 새로 셈
 
     chunks, bm = _index()            # 조문 목록, BM25 색인
     if not chunks or not r.events:   # 조문이나 사건이 없으면 카드 없이 끝
+        _record(work)                                               # v0.5: 아무것도 안 씀으로 기록
         return work
 
     fields = _field_of()                        # 분류 코드 → 분야 표 (주차·소음·흡연 …)
@@ -540,16 +724,35 @@ def step_evidence(work: CaseWork) -> CaseWork:
         # ⑥ 점수 높은 순으로 줄 세우기 (점수가 같으면 조문 번호 순 → 늘 같은 순서)
         order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
 
-        # ⑦ 임베딩 순위 섞기 (2-9, 기본 끔). 켜져 있으면 BM25 순위와 RRF로 합침
+        # ⑦ 임베딩 섞기 (2-9, 기본 끔). 켜져 있으면 v0.5 = 점수 가중합(CC_ALPHA) · v0.4 = BM25 순위와 RRF로 합침
+        bm_scores = list(scores)               # v0.5: 벡터 섞기 전 낱말(BM25) 쪽 점수를 따로 둠 (GATE_SCORE="bm25" 기준에 씀)
         dense = _dense_ranks(query, chunks)    # 끔이면 None
-        if dense:
+        if dense and CC_ALPHA > 0:             # v0.5 결합 비율: α × 벡터 점수 + (1-α) × 낱말 점수 (둘 다 0~1)
+            ds = _dense_scores(query, chunks)
+            bn, dn = _minmax(list(scores)), _minmax([ds.get(c["chunk_id"], 0.0) for c in chunks])
+            scores = [CC_ALPHA * d + (1 - CC_ALPHA) * b for b, d in zip(bn, dn)]
+            order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
+            _USED["fusion"] = "cc"
+        elif dense:
             bm_rank = {i: r for r, i in enumerate(order, 1)}
             scores = [1 / (RRF_K + bm_rank[i]) + 1 / (RRF_K + dense.get(c["chunk_id"], len(chunks)))
                       for i, c in enumerate(chunks)]
             order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
+            _USED["fusion"] = "rrf"
+
+        # ⑦-1 v0.5 메타데이터: 요건표에 걸린 조문 밖(판례 제외)은 점수를 낮춤 (REQ_LINK_DEMOTE)
+        linked = _req_linked(e.category)
+        if REQ_LINK_DEMOTE < 1 and linked:
+            for i, c in enumerate(chunks):
+                if not _is_precedent(c) and not _in_linked(c["chunk_id"], linked):
+                    scores[i] *= REQ_LINK_DEMOTE
+                    bm_scores[i] *= REQ_LINK_DEMOTE
+            order = sorted(range(len(chunks)), key=lambda i: (-scores[i], chunks[i]["chunk_id"]))
 
         # ⑧ 순위 목록을 조문(법령·규약)과 판례로 나눔 → 판례가 조문 자리를 차지하지 않게
-        law_order = [i for i in order if not _is_precedent(chunks[i])]
+        law_order = [i for i in order if not _is_precedent(chunks[i])
+                     and (RULE_SLOT or not _rule_out(chunks[i]["chunk_id"], field, head))]   # v0.5 '안 되는 법' (자리 차지면 ⑨ 뒤에 뺌)
+        law_order = _rerank(e.summary, law_order, chunks, scores)   # v0.5 재정렬 (끄면 그대로)
         prec_order = [i for i in order if _is_precedent(chunks[i])]
         if not law_order or scores[law_order[0]] <= 0:              # 점수 있는 조문이 없으면 건너뜀
             picked_log[e.event_id] = []
@@ -557,20 +760,48 @@ def step_evidence(work: CaseWork) -> CaseWork:
 
         # ⑨ 조문: 위에서부터 TOP_K(3)개 고르기(2-10 · 2-11)
         best = scores[law_order[0]]  # 조문 1등 점수
+        # v0.5: 버림 · 보류 · 판례 기준을 GATE_SCORE 점수로 잼. "bm25" = 벡터 섞기 전 낱말 점수 (순서는 섞은 순서 그대로, 1등은 늘 씀)
+        gate = bm_scores if GATE_SCORE == "bm25" else scores
+        gbest = max((gate[i] for i in law_order if scores[i] > 0), default=0) if GATE_SCORE == "bm25" else best
+        allow = None                                                # v0.5 Top-k 자동 조정: 위 GAP_N 개 중 가장 크게 떨어지는 곳 위만
+        if GAP_CUT:
+            top = [i for i in law_order if scores[i] > 0][:GAP_N]
+            if len(top) >= 2:
+                gaps = [scores[top[j]] - scores[top[j + 1]] for j in range(len(top) - 1)]
+                allow = set(top[:gaps.index(max(gaps)) + 1])
         picked = []
         for i in law_order:
-            if len(picked) >= TOP_K or scores[i] < MIN_RATIO * best:  # 3개 찼거나 1등의 30%보다 낮으면 멈춤
+            if GATE_SCORE == "bm25":
+                if len(picked) >= TOP_K or scores[i] <= 0:          # 3개 찼으면 멈춤
+                    break
+                if picked and gate[i] < MIN_RATIO * gbest:          # 낱말 점수로 약하면 건너뜀 (1등은 늘 씀)
+                    continue
+            elif len(picked) >= TOP_K or scores[i] < MIN_RATIO * best:  # 3개 찼거나 1등의 30%보다 낮으면 멈춤
+                break
+            if allow is not None and i not in allow:                # v0.5 Top-k 조정: 떨어지는 곳 아래는 멈춤
                 break
             if chunks[i]["chunk_id"] in {chunks[j]["chunk_id"] for j in picked}:   # 같은 조문은 한 번만
                 continue
+            if SAME_ARTICLE_MAX and sum(_article_key(chunks[j]["chunk_id"]) == _article_key(chunks[i]["chunk_id"])
+                                        for j in picked) >= SAME_ARTICLE_MAX:   # v0.5 같은 조는 N장까지
+                continue
+            if not _cond_ok(chunks[i]["chunk_id"], head):           # v0.5 조건부 필터: 조건 낱말이 사건에 없음
+                continue
             picked.append(i)
+        if RULE_SLOT:                                               # v0.5 '안 되는 법': 자리는 차지한 채로 뽑은 뒤에 뺌
+            picked = [i for i in picked if not _rule_out(chunks[i]["chunk_id"], field, head)]
+            if not picked:
+                picked_log[e.event_id] = []
+                continue
 
         # ⑩ 판례: 주제 표(2-12) 조건을 통과하고 점수가 기준(2-13) 이상인 것 중 1등 하나만
+        held = lambda i: gate[i] < HOLD_RATIO * gbest               # 보류인가 (2-16 · v0.5 는 GATE_SCORE 점수로)
         kept_ids = [chunks[i]["chunk_id"] for i in picked
-                    if i == picked[0] or scores[i] >= HOLD_RATIO * best]   # 보류가 아닌 조문만 조건에 씀
+                    if i == picked[0] or not held(i)]               # 보류가 아닌 조문만 조건에 씀
         prec = next((i for i in prec_order
-                     if scores[i] >= PREC_MIN_RATIO * best and scores[i] > 0
-                     and _precedent_ok(chunks[i]["chunk_id"], head, field, kept_ids)), None)
+                     if gate[i] >= PREC_MIN_RATIO * gbest and scores[i] > 0
+                     and _precedent_ok(chunks[i]["chunk_id"], head, field, kept_ids)
+                     and _cond_ok(chunks[i]["chunk_id"], head)), None)
         picked_log[e.event_id] = [(chunks[i]["chunk_id"], round(float(scores[i]), 2))
                                   for i in picked + ([prec] if prec is not None else [])]
 
@@ -589,7 +820,8 @@ def step_evidence(work: CaseWork) -> CaseWork:
                 event_id=e.event_id,
                 relevance=("참고" if i == prec                         # 판례 = 참고 (조건을 이미 통과함)
                            else "가능성" if rank == 0                  # 조문 1등 = 가능성
-                           else "보류" if scores[i] < HOLD_RATIO * best   # 1등의 절반보다 낮으면 보류(2-16)
+                           else "보류" if held(i)                       # 1등의 HOLD_RATIO 보다 낮으면 보류(2-16 · 2-17)
                            else "참고"),  # 나머지 = 참고
             ))
+    _record(work)                                                   # v0.5: 설정 → switches · 실제로 쓴 것 → notes["rag"]
     return work
