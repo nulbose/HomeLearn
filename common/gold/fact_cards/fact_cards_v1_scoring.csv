@@ -1,0 +1,51 @@
+﻿fact_id,case_id,text,source,status,kind,info_key,scored,note
+ELEV-01-F01,ELEV-01,어젯밤 우리 동 승강기 거울이 깨지고 층 버튼 덮개가 떨어져 있었다,"TEXT-01, IMG-01",앎,original,,0,
+ELEV-01-F02,ELEV-01,관리사무소 CCTV에 23시 12분쯤 모자·마스크 쓴 남자가 버튼 패널 쪽 벽을 차는 장면이 있다,"IMG-02, AUDIO-01",앎,original,,0,
+ELEV-01-F03,ELEV-01,"영상 속 얼굴은 마스크 때문에 안 보이고, 다른 카메라에도 안 잡혔다",AUDIO-01,앎,original,,0,
+ELEV-01-F04,ELEV-01,그날 저녁 승강기 문 문제로 옆 라인 아저씨와 언성을 높였다,TEXT-01,앎,original,,0,
+ELEV-01-F05,ELEV-01,그 시간쯤 옆 라인 아저씨가 들어오는 걸 봤다,AUDIO-01,앎,original,,0,
+ELEV-01-F06,ELEV-01,내 생각엔 영상 속 남자와 옆 라인 아저씨 체격이 비슷하다,TEXT-01,앎,original,,0,짐작
+ELEV-01-F07,ELEV-01,관리사무소가 공용시설이라 신고는 직접 검토하겠다고 했다,AUDIO-01,앎,original,,0,
+ELEV-01-F08,ELEV-01,차는 장면을 직접 본 건 아니다,숨은 사실 (기존 답),앎,hidden_confirm,damage_actor,1,숨김(확인) · damage_actor · 글에서도 짐작 가능
+ELEV-01-F09,ELEV-01,그날 저녁 8시쯤 승강기를 탔을 때는 거울이 멀쩡했다,숨은 사실 (새로 만듦),앎,hidden_new,,0,"숨김(새 정보) · 맥락, 채점 제외 · DAMAGE-3은 그대로 미확인"
+ELEV-01-F10,ELEV-01,영상 속 남자가 옆 라인 아저씨인지는 모른다,AUDIO-01,모름,unknown,damage_actor,1,damage_actor · 관리사무소도 확인 못 함
+ELEV-02-F01,ELEV-02,아이와 승강기를 탔는데 이웃이 큰 개를 목줄 없이 데리고 탔다,"TEXT-01, IMG-01",앎,original,,0,
+ELEV-02-F02,ELEV-02,개는 빨간 목걸이만 했고 견주 손에도 목줄이 없었다,IMG-01,앎,original,,0,
+ELEV-02-F03,ELEV-02,아이가 무서워해서 목줄을 해 달라고 했다,"TEXT-01, AUDIO-01",앎,original,,0,이 사례는 SPK_A가 글쓴이
+ELEV-02-F04,ELEV-02,"아이가 먼저 내린 뒤 견주가 '별 이상한 사람을 다 보겠네', '신경 끄고 사세요'라고 했다",AUDIO-01,앎,original,,0,
+ELEV-02-F05,ELEV-02,그 대화를 녹음해 두었다,TEXT-01,앎,original,,0,
+ELEV-02-F06,ELEV-02,막말할 때 승강기 안에는 견주와 나 둘만 있었다,숨은 사실 (기존 답),앎,hidden_confirm,,1,숨김(확인) · witnesses · 글에 '둘만 남자'가 이미 있음 · 얻으면 INSULT-2 미확인→불충족
+ELEV-02-F07,ELEV-02,승강기 문이 닫혀 있어서 밖에서 들은 사람은 없는 것 같다,숨은 사실 (새로 만듦),앎,hidden_new,,1,숨김(새 정보) · witnesses · 짐작 · INSULT-2 같은 쪽
+ELEV-02-F08,ELEV-02,개가 짖거나 아이에게 달려들지는 않았다,숨은 사실 (새로 만듦),앎,hidden_new,,1,숨김(새 정보) · 피해 정도 · 글쓴이에게 불리 · 정답 피해 근거(아이 공포)와 충돌 없음
+ELEV-03-F01,ELEV-03,주말 아침 이웃이 이사하느라 승강기 하나를 몇 시간째 쓰고 있다,TEXT-01,앎,original,,0,
+ELEV-03-F02,ELEV-03,10분 넘게 기다렸다,TEXT-01,앎,original,,0,
+ELEV-03-F03,ELEV-03,이사하는 사람이 1시까지 예약돼 있다며 사과하고 옆 승강기를 쓰라고 했다,AUDIO-01,앎,original,,0,
+ELEV-03-F04,ELEV-03,승강기 안팎에 관리사무소 직인이 찍힌 '이사 중 10:00~13:00' 공지가 있었다,IMG-01,앎,original,,0,
+ELEV-03-F05,ELEV-03,승강기 안에 보호재가 붙어 있었다,"IMG-01, AUDIO-01",앎,original,,0,
+ELEV-03-F06,ELEV-03,관리사무소에 물어보니 오늘 오전 이사 예약이 맞다고 했다,숨은 사실 (기존 답),앎,hidden_confirm,reservation_confirmed,1,숨김(확인) · reservation_confirmed · 사진 공지에 이미 있음 · RULE-MOVE-1 불충족 그대로
+ELEV-03-F07,ELEV-03,옆 승강기는 정상 운행 중이었다,숨은 사실 (새로 만듦),앎,hidden_new,,0,"숨김(새 정보) · 맥락, 채점 제외"
+ELEV-03-F08,ELEV-03,바깥 공지의 옆 승강기 안내는 기다리는 동안 못 보고 지나쳤다,숨은 사실 (새로 만듦),앎,hidden_new,,0,"숨김(새 정보) · 맥락, 채점 제외 · 글쓴이 쪽 사정"
+HALL-01-F01,HALL-01,어제 오후 택배 배송 완료 알림을 받았는데 퇴근해 보니 문 앞에 없었다,TEXT-01,앎,original,,0,
+HALL-01-F02,HALL-01,"배송 완료 사진에는 14시 05분, 문 앞 전달, 파란 원 로고 상자가 찍혀 있다",IMG-01,앎,original,,0,호수는 일부러 뺌 (개인정보 검사)
+HALL-01-F03,HALL-01,계단 CCTV에 14시 31분쯤 얼굴을 가린 사람이 비슷한 상자를 들고 내려가는 장면이 있다,"IMG-02, AUDIO-01",앎,original,,0,
+HALL-01-F04,HALL-01,관리사무소 말로는 화질 때문에 송장 글씨는 안 보이고 파란 로고만 보인다,AUDIO-01,앎,original,,0,
+HALL-01-F05,HALL-01,"관리사무소가 영상 원본을 보관하고, 신고하면 경찰에 줄 수 있다고 했다",AUDIO-01,앎,original,,0,
+HALL-01-F06,HALL-01,"우리 택배는 파란 로고가 있는 중간 크기 상자이고, 송장은 윗면에 붙어 있었다",숨은 사실 (기존 답),앎,hidden_new,box_features,1,"숨김(새 정보) · box_features (로고는 사진에 있음, 크기·송장 위치가 새 정보)"
+HALL-01-F07,HALL-01,"상자에 우리 집 주소가 적힌 걸 직접 읽은 건 아니고, 로고와 크기가 비슷해서 그렇게 생각했다",숨은 사실 (새로 만듦),앎,hidden_new,label_readable,1,숨김(새 정보) · label_readable · 글과 영상의 충돌을 풀어 줌
+HALL-01-F09,HALL-01,상자를 들고 간 사람이 누구인지는 모른다,"IMG-02, AUDIO-01",모름,unknown,theft_actor,1,theft_actor
+HALL-01-F10,HALL-01,그 사람이 상자를 어떻게 했는지는 모른다,,모름,unknown,theft_intent,1,theft_intent
+HALL-02-F01,HALL-02,맞벌이라 밤에 음식물 쓰레기봉투를 현관 앞 복도에 두었다가 아침에 버린다,TEXT-01,앎,original,,0,이 사례는 글쓴이가 판정 대상
+HALL-02-F02,HALL-02,관리사무소에서 복도에 쓰레기 두지 말라는 방송이 몇 번 나왔다,TEXT-01,앎,original,,0,
+HALL-02-F03,HALL-02,옆집이 냄새 때문에 힘들다며 현관 안쪽에 보관해 달라는 쪽지를 붙였다,"TEXT-01, IMG-01",앎,original,,0,
+HALL-02-F04,HALL-02,"옆집 말로는 밤사이 복도에 냄새가 차고, 여름엔 벌레도 꼬였다고 한다",AUDIO-01,앎,original,,0,
+HALL-02-F05,HALL-02,실제로 일주일에 두세 번 정도 밤새 둔다,숨은 사실 (기존 답),앎,hidden_confirm,,1,숨김(확인) · frequency · 녹음에 옆집 말로 이미 있음
+HALL-02-F06,HALL-02,봉투는 일반 비닐봉투를 묶어 둔 것이고 밀폐 용기는 아니다,숨은 사실 (새로 만듦),앎,hidden_new,item_detail,1,숨김(새 정보) · item_detail · 글쓴이에게 불리
+HALL-02-F07,HALL-02,현관 안쪽에 봉투를 둘 공간은 있다,숨은 사실 (새로 만듦),앎,hidden_new,,1,숨김(새 정보) · 쉬운 조치 가능 · 정답 판단과 같은 쪽
+HALL-02-F08,HALL-02,쪽지 전에는 옆집이 직접 말한 적은 없다,숨은 사실 (새로 만듦),앎,hidden_new,,0,"숨김(새 정보) · 맥락, 채점 제외 · 글쓴이 쪽 사정"
+HALL-03-F01,HALL-03,옆집이 택배 상자를 오후 내내 문 앞에 두었다,TEXT-01,앎,original,,0,
+HALL-03-F02,HALL-03,지나갈 때마다 눈에 거슬렸다,TEXT-01,앎,original,,0,
+HALL-03-F03,HALL-03,"문 앞에는 작은 상자 1개가 있었고, 복도 통로는 넓게 비어 있었다",IMG-01,앎,original,,0,
+HALL-03-F04,HALL-03,옆집이 불편하셨냐며 바로 상자를 들고 들어갔다,AUDIO-01,앎,original,,0,
+HALL-03-F05,HALL-03,"옆집은 낮에 집에 아무도 없어서 그랬고, 다음엔 무인함으로 받겠다고 했다",AUDIO-01,앎,original,,0,
+HALL-03-F06,HALL-03,옆집이 택배를 문 앞에 오래 둔 걸 본 건 이번이 처음이다,숨은 사실 (새로 만듦),앎,hidden_new,,1,숨김(새 정보) · frequency · RULE-HALL-1 불충족 그대로
+HALL-03-F07,HALL-03,상자 때문에 지나가기 불편하진 않았고 눈에 거슬린 정도다,숨은 사실 (새로 만듦),앎,hidden_new,,1,숨김(새 정보) · 글쓴이에게 불리
