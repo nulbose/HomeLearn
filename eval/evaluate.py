@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 from common.schemas import CaseResult, LABEL_TO_ROUTE, SECTION_KEYS     # 1-2. 공통 규격 (읽기만)
 from steps.validate import check_result                                 # 1-3. D 검증 (결과에 저장 안 되므로 다시 계산)
 
-EVAL_VERSION = "v0.3"                                                    # 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv) · 11/25: 실행별 csv 에 rag(벡터 검색 켬/끔) 칸 · 11/26: commit · fallback · quant · gpu 칸 · 12/15: run_mode · answer_mode 거르기 · 칸 (시은)
+EVAL_VERSION = "v0.3-1"                                                  # 12/18: gold 정답 조문에 정답표 nice(추가 인정) 합침 (보람) · 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv) · 11/25: 실행별 csv 에 rag(벡터 검색 켬/끔) 칸 · 11/26: commit · fallback · quant · gpu 칸 · 12/15: run_mode · answer_mode 거르기 · 칸 (시은)
 RUNS_DIR = ROOT / "runs"
 GOLD_DIR = ROOT / "common" / "gold"
 EXPECTED_FILE = ROOT / "eval" / "expected_chunks.json"
@@ -94,7 +94,8 @@ def load_expected(path=EXPECTED_FILE) -> dict:
 def load_answer(case_id, expected: dict, gold_dir=GOLD_DIR) -> dict:
     """3-2. 사례 하나의 정답을 한 상자로 모은다.
     - route: gold.route → gold.label(LABEL_TO_ROUTE) → expected 파일
-    - 조문: gold.expected_chunk_ids 가 있으면 그것(묶음마다 하나씩), 없으면 expected 파일의 must · nice
+    - 조문: gold.expected_chunk_ids 가 있으면 그것(묶음마다 하나씩) + expected 파일의 nice(추가 인정), 없으면 expected 파일의 must · nice
+      (12/18 보람: gold 가 있을 때 nice 를 버려서 추가 인정 카드가 오답으로 세어지던 것 고침)
     - split: gold.split → expected 파일 → common/cases 에 있으면 dev → 그 밖 'other'"""
     path = Path(gold_dir) / f"{case_id}.json"
     gold = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -102,7 +103,7 @@ def load_answer(case_id, expected: dict, gold_dir=GOLD_DIR) -> dict:
     route = gold.get("route") or LABEL_TO_ROUTE.get(gold.get("label", "")) or exp.get("route")
     if gold.get("expected_chunk_ids"):                     # 빈 목록 [] 은 "아직 안 채움"으로 보고 expected 파일을 씀 (11/17)
         must = [{"any_of": [c]} if isinstance(c, str) else c for c in gold["expected_chunk_ids"]]
-        nice, chunk_src = [], "gold"
+        nice, chunk_src = list(exp.get("nice", [])), "gold"      # 12/18: 정답표의 추가 인정(nice)도 합침
     elif exp:
         must, nice, chunk_src = exp.get("must", []), exp.get("nice", []), "eval"
     else:
