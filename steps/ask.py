@@ -536,6 +536,27 @@ class _SimAnswer(BaseModel):
 
 
 _CARDS_CACHE = {}
+USAGE_KEYS = ("llm_calls", "tokens", "input_tokens", "output_tokens", "retries")  # 모의 사용자 몫으로 따로 셀 사용량
+
+
+def _usage_now() -> dict:
+    """지금까지의 사용량 (core.USAGE) 을 읽는다 - 모의 사용자 부르기 전후 차이를 내려고."""
+    return {k: core.USAGE[k] for k in USAGE_KEYS}
+
+
+def _usage_since(before: dict) -> dict:
+    """before 이후 늘어난 사용량 = 모의 사용자가 쓴 몫 (step_ask 합계에서 이만큼 빼면 질문 만드는 비용)."""
+    now = _usage_now()
+    return {k: now[k] - before[k] for k in USAGE_KEYS}
+
+
+def _sim_usage_total(work: CaseWork) -> dict:
+    """이번 실행에서 모의 사용자가 쓴 사용량 합계 (notes["ask"]["sim_usage"])."""
+    total = {k: 0 for k in USAGE_KEYS}
+    for entry in work.notes.get("ask_sim", []):
+        for k in USAGE_KEYS:
+            total[k] += entry.get("usage", {}).get(k, 0)
+    return total
 
 
 def load_fact_cards(path: str = None) -> dict:
@@ -566,18 +587,20 @@ def _sim_answer(work: CaseWork, qa_id: str, question: str) -> tuple[Optional[str
         return None, "카드 없음"
     lines = "\n".join(f"- {f['id']}: {f['text']}" + (" (모름)" if f.get("status") == "unknown" else "") for f in facts)
     prompt = fill(SIM_PROMPT, FACTS=lines, QUESTION=question)
+    before = _usage_now()  # 모의 사용자 몫을 step_ask 비용과 나눠 세려고
     try:
         data = core.call_llm(prompt, model=SIM_MODEL, schema=_SimAnswer, max_tokens=300)  # use 를 주지 않아 항상 같은 모델
         reply = _SimAnswer.model_validate(data)
     except Exception as error:  # 모의 사용자가 실패해도 실행은 계속
-        log.append({"qa_id": qa_id, "status": "모의 답 실패", "error": type(error).__name__})
+        log.append({"qa_id": qa_id, "status": "모의 답 실패", "error": type(error).__name__, "usage": _usage_since(before)})
         return None, "모의 답 실패"
+    usage = _usage_since(before)
     known = {f["id"] for f in facts}
     used = [i for i in reply.fact_ids if i in known]
     partial = [i for i in reply.partial_ids if i in known and i not in used]
     log.append({"qa_id": qa_id, "status": "답함", "question": question[:200], "answer": reply.answer.strip()[:300],
                 "fact_ids": used, "partial_ids": partial,
-                "bad_ids": [i for i in reply.fact_ids + reply.partial_ids if i not in known]})
+                "bad_ids": [i for i in reply.fact_ids + reply.partial_ids if i not in known], "usage": usage})
     return (reply.answer.strip() or None), ("답함" if reply.answer.strip() else "모의 답 실패")
 
 
@@ -604,7 +627,8 @@ def _record(work: CaseWork, qa_id: str = None, key: str = None, source: str = No
         "sim_cards": sim_card_version(),  # 사실 카드 버전 (예: v0)
         "sim_prompt_version": SIM_PROMPT_VERSION if SIM_USER else None,
         "sim_model": SIM_MODEL if SIM_USER else None,
-        "sim_answers": work.notes.get("ask_sim", []),  # 모의 사용자 답 · 쓴 사실 id
+        "sim_answers": work.notes.get("ask_sim", []),  # 모의 사용자 답 · 쓴 사실 id · 질문마다 사용량
+        "sim_usage": _sim_usage_total(work),  # 모의 사용자가 쓴 호출 · 토큰 합계 (run.json step_ask 합계에 포함돼 있음 → 빼면 질문 만드는 비용)
     })
     if qa_id:
         record["rounds"].append({"qa_id": qa_id, "key": key, "source": source, "answer_status": answer_status})

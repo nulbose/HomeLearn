@@ -8,7 +8,7 @@
 #   G  모델이 요건 묶음을 하나도 못 고르면 분류 코드의 묶음으로 채우기 · 일부라도 골랐으면 모델 선택 유지
 #   P  events · statements · judge 프롬프트 글은 1차 그대로 (코드만 고침)
 #   L  유도 질문 · 내용을 물어야 할 정보를 예/아니요로 묻는 질문은 검사에서 떨어뜨림
-#   M  모의 사용자: 사실 카드를 본 모델이 질문 문장을 읽고 답함 · 기록(스위치 · 카드 버전 · 질문표로 넘어간 횟수)
+#   M  모의 사용자: 사실 카드를 본 모델이 질문 문장을 읽고 답함 · 기록(스위치 · 카드 버전 · 질문표로 넘어간 횟수 · 모의 사용자 몫 사용량)
 #   K  질문 검사: 한국어가 아니면 다시 쓰게 함 (Qwen 이 질문에 영어 · 중국어를 섞은 일이 있음)
 # 실행: python steps/test_c_v2.py
 # =====================================================================
@@ -220,6 +220,28 @@ REPLY["value"] = {"need_more": True, "missing_field": "damage_actor", "question"
 w = ask.step_ask(sim_work())
 check("M8", "AI 질문이 검사에 두 번 걸려 질문표로 → table_fallbacks 1", ("llm_fallback", 1),
       (w.notes["ask"]["rounds"][0]["source"], w.notes["ask"]["table_fallbacks"]))
+# 모의 사용자 몫 사용량: 부르기 전후 차이를 따로 기록
+ask.ASK_MODE, ask.EVAL_AI = "table", False
+real_fake = core.call_llm
+
+
+def counting_fake(prompt, *args, **kwargs):  # 실제 core.call_llm 처럼 사용량을 올리는 가짜
+    core.USAGE["llm_calls"] += 1
+    core.USAGE["input_tokens"] += 100
+    core.USAGE["output_tokens"] += 20
+    core.USAGE["tokens"] += 120
+    return real_fake(prompt, *args, **kwargs)
+
+
+core.call_llm = counting_fake
+REPLY["value"] = {"answer": "네, 깨져 있었어요.", "fact_ids": ["TEST-03-F01"]}
+w = ask.step_ask(sim_work())
+w = ask.step_ask(w)
+rec = w.notes["ask"]
+check("M10", "모의 사용자 사용량: 질문마다 · 합계 (질문 2개 → 호출 2 · 토큰 240)",
+      ({"llm_calls": 1, "tokens": 120, "input_tokens": 100, "output_tokens": 20, "retries": 0}, 2, 240),
+      (rec["sim_answers"][0]["usage"], rec["sim_usage"]["llm_calls"], rec["sim_usage"]["tokens"]))
+core.call_llm = real_fake
 ask.ASK_MODE, ask.EVAL_AI, ask.SIM_USER = "table", False, False
 
 print(f"\n전체: {sum(RESULTS)}/{len(RESULTS)} 통과, {len(RESULTS) - sum(RESULTS)}개 실패")
