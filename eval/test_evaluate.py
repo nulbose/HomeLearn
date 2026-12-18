@@ -63,6 +63,23 @@ check("must 가 비면 재현율 —", None, E.chunk_recall(r, []))
 check("카드가 없으면 정밀도 —", None, E.chunk_precision(result(), MUST, NICE))
 
 
+# %% 3-1. gold 정답에 정답표 nice 합치기 (12/18 보람 · 시은 요청)
+#   gold 에 expected_chunk_ids 가 있어도 정답표(expected)의 nice(추가 인정)는 정답으로 쳐야 한다.
+with tempfile.TemporaryDirectory() as td:
+    gdir = Path(td)
+    (gdir / "T-NICE.json").write_text(json.dumps({"expected_chunk_ids": ["형법-283-1"]}, ensure_ascii=False), encoding="utf-8")
+    exp_n = {"cases": {"T-NICE": {"must": [{"any_of": ["형법-366"]}], "nice": ["형법-311"]}}}
+    ans = E.load_answer("T-NICE", exp_n, gold_dir=gdir)
+    check("nice 합치기: must 는 gold 것 그대로", [{"any_of": ["형법-283-1"]}], ans["must"])
+    check("nice 합치기: nice 는 정답표 것을 합침", ["형법-311"], ans["nice"])
+    check("nice 합치기: 정답 출처는 gold", "gold", ans["chunk_src"])
+    rn = result(evidence_cards=[card("C1", "형법-283-1"), card("C2", "형법-311")])
+    check("nice 합치기: 추가 인정 카드는 정밀도에서 맞음 (2/2)", 1.0, E.chunk_precision(rn, ans["must"], ans["nice"]))
+    check("nice 합치기: 추가 인정 카드는 엉뚱한 카드가 아님", [], E.stray_cards(rn, ans["must"], ans["nice"]))
+    (gdir / "T-NONICE.json").write_text(json.dumps({"expected_chunk_ids": ["형법-283-1"]}, ensure_ascii=False), encoding="utf-8")
+    check("nice 합치기: 정답표에 그 사례가 없으면 nice 는 빈 목록", [], E.load_answer("T-NONICE", exp_n, gold_dir=gdir)["nice"])
+
+
 # %% 4. 인용 존재 · 검증 · 금지 단정 · 필수 섹션 · route
 r = result(evidence_cards=[card("C1", "형법-283-1"), card("C2", "형법-366", quote="원문에 없는 글")])
 val = E.run_validation(r)
