@@ -117,6 +117,7 @@ def main():
     args = parse_args()
     cases = pick_cases(args.split)
     runners = {name: RUNNERS[name] for name in args.runners}
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     tag = f"{args.split}_rag-{evidence.RAG_PRESET}_ask-{core.SWITCHES.get('ask_mode')}"
     out = OUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_{tag}_{'-'.join(args.models)}_{'-'.join(runners)}.csv"
     want = evidence._dense_mode()
