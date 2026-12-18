@@ -205,7 +205,7 @@ check("M3", "모의 사용자에게는 카드 사실 · (모름) · 질문만 �
       ("승강기 거울이 깨져 있었다" in REPLY["prompt"], "누가 깼는지는 모른다 (모름)" in REPLY["prompt"], "info_key" in REPLY["prompt"]))
 check("M4", "모의 사용자 모델 고정 (분석 모델 스위치와 무관 · use 없음)", ("main", "claude-sonnet-5-5"),
       (REPLY["use"], REPLY["kwargs"].get("model")))
-check("M5", "기록: 스위치 · 카드 버전 · 프롬프트 버전 · 질문표로 넘어간 횟수", (True, "v0", "sim_user_v1", 0),
+check("M5", "기록: 스위치 · 카드 버전 · 프롬프트 버전 · 질문표로 넘어간 횟수", (True, "v0", "sim_user_v2", 0),
       (rec["sim_user"], rec["sim_cards"], rec["sim_prompt_version"], rec["table_fallbacks"]))
 w = ask.step_ask(sim_work("NO-CARD"))
 check("M6", "카드가 없는 사례 → 답 없이 건너뜀 · '카드 없음' 기록 (정답표 답으로 섞지 않음)", ("건너뜀", "카드 없음"),
@@ -220,6 +220,21 @@ REPLY["value"] = {"need_more": True, "missing_field": "damage_actor", "question"
 w = ask.step_ask(sim_work())
 check("M8", "AI 질문이 검사에 두 번 걸려 질문표로 → table_fallbacks 1", ("llm_fallback", 1),
       (w.notes["ask"]["rounds"][0]["source"], w.notes["ask"]["table_fallbacks"]))
+# 근거 없는 "네": 판단 질문에 카드 근거 없이 "네, 있어요" → unsupported_yes
+ask.ASK_MODE, ask.EVAL_AI = "table", False
+REPLY["value"] = {"answer": "네, 있어요.", "fact_ids": [], "partial_ids": []}
+w = ask.step_ask(sim_work())
+check("M11", "'네'인데 근거 사실 id 없음 → unsupported_yes 기록 · 합계", (True, 1),
+      (w.notes["ask"]["sim_answers"][0]["unsupported_yes"], w.notes["ask"]["sim_unsupported_yes"]))
+REPLY["value"] = {"answer": "네, 있어요.", "fact_ids": ["TEST-03-F02"], "partial_ids": []}
+w = ask.step_ask(sim_work())
+check("M12", "'네'의 근거가 (모름) 사실뿐이어도 근거 없음 · '잘 모르겠어요'는 해당 없음", True,
+      w.notes["ask"]["sim_answers"][0]["unsupported_yes"])
+REPLY["value"] = {"answer": "네, 깨져 있었어요.", "fact_ids": ["TEST-03-F01"], "partial_ids": []}
+w = ask.step_ask(sim_work())
+check("M13", "카드 사실로 '네' → 근거 있음 · 프롬프트에 판단 질문 규칙", (False, True),
+      (w.notes["ask"]["sim_answers"][0]["unsupported_yes"], "판단을 묻는 질문" in REPLY["prompt"]))
+
 # 모의 사용자 몫 사용량: 부르기 전후 차이를 따로 기록
 ask.ASK_MODE, ask.EVAL_AI = "table", False
 real_fake = core.call_llm

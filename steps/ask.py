@@ -69,7 +69,8 @@ core.register_switch("ask_eval_ai", EVAL_AI)
 SIM_USER = os.environ.get("HOMELEARN_ASK_SIM", "") == "1"
 SIM_CARDS = os.environ.get("HOMELEARN_ASK_SIM_CARDS", "common/gold/fact_cards/fact_cards_v1.json")  # 사실 카드 (사례 폴더에는 두지 않음 · 정답표 폴더 아래 따로)
 SIM_MODEL = core.MODEL  # 모의 사용자 모델은 분석 모델(Qwen · Claude)과 상관없이 하나로 고정
-SIM_PROMPT_VERSION = "sim_user_v1"  # v1: 예/아니요 질문엔 물은 것까지만 답함 (12/18 시은 ②) · 일부만 말한 사실은 partial_ids
+SIM_PROMPT_VERSION = "sim_user_v2"  # v1: 예/아니요 질문엔 물은 것까지만 답함 (12/18 시은 ②) · 일부만 말한 사실은 partial_ids
+# v2: "네 · 있어요"는 카드 문장이 직접 말할 때만 · 의도 · 정황 같은 판단은 추론하지 않고 "잘 모르겠어요" (12/18 시은 시범: 고의 질문에 "네, 있어요")
 core.register_switch("ask_sim_user", SIM_USER)  # run.json switches 칸 (카드 버전은 notes["ask"]["sim_cards"])
 PROMPT_VERSION = "ask_v6_2"  # 질문 프롬프트 버전 (llm 모드로 쓴 경우만 notes 에 기록) · v6_1: 한국어 검사
 # v6_2: 한국어 규칙 줄은 뺌 (검사로 지킴) · 유도 질문 · 내용을 물어야 할 정보를 예/아니요로 묻는 질문을 규칙과 검사에 더함
@@ -519,6 +520,9 @@ SIM_PROMPT = """당신은 아파트 이웃 일로 상담을 받는 사용자다.
   예) "누가 했는지 알 수 있는 자료가 있나요?" → "네, CCTV 영상이 있어요." (영상에 무엇이 찍혔는지는 말하지 않는다)
 - 질문이 두 가지를 함께 물으면 앞의 것에만 답한다.
 - 질문이 답을 정해 놓고 물어도(예: "일부러 그랬죠?") 사실에 적힌 대로만 답한다.
+- "네" · "있어요"는 위 사실 문장이 그것을 직접 말할 때만 답한다. 여러 사실을 엮어 결론을 내리지 않는다.
+- 일부러 그랬는지 · 고의 · 의도 · 정황 · "~라고 볼 만한" 것처럼 판단을 묻는 질문은, 사실 문장이 그 판단을 직접 말하지 않으면
+  "잘 모르겠어요"라고 답한다. (예: 언성을 높였다는 사실이 있어도 "일부러 그랬다고 볼 만한 상황이 있나요?"에 "네"라고 하지 않는다)
 - 사실에 없거나 '(모름)'으로 적힌 것은 "잘 모르겠어요"라고 답한다. 지어내지 않는다.
 - 질문이 무슨 뜻인지 알 수 없으면 "무슨 뜻인지 잘 모르겠어요"라고 답한다.
 - 사용자 말투로 1~2문장, 존댓말로 짧게 답한다.
@@ -536,6 +540,7 @@ class _SimAnswer(BaseModel):
 
 
 _CARDS_CACHE = {}
+YES_START = re.compile(r"^\s*(?:네|예|응|있어요|있습니다|맞아요|맞습니다)")  # "네 · 있어요"로 시작하는 답 (근거 사실 id 가 있어야 함)
 USAGE_KEYS = ("llm_calls", "tokens", "input_tokens", "output_tokens", "retries")  # 모의 사용자 몫으로 따로 셀 사용량
 
 
@@ -598,9 +603,13 @@ def _sim_answer(work: CaseWork, qa_id: str, question: str) -> tuple[Optional[str
     known = {f["id"] for f in facts}
     used = [i for i in reply.fact_ids if i in known]
     partial = [i for i in reply.partial_ids if i in known and i not in used]
+    unknown_ids = {f["id"] for f in facts if f.get("status") == "unknown"}
+    unsupported_yes = bool(YES_START.match(reply.answer)) and not [i for i in used + partial if i not in unknown_ids]
     log.append({"qa_id": qa_id, "status": "답함", "question": question[:200], "answer": reply.answer.strip()[:300],
                 "fact_ids": used, "partial_ids": partial,
-                "bad_ids": [i for i in reply.fact_ids + reply.partial_ids if i not in known], "usage": usage})
+                "bad_ids": [i for i in reply.fact_ids + reply.partial_ids if i not in known],
+                "unsupported_yes": unsupported_yes,  # "네"로 답했는데 근거 사실(앎) id 가 없음 → 채점 때 거를 수 있게
+                "usage": usage})
     return (reply.answer.strip() or None), ("답함" if reply.answer.strip() else "모의 답 실패")
 
 
@@ -628,6 +637,7 @@ def _record(work: CaseWork, qa_id: str = None, key: str = None, source: str = No
         "sim_prompt_version": SIM_PROMPT_VERSION if SIM_USER else None,
         "sim_model": SIM_MODEL if SIM_USER else None,
         "sim_answers": work.notes.get("ask_sim", []),  # 모의 사용자 답 · 쓴 사실 id · 질문마다 사용량
+        "sim_unsupported_yes": sum(1 for e in work.notes.get("ask_sim", []) if e.get("unsupported_yes")),  # 근거 없는 "네" 수
         "sim_usage": _sim_usage_total(work),  # 모의 사용자가 쓴 호출 · 토큰 합계 (run.json step_ask 합계에 포함돼 있음 → 빼면 질문 만드는 비용)
     })
     if qa_id:
