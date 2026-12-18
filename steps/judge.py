@@ -39,7 +39,7 @@
 
 from typing import Literal, Optional  # 타입 표시용
 
-from pydantic import BaseModel, Field  # 모델 답의 모양 검사용 (Field: 0~3 범위 검사)
+from pydantic import BaseModel, Field, field_validator  # 모델 답의 모양 검사용 (Field: 0~3 범위 검사)
 
 import re  # '모른다' 답 찾기
 
@@ -80,10 +80,26 @@ class _ReqVerdict(BaseModel):
     reason: str = ""  # 이유 한 문장
     card_ids: list[str] = []  # 근거로 쓴 카드 번호
 
+    # Qwen 은 이유 · 카드 칸을 null 로 쓸 때가 있다 (1차: reason null 3번 → 판정 실패). 빈 값으로 받는다.
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _reason_none(cls, value):
+        return "" if value is None else value
+
+    @field_validator("card_ids", mode="before")
+    @classmethod
+    def _cards_none(cls, value):
+        return [] if value is None else value
+
 
 class _Level(BaseModel):
     level: Optional[int] = Field(default=None, ge=0, le=3)  # 0~3, 모르면 null (범위 밖이면 다시 요청됨)
     reason: str = ""  # 이유 한 문장
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _reason_none(cls, value):
+        return "" if value is None else value  # null → 빈 글 (Qwen)
 
 
 class _Answer(BaseModel):

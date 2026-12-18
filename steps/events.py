@@ -47,9 +47,11 @@ from pydantic import BaseModel, BeforeValidator  # 모델 답의 모양 검사�
 
 import core  # A의 공통 도구 (저장소 맨 위 core.py): call_llm · load_gold · ELEMENTS · CATEGORIES
 from common.schemas import CaseObject, CaseWork, Event, Fact, Party, Relation, Requirement  # 팀 공통 스키마 v0.5
-from steps.triage import fill, llm_json, parties_text  # C 공통 도우미
+from steps.triage import fill, llm_json, parties_text, unknown_value  # C 공통 도우미 (unknown_value: 값이 실제로는 "모름"인가)
 
 PROMPT_VERSION = "events_v3_3"  # 프롬프트 버전 (결과 notes 에 기록)
+# 2차: 프롬프트 글은 그대로 두고 코드만 고침 - 요건 묶음이 비면 분류 코드의 묶음으로 채움 · '모름' 값은 확인됨으로 올리지 않음
+#       (ask 가 물을 빈칸을 만들기 위한 최소 수정 · notes["events_groups"] 에 기록)
 EVENTS_MAX_TOKENS = 6000  # 사물 · 관계까지 받으므로 답 길이를 넉넉히
 FACT_KEY = re.compile(r"^[a-z][a-z0-9_]*$")  # 사실 키는 영어 소문자 snake_case 만 허용
 SOURCE_SPAN = re.compile(r"^((?:TEXT|IMG|AUDIO)-\d{2})")  # 출처 위치에서 자료 ID 부분만 꺼내는 모양 (예: "TEXT-01:0-12" → "TEXT-01")
@@ -207,6 +209,30 @@ def load_object_types() -> dict[str, dict]:
             return {row["code"]: {"label": row.get("label", ""), "description": row.get("description", "")}  # code → 이름 · 설명
                     for row in csv.DictReader(f) if row.get("code")}
     return {code: {"label": label, "description": ""} for code, label in FALLBACK_OBJECT_TYPES.items()}
+
+
+def load_categories() -> dict[str, dict]:
+    """common/tables/categories.csv 를 읽어 code → {label, groups} 로 돌려준다.
+    파일이 없으면 core.CATEGORIES 의 코드만 (묶음 없이) 쓴다."""
+    me = getattr(core, "ME", None)
+    path = Path(me) / "common" / "tables" / "categories.csv" if me else None
+    if path and path.exists():
+        with path.open(encoding="utf-8-sig") as f:
+            return {row["code"]: {"label": (row.get("label") or "").strip(),
+                                  "groups": [g.strip() for g in (row.get("groups") or "").split("|") if g.strip()]}
+                    for row in csv.DictReader(f) if row.get("code")}
+    return {code: {"label": "", "groups": []} for code in core.CATEGORIES}
+
+
+def _identity_keys() -> set:
+    """'누가 · 어디서' 정보 키 (ask.py 의 VERIFY). 긴 설명 값이라도 이 키는 '신원 확인 불가'면 모름으로 본다."""
+    from steps.ask import VERIFY  # 여기서 불러온다 (ask 가 events 보다 먼저 읽히지 않아도 되게)
+    return VERIFY
+
+
+def _valid_groups(groups: list[str], elements: dict) -> list[str]:
+    """요건표에 있는 묶음 이름만 남긴다 (띄어쓰기 무시하고 비교)."""
+    return [g for g in groups if any(_norm_group(e["group"]) == _norm_group(g) for e in elements.values())]
 
 
 def _groups_text(elements: dict) -> str:
@@ -405,6 +431,7 @@ def step_events(work: CaseWork) -> CaseWork:
 
     elements = core.ELEMENTS  # 요건표 (D)
     categories = core.CATEGORIES
+    category_info = load_categories()  # 코드 → 요건 묶음 (categories.csv) - 모델이 묶음을 못 고를 때만 씀
     object_types = load_object_types()
     statement_by_id = {s.statement_id: s for s in result.statements}  # 문장 번호 → 문장
     parties = list(result.parties)  # 등장인물 (복사본)
@@ -431,19 +458,33 @@ def step_events(work: CaseWork) -> CaseWork:
         return found, sorted({sp for s in found for sp in s.spans})
 
     # 1) 사건 · 사실 · 요건
+    # 모델이 어느 사건에도 요건 묶음을 (요건표에 있는 이름으로) 고르지 못했으면,
+    # 사건 분류 코드에 적힌 묶음(categories.csv groups)을 대신 쓴다. (Qwen 1차: 60회 모두 묶음 0개 → 질문 후보 0개)
+    # 모델이 일부 사건에라도 묶음을 골랐으면 모델 선택을 그대로 따른다 (일부러 비운 사건은 비운 채로).
+    model_picked_any = any(_valid_groups(item.element_groups, elements) for item in answer.events)
+    group_log = []  # 사건마다 모델이 적은 묶음 원문 · 실제로 쓴 묶음 · 어디서 왔나 (notes 기록용)
     events = []
     for number, item in enumerate(answer.events, start=1):  # 사건마다 1번부터
+        event_id = f"{work.case.case_id}-E{number}"  # 사건 번호 (예: 사례ID-E1)
+        category = item.category if item.category in categories else "OTHER"
         facts = {}
         for key, fact in item.facts.items():
             if not FACT_KEY.match(key):
                 continue
             found, spans = support(fact.statement_ids)
-            facts[key] = Fact(value=fact.value, status=_fact_status(fact.status, [s.kind for s in found], spans), spans=spans)
-        groups = [g for g in item.element_groups  # 요건표에 있는 묶음만 (띄어쓰기 무시하고 비교)
-                  if any(_norm_group(e["group"]) == _norm_group(g) for e in elements.values())]
+            status = _fact_status(fact.status, [s.kind for s in found], spans)
+            if status == "확인됨" and unknown_value(key, fact.value, _identity_keys()):  # 관찰이 있어도 값이 '모름'이면
+                status = "미확인"  # 확인됨으로 올리지 않는다 (질문 후보로 남긴다)
+            facts[key] = Fact(value=fact.value, status=status, spans=spans)
+        groups, source = _valid_groups(item.element_groups, elements), "모델"
+        if not model_picked_any and category != "OTHER":
+            groups = _valid_groups(category_info.get(category, {}).get("groups", []), elements)
+            source = "분류 코드" if groups else "없음"
+        group_log.append({"event_id": event_id, "category": category, "model_groups": list(item.element_groups),
+                          "used_groups": groups, "source": source if groups else "없음"})
         events.append(Event(
-            event_id=f"{work.case.case_id}-E{number}",  # 사건 번호 (예: 사례ID-E1)
-            category=item.category if item.category in categories else "OTHER",
+            event_id=event_id,
+            category=category,
             when=item.when, act_types=item.act_types, summary=item.summary,
             facts=facts,
             requirements=_requirements_for(groups, facts, elements),  # 요건 목록 (상태는 미확인)
@@ -494,5 +535,6 @@ def step_events(work: CaseWork) -> CaseWork:
     work.notes["model_links"] = links  # 다시 실행할 때 쓰려고 모델 관계를 보관
     result.relations = build_relations(work, links)  # 관계 (코드 관계 + 모델 관계, R 번호)
     work.notes["graph"] = build_graph(work)
+    work.notes["events_groups"] = group_log  # 요건 묶음 원문 · 사용한 묶음 · 출처 (모델 / 분류 코드)
     work.notes.setdefault("prompts", {})["step_events"] = PROMPT_VERSION  # 프롬프트 버전 (결과 notes 에 기록)
     return work

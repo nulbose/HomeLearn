@@ -198,10 +198,10 @@ w = ask.step_ask(w)
 check("D1-2", "다른 질문은 정상으로 다시 물음", (2, "llm_free"), (len(w.result.qa), w.notes["ask_source"]["Q2"]))
 
 w = new_work([park_event()])
-REPLY["value"] = {"need_more": True, "missing_field": "damage_actor", "question": "블랙박스에 그 사람이 차 문을 긁는 장면이 찍혔나요?"}
+REPLY["value"] = {"need_more": True, "missing_field": "damage_actor", "question": "블랙박스에는 차 문을 긁은 사람이 누구로 찍혔나요?"}
 w = ask.step_ask(w)
 w.result.qa[0].answer, w.result.qa[0].status = "아니요", "답함"
-REPLY["value"] = {"need_more": True, "missing_field": "damage_intent", "question": "블랙박스에 그 사람이 차 문을 긁는 장면이 찍혔나요?"}
+REPLY["value"] = {"need_more": True, "missing_field": "damage_intent", "question": "블랙박스에는 차 문을 긁은 사람이 누구로 찍혔나요?"}
 w = ask.step_ask(w)
 check("D2-1", "후보 질문: 같은 문장이면 버리고 질문표로", ("llm_fallback", "이미 한 질문과 같음"),
       (w.notes["ask_source"]["Q2"], w.notes["ask_llm_rejected"][-1]["why"]))
@@ -251,7 +251,7 @@ _orig_gold = core.load_gold
 GOLD = {"scripted_answers": {"damage_intent": "네, 일부러 긁는 게 찍혔어요."}}
 core.load_gold = lambda case_id: GOLD
 GOOD = {"need_more": True, "missing_field": "damage_intent",
-        "question": "블랙박스 영상에 그 사람이 일부러 차를 긁는 장면이 보이나요?", "reason": "고의"}
+        "question": "블랙박스 영상에서 그 사람이 차 옆에서 어떤 행동을 하나요?", "reason": "고의"}
 
 ask.EVAL_AI = True
 CALLS.clear(); REPLY["value"] = dict(GOOD)
@@ -261,7 +261,7 @@ check("E1-1", "스위치 켬: 평가 실행에서도 모델이 질문 (호출 1�
 check("E1-2", "고른 키의 답을 정답표에서 꺼내 답함 + 답 문장 추가",
       ("답함", GOLD["scripted_answers"]["damage_intent"], ["Q1"]), (w.result.qa[0].status, w.result.qa[0].answer, w.result.statements[-1].spans))
 check("E1-3", "기록: 질문 방식 · 모델 사용 · 프롬프트 버전 · 질문마다 출처와 답 상태",
-      ("llm", True, True, "ask_v6", [{"qa_id": "Q1", "key": "damage_intent", "source": "llm", "answer_status": "답함"}]),
+      ("llm", True, True, "ask_v6_2", [{"qa_id": "Q1", "key": "damage_intent", "source": "llm", "answer_status": "답함"}]),
       (rec["mode"], rec["eval_ai"], rec["model_used"], rec["prompt_version"], rec["rounds"]))
 
 CALLS.clear(); REPLY["value"] = dict(GOOD, missing_field="damage_actor", question="블랙박스에 찍힌 사람이 누구인지 확인됐나요?")

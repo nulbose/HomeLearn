@@ -106,6 +106,64 @@ def materials_block(work: CaseWork) -> str:
     return "\n\n".join(parts)  # 자료 조각들을 빈 줄로 이어 하나의 글로 돌려준다
 
 
+# 값이 '모른다'는 뜻인 표현 (events · ask 가 같이 쓴다)
+UNKNOWN_VALUE = re.compile(r"확인\s*(?:되지|안\s*됨|안\s*되|불가)|알\s*수\s*없|모름|모르|불명|미상|불확실"
+                           r"|특정\s*(?:되지|안\s*됨|불가)|unknown|not\s+(?:sure|known|confirmed)", re.I)
+
+
+def says_unknown(value) -> bool:
+    """사실 값이 비었거나 '확인되지 않음 · 알 수 없음 · 모름 · 불명' 같은 뜻이면 True.
+    이런 값은 사실 칸이 있어도 실제로는 모르는 것이라, 확인됨으로 올리지 않고(events) 질문 후보로 본다(ask)."""
+    text = "" if value is None else str(value).strip()
+    return not text or bool(UNKNOWN_VALUE.search(text))
+
+
+# 한국어 검사 (Qwen 은 질문에 중국어 · 영어를 섞어 쓸 때가 있다 - ask 질문 검사에서 씀)
+FOREIGN_SCRIPT = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")  # 한자 · 일본 글자
+LATIN_WORD = re.compile(r"(?<![A-Za-z0-9_])[a-z]{3,}(?![A-Za-z0-9_])")  # 영어 소문자 낱말 (CCTV · MP3 같은 대문자 약어는 허용)
+
+
+def has_foreign_script(text) -> bool:
+    """한자 · 일본 글자가 섞였으면 True (사건 요약 · 사실 값 · 문장 검사용)."""
+    return bool(FOREIGN_SCRIPT.search(str(text or "")))
+
+
+def not_korean(text) -> bool:
+    """사용자에게 보일 질문이 한국어가 아니면 True: 한자 · 일본 글자나 영어 소문자 낱말(yourselves 등)이 섞였을 때."""
+    text = str(text or "")
+    return has_foreign_script(text) or bool(LATIN_WORD.search(text))
+
+
+UNKNOWN_SHORT = 30  # 이 글자 수 이하의 값에서만 '모름' 표현을 값 전체의 뜻으로 본다
+
+
+def unknown_value(key: str, value, identity_keys=()) -> bool:
+    """사실 값이 '실제로는 모른다'는 뜻인지 본다.
+    - 짧은 값(30자 이하)에 '모름 · 알 수 없음'이 있으면 True (예: "확인되지 않음", "언제 붙었는지 알 수 없음")
+    - 긴 설명 값은 '누가'(identity_keys) 정보일 때만 True (예: "CCTV에 찍혔으나 신원 확인 불가")
+      긴 설명의 일부 단서(예: 녹음 속 욕설 + "화자가 P2인지는 확인되지 않음")로 다른 정보까지 모름으로 만들지 않는다."""
+    if not says_unknown(value):
+        return False
+    text = "" if value is None else str(value).strip()
+    return len(text) <= UNKNOWN_SHORT or key in identity_keys
+
+
+def materials_block(work: CaseWork) -> str:
+    """B가 채운 자료를 프롬프트에 넣을 글로 만든다. 음성은 토막 번호 [U번호] 를 붙인다."""
+    parts = []
+    for source_id in sorted(work.materials):  # 자료 ID 순서대로 (AUDIO-01, IMG-01, TEXT-01 …)
+        if source_id.startswith("AUDIO"):
+            lines = []
+            for index, utt in enumerate(work.result.transcripts):  # 받아쓰기 토막을 번호와 함께 꺼내서
+                if utt.source_id == source_id:
+                    lines.append(f"[U{index}] {utt.speaker} {utt.start:.1f}-{utt.end:.1f}초: {utt.text}")
+            body = "\n".join(lines) if lines else work.materials[source_id]  # 토막이 없으면 B가 준 글을 그대로 쓴다
+        else:
+            body = work.materials[source_id]  # B가 준 글(사진은 장면 설명 + 사진 속 글자)을 그대로 쓴다
+        parts.append(f'<자료 id="{source_id}">\n{body}\n</자료>')  # 자료 하나를 태그로 감싸 목록에 넣는다
+    return "\n\n".join(parts)  # 자료 조각들을 빈 줄로 이어 하나의 글로 돌려준다
+
+
 # ---------------------------------------------------------------------
 # ③ 경로 나누기
 # ---------------------------------------------------------------------
