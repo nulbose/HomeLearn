@@ -30,6 +30,15 @@ from steps.triage import fill, llm_json, materials_block, parties_text  # C 공�
 PROMPT_VERSION = "statements_v1_1"  # 프롬프트 버전 (결과 notes 에 기록)
 
 
+# 문장 종류를 다른 글자로 쓴 것 → 우리 네 종류 (뜻이 분명한 것만)
+KIND_ALIASES = {
+    "主张": "주장", "主張": "주장", "claim": "주장", "assertion": "주장",
+    "观察": "관찰", "觀察": "관찰", "観察": "관찰", "observation": "관찰",
+    "感情": "감정", "情感": "감정", "情绪": "감정", "emotion": "감정", "feeling": "감정",
+    "推测": "추정", "推測": "추정", "推定": "추정", "inference": "추정", "guess": "추정", "speculation": "추정",
+}
+
+
 class _Item(BaseModel):  # 모델이 주는 문장 하나의 모양
     source_id: str  # 어느 자료에서 나왔나 ("TEXT-01" · "AUDIO-01" · "IMG-01")
     quote: Optional[str] = ""  # 글 자료면 원문에서 그대로 복사한 부분 (한 글자도 바꾸지 않음)
@@ -44,6 +53,16 @@ class _Item(BaseModel):  # 모델이 주는 문장 하나의 모양
     @classmethod
     def _quote_none(cls, value):
         return "" if value is None else value  # null → 빈 글
+
+    # Qwen 은 종류를 한자 · 영어로 쓸 때가 있다 (1차: '主张' 3번 → 형식 오류로 문장 정리 실패).
+    # 뜻이 분명한 말만 네 종류로 바꿔 받는다. 그 밖의 값은 그대로 두어 형식 검사에서 걸리게 한다.
+    @field_validator("kind", mode="before")
+    @classmethod
+    def _kind_alias(cls, value):
+        if isinstance(value, str):
+            v = value.strip()
+            return KIND_ALIASES.get(v, KIND_ALIASES.get(v.lower(), v))
+        return value
 
     @field_validator("utterance", mode="before")
     @classmethod
