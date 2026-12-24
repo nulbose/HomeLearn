@@ -90,8 +90,8 @@ PARTY_CODE = re.compile(r"(?<![A-Za-z])P\d{1,2}(?!\d)")  # P1 · P2 같은 내�
 # (Qwen 2차 시험: damage_actor 를 "누가 했는지 알 수 있는 자료가 있나요?"로 물어 답 "네"가 행위자 값이 됨)
 OPEN_KEYS = {
     "threat_content", "insult_words", "post_content", "post_place", "damaged_item", "item_owner", "damage_detail",
-    "damage_actor", "stolen_item", "item_place", "taken_time", "theft_actor", "physical_act", "entry_place",
-    "visit_acts", "repeat_count", "harm_detail", "occur_times", "noise_type", "parking_location", "parking_time",
+    "damage_actor", "stolen_item", "item_place", "taken_time", "theft_actor", "physical_act", "entry_place", "entry_method",
+    "visit_acts", "repeat_count", "fear_felt", "harm_detail", "occur_times", "noise_type", "parking_location", "parking_time",
     "contact_tries", "blocked_impact", "smoke_place", "item_detail", "frequency", "pet_place", "rule_violation",
 }
 WH_WORD = re.compile(r"누가|누구|무엇|뭐|무슨|어떤|어떻게|어떠|언제|어디|얼마|몇|왜")  # 내용을 묻는 말
@@ -137,10 +137,11 @@ QUESTIONS = {  # 질문 표 시작
     "injury_detail": "다친 곳이 있나요? 진료를 받았거나 다친 곳 사진이 있나요?",  # 상해
     # ── 주거침입 · 스토킹 ──
     "entry_place": "상대방이 정확히 어디까지 들어왔나요? (현관문 밖 · 현관 안 · 집 안 등)",  # 들어온 곳
+    "entry_method": "상대방이 어떻게 들어왔나요? (문이 열려 있었음 · 비밀번호를 누름 · 다른 사람을 따라 들어옴 · 허락을 받음 등)",  # 들어온 방식
     "leave_request": "나가 달라고 말했나요? 그 뒤 상대방은 어떻게 했나요?",  # 퇴거 요구
     "visit_acts": "상대방이 어떤 행동을 했나요? (찾아옴 · 문 앞에서 기다림 · 연락 · 물건 두기 등)",  # 스토킹 행위
     "repeat_count": "그런 일이 몇 번, 어느 기간 동안 있었나요?",  # 반복 횟수
-    "fear_felt": "그 일로 불안하거나 무서움을 느끼셨나요?",  # 불안감
+    "fear_felt": "그 일로 어떤 불안이나 두려움을 느끼셨나요? (혼자 다니기 무서움 · 문을 더 잠그게 됨 등)",  # 불안감 (요건표 v0.4 STALK-3: 누가 봐도 불안할 만한 정도)
     # ── 생활방해 · 층간소음 · 인근소란 ──
     "harm_detail": "어떤 소리 · 냄새 · 연기 때문에 생활이 어떻게 불편했나요?",  # 생활 방해 내용
     "occur_times": "언제(날짜 · 시간), 얼마나 자주 있었나요? 적어 둔 기록이 있나요?",  # 발생 시간 · 횟수 (여러 묶음 같이 씀)
