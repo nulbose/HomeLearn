@@ -37,7 +37,7 @@ for _p in [ROOT] + [ROOT / s for s in ("make", "review", "precedent", "dense", "
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 from build_law_chunks import (SOURCES, find_pdf, find_source_pdf, source_of, HISTORY_RE, PDF_DIRS, OUT_DEFAULT,
-                              load_fixes, fix_forms, load_annex, annex_lines, table_text, annex_ids, pick_segments,
+                              load_fixes, fix_forms, edition_only_id, load_annex, annex_lines, table_text, annex_ids, pick_segments,
                               pick_text, ALL_FIELDS, add_new_fields, load_meta, case_key)
 
 FIELDS = ALL_FIELDS                                                    # 9칸 + 새 칸 6개 (261126)
@@ -302,6 +302,8 @@ def check(path, extra=None):
     check_new_fields(rows, letters, problems)
 
     by_id, fixes, ok = {r["chunk_id"]: r for r in rows}, load_fixes(), 0
+    skipped = [fx for fx in fixes if fx["chunk_id"] not in by_id and edition_only_id(fx["chunk_id"])]
+    fixes = [fx for fx in fixes if fx not in skipped]      # 새 판 전용 줄의 예외는 그 줄이 있는 판에서만 셈 (261224)
     for fx in fixes:                                       # 띄어쓰기 예외표가 모두 적용됐는지
         row = by_id.get(fx["chunk_id"])
         before, after = fix_forms(fx)
@@ -311,7 +313,7 @@ def check(path, extra=None):
             problems.append(f"띄어쓰기 예외 안 됨: {fx['chunk_id']} '{after}'")
         else:
             ok += 1
-    print(f"⑦ 띄어쓰기 예외 적용: {ok}/{len(fixes)}개")
+    print(f"⑦ 띄어쓰기 예외 적용: {ok}/{len(fixes)}개" + (f" (이 판에 없는 새 판 전용 줄의 예외 {len(skipped)}개는 건너뜀)" if skipped else ""))
     status_file = ROOT / "make" / "spacing_fixes_status.json"        # 빌드가 남긴 "이미 맞아서 필요 없어진 예외" (알림, 통과는 그대로)
     unneeded = json.loads(status_file.read_text(encoding="utf-8")).get("unneeded", []) if status_file.exists() else []
     print(f"⑦ 알림 — 이미 맞음, 예외 불필요: {len(unneeded)}개" + "".join(f"\n    - {u}" for u in unneeded))

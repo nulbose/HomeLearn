@@ -14,6 +14,10 @@
     옛 216줄 판은 --edition none 으로 다시 만들 수 있음 (기본 판 이름에는 못 씀, --out 에 새 이름):
     python3 make/build_law_chunks.py --edition none --out 어딘가/law_chunks_v216.jsonl --report-dir 어딘가
     보관본: law_chunks_v216_261126.jsonl · law_chunks_history_v216_261126.json · index_v216_261126/ · make/build_report_v216_261126.txt
+261224 흡연 조문 새 판 (보람 결정 12/24 · 총괄 허락): make/edition_v244s_261224.json = v234s + 공용공간 흡연 근거 조문.
+    판 설정의 add_sources(새 판 전용 조문 · SOURCES 의 edition_only 줄) · source_patches(있는 조에 항 · 호 더 고르기)로 넣음.
+    기본 판(설정에 두 칸이 없음)은 그대로. 새 판 전용 PDF 는 따로 읽음 → 기본 판 줄의 띄어쓰기 판단이 흔들리지 않음.
+    python3 make/build_law_chunks.py --edition make/edition_v244s_261224.json --out law_chunks_v244s_261224.jsonl
 
 사용 (common/laws 폴더에서):
     python3 make/build_law_chunks.py
@@ -30,6 +34,7 @@
 
 # %% 1. 준비 ---------------------------------------------------------------
 import argparse
+import copy
 import json
 import re
 import sys
@@ -141,7 +146,35 @@ SOURCES = [
     # 자동으로 읽지 않음(manual) → 글은 edition 파일의 manual_rows 에 손으로 적음(띄어쓰기만 되살림). 검사 ⑤가 이 PDF와 띄어쓰기 무시로 대조
     {"law": "서울특별시 주차장관리규정(안)", "short": "규약-서울주차", "authority": "계약·규약", "priority": 2,
      "parser": "rule", "manual": True, "pdf_name": "주차장관리규정(2017년 표준안).pdf", "articles": []},
+    # 261224 새 판 전용 (edition 의 add_sources 에 약칭이 있을 때만 줄이 생김): 공동주택 금연구역 지정 절차 · 안내표지
+    # 서울 준칙에 공용공간 흡연 금지 조항이 없어서, 공용공간 흡연의 근거(건강증진법 9조⑤⑧)를 받치는 절차 조문 (보람 결정 12/24, 총괄 허락)
+    {"law": "국민건강증진법 시행규칙", "short": "건강증진법시행규칙", "authority": "법령", "priority": 3, "edition_only": True,
+     "articles": [(6, 2, "공동주택 금연구역의 지정"), (6, 3, "공동주택 금연구역 안내표지")]},
 ]
+
+
+def sources_for(edition):
+    """판에 따라 쓸 조문 목록 (261224). 기본 판 · 설정에 두 칸이 없는 판 = edition_only 가 아닌 줄만 (예전과 똑같음).
+    add_sources = 새 판 전용 줄(edition_only)의 약칭 목록 · source_patches = {약칭: {article, split_items_add, keep_only_add}}
+    (있는 조에서 항을 호 단위로 더 나누고, 고를 줄을 더함). SOURCES 자체는 바꾸지 않음 (복사본을 고침)"""
+    edition = edition or {}
+    add = set(edition.get("add_sources", []))
+    unknown = add - {s["short"] for s in SOURCES if s.get("edition_only")}
+    if unknown:
+        raise ValueError(f"add_sources 에 SOURCES 의 새 판 전용 줄이 아닌 약칭: {sorted(unknown)}")
+    out = [copy.deepcopy(s) for s in SOURCES if not s.get("edition_only") or s["short"] in add]
+    for short, p in edition.get("source_patches", {}).items():
+        hits = [s for s in out if s["short"] == short and not s.get("manual")]
+        if len(hits) != 1:
+            raise ValueError(f"source_patches {short}: SOURCES 에 이 약칭 줄이 {len(hits)}개")
+        s, key = hits[0], tuple(p["article"])
+        if key not in {(a, b) for a, b, _ in s["articles"]}:
+            raise ValueError(f"source_patches {short}: 제{key[0]}조가 articles 에 없음")
+        s.setdefault("split_items", {})[key] = sorted(set(s.get("split_items", {}).get(key, [])) | set(p.get("split_items_add", [])))
+        if p.get("keep_only_add"):
+            only = s.setdefault("keep_only", {}).setdefault(key, [])
+            only += [c for c in p["keep_only_add"] if c not in only]
+    return out
 
 # 개정 표시: <개정 1995. 12. 29.>, <신설 …>, [제목개정 …], [전문개정 …] (표시 안 줄바꿈 포함)
 HISTORY_RE = re.compile(r"\s*(<(?:개정|신설|타법개정)[^>]*>|\[(?:제목개정|전문개정|본조신설|종전)[^\]]*\])", re.S)
@@ -258,6 +291,12 @@ def fix_forms(fix):
     return (joined, spaced) if fix["처리"] == "띄움" else (spaced, joined)
 
 
+def edition_only_id(chunk_id):
+    """새 판 전용 조문(SOURCES 의 edition_only 줄)의 chunk_id 인지 (261224)"""
+    src = source_of(chunk_id)
+    return bool(src and src.get("edition_only"))
+
+
 def apply_fixes(rows):
     """예외 하나가 그 chunk 의 text 에서 정확히 한 번 맞아야 함. 0번·2번 이상이면 오류로 멈춤
     (오래된 예외가 조용히 남거나 엉뚱한 자리를 고치지 않게)."""
@@ -265,6 +304,8 @@ def apply_fixes(rows):
     UNNEEDED_FIXES.clear()
     for fx in load_fixes():
         row = by_id.get(fx["chunk_id"])
+        if row is None and edition_only_id(fx["chunk_id"]):       # 새 판 전용 줄의 예외: 그 줄이 없는 판(기본 판 등)에서는 건너뜀 (261224)
+            continue
         if row is None:
             raise ValueError(f"띄어쓰기 예외: {fx['chunk_id']} 줄이 없음")
         before, after = fix_forms(fx)
@@ -503,9 +544,12 @@ def build(out_path, report_dir=None, edition=None):
         "chunk_id = 약칭-조[의n]-항[-호]. 항이 없으면 약칭-조. 호 단위는 경범죄법 제3조 제1항만 (경범죄법-3-1 = 항 첫 문장, 경범죄법-3-1-21 = 제21호 인근소란)",
         "항 없는 조의 호는 -0-호: 규약-서울준칙-83-0 = 조 머리말, 규약-서울준칙-83-0-1 ~ -0-8 = 제1호~제8호 (목·1)~6)은 그 호 안에 그대로)",
     ], "넣음": [], "범위 밖 제외": [], "PDF 없음": [], "확인 필요": [], "따로 할 것": []}
-    plan = [(s, find_source_pdf(s)) for s in SOURCES if not s.get("manual")]   # manual = 새 판 손 줄 (아래 apply_edition)
-    pdfs = [str(p) for s, p in plan if p and s.get("parser") != "rule"]
+    plan = [(s, find_source_pdf(s)) for s in sources_for(edition) if not s.get("manual")]   # manual = 새 판 손 줄 (아래 apply_edition)
+    pdfs = [str(p) for s, p in plan if p and s.get("parser") != "rule" and not s.get("edition_only")]
     parsed = parse_law_pdfs(pdfs) if pdfs else {}                  # 법령 PDF는 같이 넣어야 띄어쓰기 판단이 정확함
+    for s, p in plan:                                              # 새 판 전용 PDF 는 따로 읽음 (261224): 같이 넣으면 기본 판 줄의
+        if p and s.get("edition_only"):                            # 띄어쓰기 판단이 흔들릴 수 있어서. 검사 ⑤는 띄어쓰기를 빼고 대조
+            parsed.update(parse_law_pdfs([str(p)]))
     for src, pdf in plan:
         if not pdf:
             report["PDF 없음"].append(f"{src['law']} (우선 {src['priority']}) → 조문 {[f'{a}' + (f'의{b}' if b else '') for a, b, _ in src['articles']]}")
