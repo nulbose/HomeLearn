@@ -345,6 +345,7 @@ def save_run(work: CaseWork) -> Path:
         "rag": {"dense": dense_mode(), **work.notes.get("rag", {})},
         "switches": dict(SWITCHES),
         "ask": work.notes.get("ask"),                   # ask 단계 질문 기록 (모드 · 질문 · 답 상태 · 반려/재시도)
+        "events_groups_history": work.notes.get("events_groups_history"),   # 사건 정리 회차마다 요건 묶음 기록
         "prompts": work.notes.get("prompts", {}),      # 단계마다 쌓인 프롬프트 버전 (RUN_INFO 의 빈 값을 덮어씀)
         "answer_mode": work.answer_mode,                # scripted · human
         "run_mode": work.notes.get("run_mode"),         # py_fixed · graph_fixed (실행한 쪽이 적음)
