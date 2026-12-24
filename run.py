@@ -59,6 +59,20 @@ step_ask        = _with_fallback(ask, "step_ask", simple.simple_ask)
 step_evidence   = _with_fallback(evidence, "step_evidence", simple.simple_evidence)
 
 
+def run_events(work: CaseWork) -> CaseWork:
+    """사건 정리를 돌리고, 이번 회차 요건 묶음 기록을 회차 목록에 붙인다."""
+    work.notes.pop("events_groups", None)                    # 지난 회차 기록 지우기
+    work = safe_step(step_events, work)                  # 사건 정리
+    history = work.notes.setdefault("events_groups_history", [])     # 회차 목록 꺼내기 (없으면 새로)
+    history.append({
+        "round": work.question_round,                            # 몇 번째 회차인지
+        "groups": work.notes.get("events_groups"),           # 묶음을 새로 만든 회차에만 있고, 답만 반영한 회차나 실패한 회차는 None
+                "status": work.result.step_status.get("step_events"),   # 이번 회차 사건 정리 성공 · 실패
+   
+    })
+    return work
+
+
 def waiting_question(work: CaseWork):
     """답을 기다리는 질문(status 가 "대기")을 돌려준다. 없으면 None."""
     return next((q for q in work.result.qa if q.status == "대기"), None)
@@ -101,7 +115,7 @@ def _start(case_id: str, answer_mode: str) -> CaseWork:
         else:
             work = safe_step(step_statements, work)
             if ok("step_statements"):
-                work = safe_step(step_events, work)
+                work = run_events(work)
                 work.notes["_stage"] = "ask"
     return work
 
@@ -118,7 +132,7 @@ def _ask_loop(work: CaseWork) -> CaseWork:
             return work
         work.question_round += 1
         # 받은 답을 사실과 요건에 반영하려고 사건 정리를 한 번 더 돌린다
-        work = safe_step(step_events, work)
+        work = run_events(work)
     work.notes["_stage"] = "evidence"
     return work
 
@@ -175,7 +189,7 @@ def answer_question(work: CaseWork, answer: str = None) -> CaseWork:
     else:
         q.status = "건너뜀"
     work.question_round += 1
-    work = safe_step(step_events, work)                      # 받은 답을 사실과 요건에 반영한다
+    work = run_events(work)                    # 받은 답을 사실과 요건에 반영한다
     work = _ask_loop(work)
     if waiting_question(work):
         return work

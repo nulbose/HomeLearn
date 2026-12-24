@@ -11,7 +11,7 @@ from common.schemas import (CaseInput, CaseResult, CaseWork, MAX_QUESTION_ROUNDS
 from core import (CATEGORIES, ELEMENTS, LAW_CHUNKS, OBJECT_TYPES, load_case, member, safe_step,
                   save_run)
 from run import (step_ask, step_events, step_evidence, step_extract, step_statements, step_triage,
-                 step_validate, step_write, waiting_question)
+                 run_events, step_validate, step_write, waiting_question)
 from steps.guard import check_injection
 
 class GraphState(TypedDict, total=False):
@@ -68,7 +68,7 @@ def statements_node(state: GraphState) -> dict:
 
 def events_node(state: GraphState) -> dict:
     """사건 정리. 실패해도 계속 가고, 다음은 질문 단계"""
-    work = safe_step(step_events, state["work"])
+    work = run_events(state["work"])
     return {"work": work}
 
 def ask_node(state: GraphState) -> dict:
