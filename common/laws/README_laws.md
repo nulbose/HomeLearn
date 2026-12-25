@@ -4,6 +4,16 @@
 - **11/26 v2 (결정 15 일괄, 보람 "시작해")**: 181줄 → **216줄 · 15칸**. 조문 5개 추가 · 판례 2016도12563 뺌 · 공동주택 판례 15건 넣음 ·
   새 칸 6개(`fields` · `fields_draft` · `requirement_note` · `case_part` · `case_outcome` · `search_text`) · 색인과 Chroma 를 `search_text` 로 다시 만듦.
   앞 9칸은 그대로라 근거 찾기(`steps/evidence.py`)는 안 고침 (새 칸을 쓰는 것은 D 다음 단계). 옛 판은 `*_v181_261126` 으로 보관
+- **12/24 흡연 조문 새 판 v244s (보람 결정 · 총괄 허락, 기본값 아님)**: v234s + 10줄 = 244줄. 서울 준칙에 공용공간 흡연 금지 조항이 없어서, 공용공간 흡연의 근거(건강증진법 9조⑤⑧)를 받치는 조문을 넣음 —
+  국민건강증진법 시행규칙 6조의2(공동주택 금연구역의 지정) ①~⑥ · 6조의3(공동주택 금연구역 안내표지) ①~③ · 공동주택관리법 시행령 19조 ① 22호(준칙에 층간소음 · 간접흡연 사항). 기존 234줄은 글 · 순서 그대로.
+  `make/edition_v244s_261224.json` 의 `add_sources`(SOURCES 의 `edition_only` 줄) · `source_patches`(있는 조에 항 · 호 더 고르기). 새 판 전용 PDF 는 따로 읽어 기본 판 띄어쓰기 판단이 안 흔들림.
+  파일: `law_chunks_v244s_261224.jsonl` · `law_chunks_history_v244s_261224.json` · `index_v244s_261224/` · Chroma `laws_v4s_261224b` · 보고서 `make/build_report_v244s_261224.txt`. 새 10줄 꼬리표는 보람 확인 12/24 (초안 그대로 확정, jsonl sha f53f5e41).
+  검색만 비교(모델 호출 0, RAG v0.5 설정): train 재현율 100.0→100.0 · 정밀도 81.7→80.6 / dev 83.3→83.3 · 63.9→65.7, 새 10줄이 카드로 뽑힌 적 0번 — `check/compare_editions_search.py` · `review/261224_흡연판_검색비교/`.
+  **12/24 기본값 후보로 정함** (보람 → 총괄 전달): 바꾸는 때 = 3차 기준 실행과 그 비교가 끝난 뒤 · test(흡연) 전. 그때까지 기본 판은 v234s.
+  실제로 바꾸는 일은 그날 보람 확인 뒤 총괄 · 시은 쪽에서 (법령 쪽은 안 함). 바꿀 것 세 가지를 **같이** 바꿔야 해요 (12/24 시은 확인):
+  ① `law_chunks.jsonl` ← `law_chunks_v244s_261224.jsonl` (+ `law_chunks_history.json` ← `law_chunks_history_v244s_261224.json`)
+  ② `index/` ← `index_v244s_261224/` 의 두 파일 — 실험은 numpy 라서, ①만 바꾸면 색인 sha 가 안 맞아 임베딩이 꺼지고 BM25 만 돌아요
+  ③ `steps/evidence.py` CHROMA_COLLECTION = `laws_v4s_261224b` (Chroma 로 돌릴 때만 쓰임)
 - **12/17 기본 판 바꿈 (바꾸는 날 1단계, 총괄 부탁 · 보람 "시작해")**: 216줄 → **v234s_261216 (234줄)**. 까닭: 청킹 고침 · RAG 1차 채택.
   `law_chunks.jsonl` · `law_chunks_history.json` · `index/` · `make/build_report.txt` = v234s 와 같음 · Chroma 기본 모음 `laws_v3s_261216`(`steps/evidence.py` 상수는 총괄 PR 에서).
   옛 216줄 판 보관: `law_chunks_v216_261126.jsonl` · `law_chunks_history_v216_261126.json` · `index_v216_261126/` · `make/build_report_v216_261126.txt` · Chroma `laws_v2_261126`.
@@ -42,6 +52,7 @@ common/laws/
 | `law_chunks_v181_261126.jsonl` · `law_chunks_history_v181_261126.json` · `index_v181_261126/` | 11/26 반영 **전** 판 (181줄 · 9칸 · 옛 색인) — 전후 비교 · 청킹 비교용. 고치지 않음 |
 | `law_chunks_v234_261214.jsonl` · `law_chunks_history_v234_261214.json` · `index_v234_261214/` | **12/14 새 판 (234줄, 기본값 아님)** — 83조 1호 쪼개기 + 주차장관리규정 14조. `make/edition_v234_261214.json` 으로 만듦 |
 | `make/edition_v234_261214.json` | 새 판 바꾸기: 쪼갤 호(`split_mok`) · 손으로 적은 줄(`manual_rows`, 주차장관리규정 14조 8줄). `build_law_chunks.py --edition` 으로만 씀 |
+| `law_chunks_v244s_261224.jsonl` · `law_chunks_history_v244s_261224.json` · `index_v244s_261224/` · `make/edition_v244s_261224.json` | **12/24 흡연 조문 새 판 (244줄, 기본값 아님)** — v234s + 건강증진법 시행규칙 6조의2 · 6조의3, 공동주택관리법 시행령 19조 ① 22호 |
 | `law_chunks_v234s_261216.jsonl` · `law_chunks_history_v234s_261216.json` · `index_v234s_261216/` · `make/edition_v234s_261216.json` | **12/16 짧은 문맥 판 (234줄, 기본값 아님)** — v234 에서 search_text 머리말만 20자 이하 줄로 줄임(68줄) |
 | `make/chunk_meta.json` | 새 칸의 원본: 분야 꼬리표(점검 결과 xlsx 181줄 + 새 줄 초안) · 요건 메모 10줄 · 판례 결론 21건. `build_law_chunks.py` 가 읽음 (꼬리표 없는 줄이 있으면 멈춤) |
 | `law_chunks_history.json` | 조문마다 개정 표시(`<개정 …>` 등). text에서는 빼고 여기에 둠 (`law_chunks.jsonl` 옆에 만들어짐) |
@@ -58,7 +69,7 @@ common/laws/
 | `261115 2126 법령 수집 실행.ipynb` (맥에만) | ① · ④ 묶음을 위에서부터 돌려 보는 노트북 |
 
 벡터 DB(Chroma)는 iCloud 밖 `~/jinsang_vector/chroma/`에 있어요. 이 폴더 · 저장소에는 두지 않아요.
-컬렉션: `laws`(11/23 비교용 181개) · `case_bank`(11/23, 90개) · `laws_v2_261126`(11/26, 216개 = 옛 기본 판) · `laws_v3_261214`(12/14 새 판 234개) · **`laws_v3s_261216`(12/16 짧은 문맥 판 234개 = 12/17부터 기본 판, 지금 색인 벡터 그대로)**.
+컬렉션: `laws`(11/23 비교용 181개) · `case_bank`(11/23, 90개) · `laws_v2_261126`(11/26, 216개 = 옛 기본 판) · `laws_v3_261214`(12/14 새 판 234개) · **`laws_v3s_261216`(12/16 짧은 문맥 판 234개 = 12/17부터 기본 판, 지금 색인 벡터 그대로)** · `laws_v4s_261224b`(12/24 흡연 조문 새 판 244개, 꼬리표 확정 뒤, 기본값 아님) · `laws_v4s_261224`(같은 판의 초안 꼬리표 때 모음, 쓰지 않음).
 
 **새 칸 6개 (11/26)**
 

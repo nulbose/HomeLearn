@@ -1,0 +1,125 @@
+{
+ "name": "v244s_261224",
+ "note": "보람 결정 12/24 · 총괄 허락 — v234s_261216 + 공용공간 흡연 근거 조문 10줄: 국민건강증진법 시행규칙 6조의2(공동주택 금연구역의 지정) ①~⑥ · 6조의3(공동주택 금연구역 안내표지) ①~③ · 공동주택관리법 시행령 19조 ① 22호(준칙에 층간소음 · 간접흡연 사항). 서울 준칙에 공용공간 흡연 금지 조항이 없어서",
+ "search_text_head_max": 20,
+ "add_sources": [
+  "건강증진법시행규칙"
+ ],
+ "source_patches": {
+  "공주법시행령": {
+   "article": [
+    19,
+    0
+   ],
+   "split_items_add": [
+    1
+   ],
+   "keep_only_add": [
+    "공주법시행령-19-1-22"
+   ]
+  }
+ },
+ "split_mok": {
+  "규약-서울준칙-83-0-1": {
+   "head_id": "규약-서울준칙-83-0-1-머리말"
+  }
+ },
+ "manual_rows": [
+  {
+   "chunk_id": "규약-서울주차-14-1",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제1항",
+   "text": "① 차량은 지정된 주차구획선 안에 주차하여야 한다. 다만 주차공간이 협소하거나, 비상상황 등 부득이한 경우는 그러하지 아니하며, 소방․ 보행자 등 안전․ 차량통행에 지장을 주지 않아야 한다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-2",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제2항",
+   "text": "② 일반인은 장애자 주차공간에 주차해서는 안 된다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-3",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제3항",
+   "text": "③ 벽면 또는 화단에 접한 주차공간에 주차를 할 경우에는 전면주차를 하여야 한다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-4",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제4항",
+   "text": "④ 단지 내에서는 물세차 또는 과도한 정비 등 다른 입주자등에게 피해를 주는 행위를 할 수 없다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-5",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제5항",
+   "text": "⑤ 폭발물∙인화성물질, 악취를 풍기는 물건 등을 적재한 차량은 단지 내 주차시설을 사용할 수 없다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-6",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제6항",
+   "text": "⑥ 단지 내에서 차량을 운행할 때에는 서행하여야 한다. 또한, 경적기는 사용할 수 없다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-7",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제7항",
+   "text": "⑦ 단지 내 주차시설은 공동사용을 원칙으로 하므로 특정구획을 특정인이 계속하여 사용할 수 없다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  },
+  {
+   "chunk_id": "규약-서울주차-14-8",
+   "doc_id": "서울특별시 주차장관리규정(안)",
+   "authority": "계약·규약",
+   "title": "주차시설의 사용 및 차량운행방법",
+   "section": "제14조 제8항",
+   "text": "⑧ 기타 단지 내 주차질서의 확립을 위한 관리주체 및 직원의 안내 및 지시에 응하여야 한다.",
+   "base_date": "2017-07-01",
+   "source_url": "https://news.seoul.go.kr/citybuild/archives/1648",
+   "synthetic": false,
+   "_원문": "rawdata/주차장관리규정(2017년 표준안).pdf 4쪽 — PDF 글에 띄어쓰기가 없어 띄어쓰기만 되살림 (base_date: 표지 '2017. 7' → 1일)"
+  }
+ ]
+}
