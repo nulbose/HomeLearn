@@ -20,6 +20,11 @@ from steps.guard import mask_pii          # 직접 입력 글의 전화번호·�
 from steps.events import build_graph      # 판독 결과(work)로 관계 그래프(점·선)를 만든다 (C 정빈 파일, 읽기만)
 
 THEME = os.environ.get("HOMELEARN_THEME", "office")   # "office" 는 관리사무소 서류 모양(기본), "clean" 은 깔끔한 앱 모양
+RUNNER = os.environ.get("HOMELEARN_RUNNER", "graph")   # "graph"(기본, 3차 실험과 같음) 또는 "run"(옛 Run.py 방식)
+if RUNNER == "graph":
+    import graph as runner
+else:
+    runner = run
 
 st.set_page_config(page_title="진상 진단기", page_icon="🏢", layout="wide")
 ui.apply(THEME)
@@ -228,7 +233,7 @@ if go:
     try:
         answer_mode = "human" if ask_me else "scripted"
         st.session_state["run_llm"] = core.analysis_llm()   # 이 판독을 시작한 모델을 기억해 둔다
-        st.session_state["work"] = run_with_progress(lambda: run.run_case(cid, answer_mode))
+        st.session_state["work"] = run_with_progress(lambda: runner.run_case(cid, answer_mode))
         st.session_state["when"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     except Exception as e:
         st.error(f"실행 중 오류: {type(e).__name__}: {e}")
@@ -255,8 +260,13 @@ if q:
         skip = b2.form_submit_button("모르겠어요 · 건너뛰기", width="stretch")
     if send or skip:
         core.set_analysis_llm(st.session_state.get("run_llm", core.analysis_llm()))   # 시작한 모델로 이어서 판독
-        st.session_state["work"] = run_with_progress(lambda: run.answer_question(work, None if skip else ans),
-                                                     "답을 반영해서 이어서 판독 중…")
+        try:
+            st.session_state["work"] = run_with_progress(lambda: runner.answer_question(work, None if skip else ans),
+                                                 "답을 반영해서 이어서 판독 중…")
+        except RuntimeError as e:
+            st.error(str(e))
+            st.session_state.pop("work", None)   # 이어 갈 수 없는 work 는 지워서 처음 화면으로
+            st.stop()
         st.rerun()
     ui.html(ui.facts(r.events))             # 참고로 지금까지 정리된 사실도 보여 준다
     st.stop()
