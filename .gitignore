@@ -231,3 +231,7 @@ models/
 my_cases/
 runs/
 .venv/
+
+eval/experiments/log.csv
+eval/experiments/*.md
+!eval/experiments/README.md
