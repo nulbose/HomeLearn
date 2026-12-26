@@ -259,4 +259,20 @@ check("M10", "모의 사용자 사용량: 질문마다 · 합계 (질문 2개 �
 core.call_llm = real_fake
 ask.ASK_MODE, ask.EVAL_AI, ask.SIM_USER = "table", False, False
 
+# ── T: triage 경로 값 빈칸 (Qwen 3차 train PARK-02: ' 행동평가' 로 형식 실패) ──────────
+from steps.triage import _TriageAnswer
+
+
+def route_of(value):
+    try:
+        return _TriageAnswer(route=value, reason="이유").route
+    except ValidationError:
+        return "형식 오류"
+
+check("T1", "앞 빈칸 ' 행동평가' → 행동평가", "행동평가", route_of(" 행동평가"))
+check("T2", "뒤 줄바꿈 · 전각 빈칸도 지움", ("사건검토", "입력보호"), (route_of("사건검토\n"), route_of("\u3000입력보호 ")))
+check("T3", "가운데 빈칸 '행동 평가'는 고치지 않음 → 형식 오류", "형식 오류", route_of("행동 평가"))
+check("T4", "다섯 경로가 아닌 말 · 빈 값은 그대로 형식 오류", ("형식 오류", "형식 오류", "형식 오류"),
+      (route_of("평가"), route_of("   "), route_of(None)))
+
 print(f"\n전체: {sum(RESULTS)}/{len(RESULTS)} 통과, {len(RESULTS) - sum(RESULTS)}개 실패")
