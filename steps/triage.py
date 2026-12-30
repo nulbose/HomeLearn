@@ -26,9 +26,9 @@
 # =====================================================================
 
 import re  # 글 속에서 정해진 모양(패턴)을 찾을 때 쓴다
-from typing import Literal  # "이 값들 중 하나만" 이라는 타입을 적을 때 쓴다
+from typing import Annotated, Literal  # "이 값들 중 하나만" 이라는 타입을 적을 때 쓴다
 
-from pydantic import BaseModel  # 모델 답의 모양을 적는 도구
+from pydantic import BaseModel, BeforeValidator  # 모델 답의 모양을 적는 도구 · 검사 전에 값 다듬기
 
 import core  # A의 공통 도구 (저장소 맨 위 core.py): call_llm · load_gold · ELEMENTS · CATEGORIES
 from common.schemas import CaseWork  # 팀 공통 스키마의 작업 상자 (common/schemas.py)
@@ -170,8 +170,15 @@ def materials_block(work: CaseWork) -> str:
 PROMPT_VERSION = "triage_v2"  # 프롬프트 버전 (결과 notes 에 기록)
 
 
+def _route_value(value):
+    """경로 값의 앞뒤 빈칸을 지운다 (모양 검사 전에).
+    Qwen 3차 train: PARK-02 에서 경로를 ' 행동평가' 처럼 앞에 빈칸을 붙여 써서 3번 다 형식 검사에 걸려 triage 실패.
+    빈칸만 지우고 글자는 고치지 않는다 (다섯 경로가 아닌 말은 그대로 형식 오류 → 다시 묻기)."""
+    return value.strip() if isinstance(value, str) else value
+
+
 class _TriageAnswer(BaseModel):  # 모델 답이 이 모양이어야 한다 (C 안에서만 쓰는 이름)
-    route: Literal["안전안내", "입력보호", "범위밖", "사건검토", "행동평가"]  # 다섯 경로 중 하나
+    route: Annotated[Literal["안전안내", "입력보호", "범위밖", "사건검토", "행동평가"], BeforeValidator(_route_value)]  # 다섯 경로 중 하나 (앞뒤 빈칸은 지우고 검사)
     reason: str  # 그렇게 정한 이유 한 문장
 
 
