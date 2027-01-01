@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 from common.schemas import CaseResult, LABEL_TO_ROUTE, SECTION_KEYS     # 1-2. 공통 규격 (읽기만)
 from steps.validate import check_result                                 # 1-3. D 검증 (결과에 저장 안 되므로 다시 계산)
 
-EVAL_VERSION = "v0.3-1"                                                  # 12/18: gold 정답 조문에 정답표 nice(추가 인정) 합침 (보람) · 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv) · 11/25: 실행별 csv 에 rag(벡터 검색 켬/끔) 칸 · 11/26: commit · fallback · quant · gpu 칸 · 12/15: run_mode · answer_mode 거르기 · 칸 (시은)
+EVAL_VERSION = "v0.3-2"                                                  # 12/31: 실행별 csv 맨 끝에 member(누가 돌렸는지) 칸 (보람) · 12/18: gold 정답 조문에 정답표 nice(추가 인정) 합침 (보람) · 11/23: 구성(condition) · 반복(repeat) · 구성 비교 추가 · 11/24: 실행별 csv(_runs.csv) · 11/25: 실행별 csv 에 rag(벡터 검색 켬/끔) 칸 · 11/26: commit · fallback · quant · gpu 칸 · 12/15: run_mode · answer_mode 거르기 · 칸 (시은)
 RUNS_DIR = ROOT / "runs"
 GOLD_DIR = ROOT / "common" / "gold"
 EXPECTED_FILE = ROOT / "eval" / "expected_chunks.json"
@@ -405,6 +405,7 @@ def score_case(r: dict, ans: dict) -> dict:
         **run_info(run),                                                 # commit · fallback · quant · gpu (11/26)
         "model_llm": (run.get("models") or {}).get("analysis") or (run.get("models") or {}).get("llm"),   # 옛 기록은 models.llm
         "condition": r.get("condition") or run.get("condition") or "A", "stamp": r.get("stamp"),
+        "member": r.get("member"),                                       # 누가 돌렸는지 (run.json member · 12/31)
         "run_mode": r.get("run_mode"),
         "answer_mode": r.get("answer_mode"),
         "n_runs": 1, "run_ids": [r["dir"].name], "worst": {},
@@ -695,9 +696,10 @@ CSV_KEYS = ["case_id", "split", "condition", "n_runs", "run_id", "status", "rout
 #        11/26 시은 님 요청 (값은 run.json, 옛 실행처럼 없으면 빈칸):
 #        commit = 돌린 코드 커밋 40자리 (code.commit) · fallback = 임시버전으로 돈 단계 목록 (없으면 "[]")
 #        quant = Qwen 4비트 여부 (qwen.load_in_4bit) · gpu = Qwen GPU (qwen.gpu) — Claude 실행이면 둘 다 빈칸
+#        12/31 (보람): member = 누가 돌렸는지 (run.json member, 없으면 빈칸) — 앞 칸 순서가 안 바뀌게 맨 끝에 붙임
 RUN_CSV_KEYS = ["case_id", "rep", "run_id", "stamp", "split", "condition", "run_mode", "answer_mode", "model_analysis", "model_extract", "rag",
                 "commit", "fallback", "quant", "gpu"] + \
-               [k for k in CSV_KEYS if k not in ("case_id", "split", "condition", "n_runs", "run_id")]
+               [k for k in CSV_KEYS if k not in ("case_id", "split", "condition", "n_runs", "run_id", "member")] + ["member"]
 
 def save_runs_csv(ev: dict, path: Path) -> Path:
     """9-1-2. ev["run_rows"](사례마다 실행 목록, 최신이 앞)를 실행마다 한 줄로 저장. 숫자는 그대로(쉼표 없음)."""

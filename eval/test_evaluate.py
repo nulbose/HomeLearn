@@ -352,6 +352,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check("실행별 csv 4칸: Qwen 서버 실행 (gpu 있음 · 4비트 없음)", (SHA, '["step_events", "증거 정리"]', "", "NVIDIA L4"),
           pick4(lines4["01"]))
     check("실행별 csv 4칸: 옛 실행 (code · fallback 없음)", ("", "[]", "", ""), pick4(lines4["02"]))
+    # 12/31: member 칸 — 맨 끝 한 번만, 값은 run.json member
+    check("실행별 csv: member 칸은 맨 끝 한 번", ("member", 1), (E.RUN_CSV_KEYS[-1], E.RUN_CSV_KEYS.count("member")))
+    check("실행별 csv: member 값 (가짜 run.json 은 test)", ["test", "test", "test"], [lines4[k]["member"] for k in ("00", "01", "02")])
     check("run_info: 4비트 있으면 quant 그대로", True, E.run_info({"qwen": {"load_in_4bit": True}})["quant"])
     # temp_steps 는 fallback 을 먼저 읽고, 없으면 옛 키 '임시버전'
     check("temp_steps: fallback 먼저 · 없으면 임시버전 · 둘 다 없으면 None",
