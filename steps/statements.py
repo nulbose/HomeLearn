@@ -188,7 +188,11 @@ def step_statements(work: CaseWork) -> CaseWork:
         )
 
     if not new_statements:  # 출처가 확인된 문장이 하나도 없으면
-        raise ValueError(f"출처를 확인할 수 있는 문장이 없음 ({len(unmatched)}개 버림)")
+        work.notes["statements_unmatched"] = unmatched  # 실패해도 버린 문장은 남긴다
+        # run.json 에는 notes 가 다 저장되지 않아서, 왜 버렸는지 앞의 3개를 오류 문장에 같이 적는다 (result.errors · log.error 에 남음)
+        # (Qwen 3차 PARK-02: "1개 버림" 만 남아 원인을 알 수 없었음)
+        why = " / ".join(unmatched[:3]) + (" …" if len(unmatched) > 3 else "")
+        raise ValueError(f"출처를 확인할 수 있는 문장이 없음 ({len(unmatched)}개 버림: {why})")
 
     keep = [s for s in result.statements if any(sp.startswith("Q") for sp in s.spans)]  # 혹시 있던 질문 답 문장은 지키고
     for offset, statement in enumerate(keep, start=len(new_statements) + 1):
