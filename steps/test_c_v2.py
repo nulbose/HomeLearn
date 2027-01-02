@@ -116,6 +116,33 @@ check("G4", "모델이 고른 묶음(띄어쓰기 달라도) 사용", True, all(
 check("G5", "모델이 일부러 비운 사건은 채우지 않음", [], e2.requirements)
 check("G6", "출처 기록", ["모델", "없음"], [g["source"] for g in w.notes["events_groups"]])
 
+# G7: 모델이 쓴 분류 원문 기록 (목록에 없는 코드 → OTHER 로 바뀐 것을 기록으로 알 수 있게)
+REPLY["value"] = {"events": [ev(" PARK_DOUBLE", []), ev("ELEV_DAMAGE", [])]}
+w = events.step_events(work_with_statements())
+check("G7", "분류 원문 ' PARK_DOUBLE' 은 기록에 남고, 분류는 OTHER (이번 PR 은 기록만 · 고치지 않음)",
+      [(" PARK_DOUBLE", "OTHER"), ("ELEV_DAMAGE", "ELEV_DAMAGE")],
+      [(g["model_category"], g["category"]) for g in w.notes["events_groups"]])
+
+# ST1~ST2: statements 가 출처를 하나도 못 찾으면 실패하되, 왜 버렸는지 오류 문장에 남긴다
+from steps import statements as statements_step
+
+
+def work_with_text():
+    r = CaseResult(case_id="TEST-03", member="jeongbin", parties=[Party(party_id="P1", role="나")])
+    return CaseWork(case=CaseInput(case_id="TEST-03", question="이거 진상인가요?"),
+                    materials={"TEXT-01": "새벽에 전화가 와서 안 받았다."}, result=r, answer_mode="scripted")
+
+
+REPLY["value"] = {"statements": [{"source_id": "TEXT-01", "quote": "새벽에 연락이 왔다", "text": "새벽에 연락이 왔다.", "kind": "주장", "speaker": "P1"}]}
+w = work_with_text()
+try:
+    statements_step.step_statements(w)
+    message = "실패 안 함"
+except ValueError as error:
+    message = str(error)
+check("ST1", "오류 문장에 버린 이유(원문에 없는 인용)가 들어감", True, "1개 버림: TEXT-01 원문에 없는 인용: 새벽에 연락이 왔다" in message)
+check("ST2", "실패해도 notes 에 버린 문장 기록", 1, len(w.notes.get("statements_unmatched", [])))
+
 # U11~U13: 관찰이 있어도 값이 '모름'이면 미확인
 REPLY["value"] = {"events": [ev("ELEV_DAMAGE", ["재물손괴"], facts={
     "damaged_item": {"value": "승강기 거울", "status": "확인됨", "statement_ids": ["S1"]},

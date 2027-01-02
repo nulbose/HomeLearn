@@ -480,7 +480,9 @@ def step_events(work: CaseWork) -> CaseWork:
         if not model_picked_any and category != "OTHER":
             groups = _valid_groups(category_info.get(category, {}).get("groups", []), elements)
             source = "분류 코드" if groups else "없음"
-        group_log.append({"event_id": event_id, "category": category, "model_groups": list(item.element_groups),
+        group_log.append({"event_id": event_id, "category": category,
+                          "model_category": item.category[:40],  # 모델이 쓴 분류 원문 (목록에 없어 OTHER 로 바뀌었는지 보려고 · Qwen 3차 PARK-02)
+                          "model_groups": list(item.element_groups),
                           "used_groups": groups, "source": source if groups else "없음"})
         events.append(Event(
             event_id=event_id,
